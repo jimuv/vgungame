@@ -78,7 +78,7 @@ In the skins section, there is many items that costs money, you can obtain these
 Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded.
 
 #### Enemies
-So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and guaranteed +10 money. 
+So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and a bounty amount based on the difficulty of the enemy. 
 
 There are special enemies I added (week 2) which are: the medic enemy, which heals its surroundings, the shielder which has bullet resistance (30% damage taken), (week 4): mutant, bomber, (week 5): Tank (vehicle), Summoner, Flamethrower, Minigun (with speech bubbles), (week 6): Outpost Commander
 
@@ -95,7 +95,7 @@ So in the game, there are different types of modes, the tutorial covers the basi
 
 For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 
-On the mode selection screen, there are also achievements that can be viewed on the top right corner.
+On the mode selection screen, there are also achievements that can be viewed on the top right corner. Same for the modifiers, which can increase the game difficulty but gives more rewards.
 
 # Notes
 As of now, there are multiple modes, I am currently working on the Story modes (now at 8 chapters). This is a game updated on top of multiple weeks.
