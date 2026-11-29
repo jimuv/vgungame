@@ -84,6 +84,47 @@ let currentDialogue = null;
 let dialogueCharIndex = 0;
 let lastCharTime = 0;
 
+const modifiers = {
+    randomEvents: false,
+    glassCannon: false,
+    meleeOnly: false,
+    doubleEnemies: false,
+    acidRain: false,
+    mysteryGun: false
+}
+let modifiersOpen = false;
+let doubleCashWave = false
+let activeEvent = null;
+let lastAcidRain = 0;
+
+const modifierList = [
+    {key: "randomEvents", label: "Random Events"},
+    {key: "glassCannon", label: "Glass Cannon (1HP)"},
+    {key: "meleeOnly", label: "Melee Only"},
+    {key: "doubleEnemies", label: "Double Enemies"},
+    {key: "acidRain", label: "Acid Rain"},
+    {key: "mysteryGun", label: "Mystery Gun"}
+]
+
+function triggerRandomEvent(){
+    const events = ["Double Cash", "Supply Drop", "Reinforcements", "Hazard Wave"];
+    const pick = events[Math.floor(Math.random() * events.length)];
+    activeEvent = {text: `Event: ${pick}`, duration: 5, startTime: Date.now()};
+    if (pick==="Supply Drop"){
+        objects.push(new Object("heal", 400, 300));
+        objects.push(new Object("ammo", 400, 300));
+        objects.push(new Object("ammo", 400, 300));
+        objects.push(new Object("coin", 400, 300));
+    } else if (pick === "Reinforcements"){
+        spawnAlly("Pistol",[360, 300]);
+        spawnAlly("Shotgun",[440, 300]);
+    } else if (pick === "Hazard Wave"){
+        addAcidPool(150 + Math.random() * 500, 150 + Math.random() * 300, 100, 100, 0.5);
+        addBarrel(150 + Math.random() * 500, 150 + Math.random() * 300);
+    }
+    return pick;
+}
+
 let selectedClass = "default";
 
 const playerClasses = {
@@ -2122,7 +2163,10 @@ const bounty = {
 }
 function payBounty(enemy){
     if (!enemy.summonedBy){
-        money+= bounty[enemy.weapon] || 8;
+        let bountys = bounty[enemy.weapon] || 8;
+        if ((gameMode === "wave" || gameMode === "endless") && modifiers.doubleEnemies) bountys = Math.round(bountys * 1.5);
+        if ((gameMode === "wave" || gameMode === "endless") && doubleCashWave) bountys *= 2;
+        money+= bountys;
     }
 }
 const abilities = [
@@ -3258,6 +3302,7 @@ function setSkin(color) {
 const achievementsButton = new Button(canvas.width - 195, 12, 180, 40, "Achievements", "gold", 0.85);
 let classDropdownOpen = false;
 const loadoutButton = new Button(305, 460, 190, 50, "Loadout", "gold", 0.75);
+const modifersButton = new Button(canvas.width - 195, 60, 180, 40, "Modifiers (0)", "purple", 0.75);
 
 const classDropdownButton = new Button(15, 12, 190, 40, "Class: Default >", "lightblue", 0.75);
 const classSelectButtons = [
@@ -3722,11 +3767,27 @@ const waveConfigs = {
     ]
 };
 
+function applyWaveModifiers(config, waveNumber){
+    doubleCashWave = false;
+    if(modifiers.doubleEnemies){
+        config = [...config, ...config];
+    }
+    if (modifiers.mysteryGun){
+        const pool = ["Pistol", "Shotgun", "Sniper", "DualWield", "AK47", "Minigun", "Flamethrower", "BurstRifle", "FreezeRay", "AcidGun", "LaserRifle"];
+        currentWeapon = weapons[pool[Math.floor(Math.random() * pool.length)]];
+    }
+    if (modifiers.randomEvents && waveNumber % 2 === 0){
+        const ev = triggerRandomEvent();
+        if (ev === "Double Cash") doubleCashWave = true;
+    }
+    return config;
+}
 function startWave(waveNumber) {
     const modeWaves = waveConfigs[waveDifficulty];
     if (!modeWaves) return;
-    const config = modeWaves[waveNumber - 1];
+    let config = modeWaves[waveNumber - 1];
     if (!config) return;
+    config = applyWaveModifiers(config, waveNumber);
 
     enemyCounter = 0;
     enemyCountMax = config.length;
@@ -3756,7 +3817,7 @@ function generateEndlessWave(waveNumber) {
 }
 
 function startEndlessWave(waveNumber) {
-    const config = generateEndlessWave(waveNumber);
+    const config = applyWaveModifiers(generateEndlessWave(waveNumber), waveNumber);
     enemyCounter = 0;
     enemyCountMax = config.length;
     bossFightActive = (waveNumber % 5 === 0);
@@ -3766,7 +3827,45 @@ function startEndlessWave(waveNumber) {
     waveStart = false;
 }
 function drawClassCard(classKey){
-    
+    const classChose = playerClasses[classKey];
+    if (!classChose) return;
+    const x = 15;
+    const y = 355;
+    const width = 265;
+    const height = 195;
+    ctx.save();
+    ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeStyle = classChose.color;
+    ctx.lineWidth = 2
+    ctx.strokeRect(x, y, width, height);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "14px Arial";
+    ctx.fillText(classChose.name, x + width / 2, y + 10);
+
+    const bars = [
+        {label: "Health", value: classChose.health, max: 150, color: "#4caf50"},
+        {label: "Speed", value: classChose.speed, max: 1.5, color: "#2196f3"},
+        {label: "Damage", value: classChose.damage, max: 20, color: "#f44336"},
+    ];
+    bars.forEach((bar, index) => {
+        const by = y + 58 + index * 24;
+        ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+        ctx.fillText(bar.label, x + 50, by);
+        ctx.fillStyle = "#ccc";
+        ctx.fillRect(x + 100, by, 100, 16);
+        ctx.fillStyle = bar.color;
+        ctx.fillRect(x + 100, by, (bar.value / bar.max) * 100, 16);
+        ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+        ctx.fillText(bar.value.toFixed(2), x + 210, by);
+    });
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.fillText(`Gun: ${classChose.gun}`, x + width / 2, y + 150);
+    ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 170);
+    ctx.restore();
 }
 function drawModeSelect() {
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
@@ -3800,10 +3899,38 @@ function drawModeSelect() {
             classSelectButtons[i].transparency = (selectedClass === classKeys[i]) ? 0.75 : 0.5;
             classSelectButtons[i].draw(ctx);
         }
+        drawClassCard(selectedClass);
     }
     achievementsButton.text = `Achievements: (${unlockedAchievements.size}/${achievementsList.length})`;
     achievementsButton.draw(ctx);
     loadoutButton.draw(ctx);
+    const activeModCount = globalThis.Object.values(modifiers).filter(Boolean).length;
+    modifersButton.text = `Modifiers (${activeModCount})`;
+    modifersButton.draw(ctx);
+    if (modifiersOpen) {
+        ctx.save();
+        const panelX = canvas.width - 250;
+        const panelY = 110;
+        const panelWidth = 240;
+        const panelHeight = modifierList.length * 46 + 16;
+
+        ctx.fillStyle = isDarkMode ? "rgba(43, 40, 40, 0.85)" : "rgba(219, 189, 189, 0.85)";
+        ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+        ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
+        modifierList.forEach((mod, index) => {
+            const on = modifiers[mod.key];
+            const button = new Button(canvas.width - 240, 120 + index * 46, 220, 40, `${mod.label} (${on ? "ON" : "OFF"})`, on ? "green" : "gray", 0.85);
+            button.draw(ctx);
+            if (justClicked && button.isPressed()) {
+                modifiers[mod.key] = !modifiers[mod.key];
+                justClicked = false;
+            }
+        });
+        ctx.restore();
+    }
 
     if (loadoutButton.isPressed()){
         gameScreen = "loadout";
@@ -3811,6 +3938,17 @@ function drawModeSelect() {
     }
     if (achievementsOpen) {
         ctx.save();
+        const panelX = canvas.width - 250;
+        const panelY = 60;
+        const panelWidth = 240;
+        const panelHeight = achievementsList.length * 46 + 16;
+
+        ctx.fillStyle = isDarkMode ? "rgba(43, 40, 40, 0.85)" : "rgba(214, 214, 181, 0.85)";
+        ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
+        ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(panelX, panelY, panelWidth, panelHeight);
+
         achievementsList.forEach((ach, idx) => {
             const unlocked = unlockedAchievements.has(ach.id);
             const boxX = canvas.width - 240;
@@ -3835,6 +3973,17 @@ function drawModeSelect() {
     if(justClicked){
         if (achievementsButton.isPressed()) {
             achievementsOpen = !achievementsOpen;
+            modifiersOpen = false;
+            return;
+        }
+        if (modifersButton.isPressed()) {
+            modifiersOpen = !modifiersOpen;
+            achievementsOpen = false;
+            return;
+        }
+        if (achievementsOpen || modifiersOpen) {
+            achievementsOpen = false;
+            modifiersOpen = false;
             return;
         }
         if (classDropdownButton.isPressed()) {
@@ -3883,6 +4032,11 @@ function drawModeSelect() {
             startWave(1);
             gameScreen = "mapSelect";
             gameMode = "wave";
+            const p = balls.find(ball => ball.isPlayer);
+            if (p) {
+                p.maxHealth = getMaxHealth();
+                p.health = p.maxHealth;
+            }
         } 
         else if (modeSelectButtons[2].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
@@ -3890,6 +4044,11 @@ function drawModeSelect() {
             waveDifficulty = "normal";
             shopFree = false;
             startWave(1);
+            const p = balls.find(ball => ball.isPlayer);
+            if (p) {
+                p.maxHealth = getMaxHealth();
+                p.health = p.maxHealth;
+            }
             gameScreen = "mapSelect";
             gameMode = "wave";
         } else if (modeSelectButtons[3].isPressed()) {
@@ -3900,7 +4059,11 @@ function drawModeSelect() {
             startWave(1);
             gameScreen = "mapSelect";
             gameMode = "wave";
-            
+            const p = balls.find(ball => ball.isPlayer);
+            if (p) {
+                p.maxHealth = getMaxHealth();
+                p.health = p.maxHealth;
+            }
         }
         else if (modeSelectButtons[4].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
@@ -3909,6 +4072,11 @@ function drawModeSelect() {
             startEndlessWave(1);
             gameScreen = "mapSelect";
             gameMode = "endless";
+            const p = balls.find(ball => ball.isPlayer);
+            if (p) {
+                p.maxHealth = getMaxHealth();
+                p.health = p.maxHealth;
+            }
         }
         else if (modeSelectButtons[5].isPressed()) {
             gameScreen = "mainMenu";
@@ -4422,7 +4590,7 @@ function fireRailgun(player, angle, dmg) {
     if (wallsVisible){
         const wall = walls.find(w => w.solid && w.bulletBehavior !== "penetrate" && px >= w.x && px <= w.x + w.width && py >= w.y && py <= w.y + w.height);
         if (wall) {
-            if (wall.isBarrel || wall.isGlass){
+            if (wall.isBarrel || wall.isGlass || wall.isAmmoCrate) {
                 wall.hp -= dmg;
             }
             if (!wall.isGlass){
@@ -4511,7 +4679,6 @@ function fireLaserRifle(player, angle, dmg) {
             enemy.color = "magenta";
             checkShieldBreak(enemy);
             if (enemy.health <= 0) {
-                if (enemy.health <= 0) {
                 addCombo();
                 enemy.isDead = true;
                 enemy.transparency = 0.95;
@@ -4543,7 +4710,7 @@ function fireLaserRifle(player, angle, dmg) {
             endY = py;
             break;
                 
-            }
+            
         }
     }
     railBeams.push({
@@ -4685,7 +4852,8 @@ class melee {
 
                 if (distanceSq <= enemy.radius * enemy.size * enemy.radius * enemy.size) {                    
                     this.hitEnemies.add(enemy);
-                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1);
+                    const meleeMult = ((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly) ? 1.5 : 1;
+                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult;
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     checkShieldBreak(enemy);
                     if(enemy.health <= 0){
@@ -5225,6 +5393,13 @@ function handleWallCollision() {
                 unlockAchievement("barrel_boom");
                 createExplosion(w.x + w.width / 2, w.y + w.height / 2, 100, 50);
             }
+            if (w.isAmmoCrate){
+                const cx = w.x + w.width / 2;
+                const cy = w.y + w.height / 2;
+                objects.push(new Object("ammo", cx, cy));
+                objects.push(new Object("ammo", cx, cy));
+                objects.push(new Object("coin", cx, cy));
+            }
         }
     }
     for (let i=balls.length-1; i>=0; i--) {
@@ -5288,7 +5463,7 @@ function handleWallCollision() {
                 if(wall.bulletBehavior === "penetrate"){
                     continue;
                 }
-                if (wall.hp !== undefined && ball.isEnemyBullet || wall.isBarrel || wall.isGlass){
+                if (wall.hp !== undefined && ball.isEnemyBullet || wall.isBarrel || wall.isGlass || wall.isAmmoCrate) {
                     wall.hp -= ball.damage;
                 }
                 if (wall.bulletBehavior === "destroy"){
@@ -5388,12 +5563,60 @@ function addGlass(x, y, w, h){
     g.isGlass = true;
     walls.push(g);
 }   
+function addAmmoCrate(x, y){
+    const c = new Wall(x, y, 40, 40, {bulletBehavior: "destroy", solid: true, image: crate, tile: false});
+    c.hp = 25;
+    c.maxHp = 25;
+    c.isAmmoCrate = true;
+    walls.push(c);
+}
 const slowZones = [];
 function addSlowZone(x, y, w, h, factor = 0.5, color = "rgba(139, 90, 43, 0.55)"){
     slowZones.push({x, y, width: w, height: h, factor, color});
 }
 function addSpeedPad(x, y, w, h, factor = 1.5, color = "rgba(0, 220, 255, 0.4)") {
     slowZones.push({x, y, width: w, height: h, factor, color});
+}
+const conveyors = [];
+function addConveyor(x, y, w, h, dx = 1.5, dy = 0) {
+    conveyors.push({x, y, width: w, height: h, dx, dy});
+}
+function updateConveyors(){
+    const offset = (Date.now() / 25) % 20;
+    for (const conveyor of conveyors) {
+        ctx.save();
+        ctx.fillStyle = conveyor.color || "rgba(200, 200, 200, 0.5)";
+        ctx.fillRect(conveyor.x, conveyor.y, conveyor.width, conveyor.height);
+
+        ctx.strokeStyle = "rgba(150, 150, 150, 0.8)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (Math.abs(conveyor.dx) > Math.abs(conveyor.dy)) {
+            const dir = conveyor.dx > 0 ? 1 : -1;
+            const shift = dir > 0 ? offset : 20 - offset;
+            for (let i = 0; i < conveyor.width; i += 20){
+                ctx.moveTo(conveyor.x + i + shift, conveyor.y);
+                ctx.lineTo(conveyor.x + i + shift, conveyor.y + conveyor.height);
+            }
+        } else {
+            const dir = conveyor.dy > 0 ? 1 : -1;
+            const shift = dir > 0 ? offset : 20 - offset;
+            for (let i = 0; i < conveyor.height; i += 20){
+                ctx.moveTo(conveyor.x, conveyor.y + i + shift);
+                ctx.lineTo(conveyor.x + conveyor.width, conveyor.y + i + shift);
+            }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        for (const ball of balls) {
+            if (ball.isProjectile || ball.isDead || ball.remove) continue;
+            if (ball.x > conveyor.x && ball.x < conveyor.x + conveyor.width && ball.y > conveyor.y && ball.y < conveyor.y + conveyor.height) {
+                ball.x += conveyor.dx;
+                ball.y += conveyor.dy;
+            }
+        }
+    }
 }
 const hazards = [];
 
@@ -5544,6 +5767,7 @@ function Map() {
     hazards.length = 0;
     sandbags.length = 0;
     interactables.length = 0;
+    conveyors.length = 0;
     carriedItem = null;
     BackgroundImage = new Image();
     bossFightActive = false;
@@ -6329,6 +6553,9 @@ function Map() {
         addProp(crate, 200, 350, 50, 50);
         addProp(crate, 550, 350, 50, 50);
         addBarrel(385, 285);
+        addConveyor(100, 260, 220, 60, 1.5, 0);
+        addConveyor(480, 260, 220, 60, -1.5, 0);
+        addAmmoCrate(380, 420);
     }
 }
 const interactables = [];
@@ -6654,6 +6881,7 @@ function refillAmmo(amt) {
     currentWeapon.ammo = Math.min(currentWeapon.maxammo, currentWeapon.ammo + add);
 }
 function getMaxHealth() {
+    if ((gameMode === "wave" || gameMode === "endless") && modifiers.glassCannon) return 1;
     return stats.health + stats.armor * 5;
 }
 
@@ -6893,6 +7121,10 @@ function quitGame() {
     waveIndicator = null;
     showUpgradePrompt = false;
     gameMode = null;
+    doubleCashWave = false
+    activeEvent = null
+    player.maxHealth = getMaxHealth();
+    player.health = player.maxHealth;
     gameScreen = "mainMenu";
     clearDialogue();
 }
@@ -7486,12 +7718,17 @@ function animate(){
     })
     sandbags.forEach(sandbag => sandbag.draw(ctx));
     updateHazards(balls.find(ball => ball.isPlayer));
+    updateConveyors();
     if (wallsVisible) {
         walls.forEach(wall => {
             if (bossFightActive && wall.bosswall) return;
             wall.draw(ctx);
             if (wall.isBarrel) {
                 ctx.fillStyle = "rgba(255,0,0,0.45)";
+                ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+            }
+            if (wall.isAmmoCrate){
+                ctx.fillStyle = "rgba(0,0,255,0.45)";
                 ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
             }
             if (wall.hp !== undefined && !wall.isGlass) {
@@ -7548,7 +7785,7 @@ function animate(){
     if (!waveStart && enemyCounter <= 0 && (gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
         money += rewards[wave - 1] ?? (50 + 50 * (wave - 5));
-        warcoins += 5;
+        warcoins += (modifiers.glassCannon ? 10 : 5);
         waveIndicator = {
             wave: wave,
             reward: rewards[wave - 1] || 0,
@@ -8261,7 +8498,7 @@ if (player) {
 }
 //info.draw(ctx);
 drawHUD(player);
-if (keys[binds.shoot] && player && !player.isDead) {
+if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
     if (currentWeapon.name === "Burst Rifle" && !fWasPressed){
         currentWeapon.shootBurst(player,mouseX, mouseY, 3, 75);
         if (gameMode === "tutorial" && tutorialStep === 5) {
@@ -8350,6 +8587,10 @@ if(settings.visible&&clickedFrame===settings){
     if(saveButton.isPressed()) saveGame();
     if(loadButton.isPressed()) loadGame();
     if(clearButton.isPressed()) clearGame();
+    if(autoSaveButton.isPressed()){
+        autoSave=!autoSave;
+        autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
+    }
     if(bgButton.isPressed()&& !bgCooldown){
         isDarkMode=!isDarkMode;
         bgCooldown = true;
@@ -8842,6 +9083,23 @@ canvas.style.cursor = "default"
         drawTrainingUI();
         drawTrainingArrow();
         drawRailBeams();
+
+        if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
+            lastAcidRain = Date.now();
+            addPlayerAcid(Math.random() * canvas.width, 0, 50, 50, 3 * (stats.damage / 10));
+            hazards[hazards.length - 1].isPlayerAcid = false;
+        }
+        if (activeEvent && Date.now() - activeEvent.startTime < activeEvent.duration * 1000) {
+            ctx.save();
+            ctx.fillStyle = "rgba(0,0,0,0.65)";
+            ctx.fillRect(canvas.width / 2 - 160, 55, 320, 36);
+            ctx.fillStyle = "gold";
+            ctx.font = "20px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(activeEvent.text, canvas.width / 2, 73);
+            ctx.restore();
+        }
     }
     if (showUpgradePrompt) {
         drawUpgradePrompt();
