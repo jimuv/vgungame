@@ -1534,7 +1534,11 @@ const weaponDescriptions = {
     "Railgun": "High damage long range gun",
     "Freeze Ray": "Slows enemies down",
     "Acid Gun": "Acid pools",
-    "Laser Rifle": "High dps, runs out fast"
+    "Laser Rifle": "High dps, runs out fast",
+    "Desert Eagle": "Heavy pistol, high damage",
+    "Uzi": "Fast firerate, wide spread",
+    "AA12": "Full auto shotgun",
+    "Frost Blade": "Freezes enemies on hit",
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -1585,7 +1589,11 @@ const weaponImages= {
     "Railgun": new Image(),
     "Freeze Ray": new Image(),
     "Acid Gun": new Image(),
-    "Laser Rifle": new Image()
+    "Laser Rifle": new Image(),
+    "Desert Eagle": new Image(),
+    "Uzi": new Image(),
+    "AA12": new Image(),
+    "Frost Blade": new Image(),
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -1600,11 +1608,15 @@ weaponImages["Minigun"].src = "assets/minigun.png";
 weaponImages["Flamethrower"].src = "assets/flamethrower.png";
 weaponImages["Grenade Launcher"].src = "assets/grenade launcher.png";
 weaponImages["Stun Gun"].src = "assets/Pistol.png";
-weaponImages["Burst Rifle"].src = "assets/AK47.png";
-weaponImages["Railgun"].src = "assets/Sniper.png";
-weaponImages["Freeze Ray"].src = "assets/flamethrower.png";
+weaponImages["Burst Rifle"].src = "assets/burst rifle.png";
+weaponImages["Railgun"].src = "assets/railgun.png";
+weaponImages["Freeze Ray"].src = "assets/freezeray.png";
 weaponImages["Acid Gun"].src = "assets/flamethrower.png";
-weaponImages["Laser Rifle"].src = "assets/AK47.png";
+weaponImages["Laser Rifle"].src = "assets/laserrifle.png";
+weaponImages["Desert Eagle"].src = "assets/desertEagle.png";
+weaponImages["Uzi"].src = "assets/Pistol.png";
+weaponImages["AA12"].src = "assets/aa12.png";
+weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -4420,7 +4432,7 @@ class Gun {
         this.explosionDamage = explosionDamage;
         this.offsetX = 0;
         this.offsetY = 0;  
-        if (this.name==="Pistol"|| this.name === "Stun Gun" ||this.name===null){
+        if (this.name==="Pistol"|| this.name === "Stun Gun" || this.name === "Desert Eagle" || this.name === "Uzi"||this.name===null){
             this.x=0;
             this.y=0;
             this.width=20;
@@ -4470,7 +4482,7 @@ class Gun {
             this.offsetX=0;
             this.offsetY=0;
         }
-        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle"){
+        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle" || this.name === "AA12"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -4491,9 +4503,9 @@ class Gun {
         if (!this.canShoot()) return [];
 
         this.lastShot = Date.now();
-        if (this.name === "Shotgun") {
+        if (this.name === "Shotgun" || this.name === "AA12") {
             playShootSound(shootSound3);
-        } else if (this.name === "Sniper" || this.name === "Explosive Sniper" || this.name === "Railgun") {
+        } else if (this.name === "Sniper" || this.name === "Explosive Sniper" || this.name === "Railgun" || this.name === "Desert Eagle") {
             playShootSound(shootSound2);
         } else {
             playShootSound(shootSound);
@@ -4518,7 +4530,8 @@ class Gun {
         }
         
         for(let i=0;i<this.bulletCount;i++){
-            const offset= this.name === "Flamethrower" ? (Math.random() - 0.5) * this.spread :this.bulletCount===1?0:(i/(this.bulletCount-1)-0.5)*this.spread;
+            // const offset= this.name === "Flamethrower" ? (Math.random() - 0.5) * this.spread :this.bulletCount===1?0:(i/(this.bulletCount-1)-0.5)*this.spread;
+            const offset = (this.bulletCount === 1 || this.name === "Flamethrower") ? (Math.random() - 0.5) * this.spread : (i / (this.bulletCount - 1) - 0.5) * this.spread;
             const projectileAngle=angle+offset;
             projectiles.push({
                 x: player.x,
@@ -4532,6 +4545,7 @@ class Gun {
                 isProjectile: true,
                 createdAt: Date.now(),
                 damage: this.damage * (player.isPlayer ? (stats.damage / 10) : 1),
+                pierce: this.name === "Desert Eagle" ? 1 : 0,
 
                 isStun: this.name === "Stun Gun",
                 isAcid: this.name === "Acid Gun",
@@ -4855,6 +4869,7 @@ class melee {
                     const meleeMult = ((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly) ? 1.5 : 1;
                     enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult;
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
+                    if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
                     checkShieldBreak(enemy);
                     if(enemy.health <= 0){
                         addCombo();
@@ -5122,6 +5137,7 @@ function drawMutantIndicator(enemy){
 const katana = new melee("Katana", 20, 50);
 const nodachi = new melee("Nodachi", 50, 100);
 const dragonslayer = new melee("Dragon Slayer", 75, 150);
+const frostblade = new melee("Frost Blade", 35, 75);
 let currentMelee = katana;
 
 function createExplosion(x, y, radius, damage, hurtPlayer = true) {
@@ -6794,6 +6810,11 @@ const loadoutItems = [
     {name: "Dragon Slayer", cost: 20, isMelee : true, action: () => currentMelee = dragonslayer},
     {name: "Acid Gun", cost: 80, action: () => currentWeapon = weapons.AcidGun},
     {name: "Laser Rifle", cost: 90, action: () => currentWeapon = weapons.LaserRifle},
+    {name: "Desert Eagle", cost: 35, action: () => currentWeapon = weapons.DesertEagle},
+    {name: "Uzi", cost: 35, action: () => currentWeapon = weapons.Uzi},
+    {name: "AA12", cost: 60, action: () => currentWeapon = weapons.AA12},
+    {name: "Frost Blade", cost: 35, isMelee : true, action: () => currentMelee = frostblade}
+    
 ];
 
 function applyLoadout(){
@@ -6824,7 +6845,10 @@ const weapons = {
     Railgun: new Gun("Railgun", 120, 0.7, 25, 0, 1),
     FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15),
     AcidGun: new Gun("Acid Gun", 2, 8, 240, 2, 1, 0.2),
-    LaserRifle: new Gun("Laser Rifle", 4, 25, 250, 0, 1)
+    LaserRifle: new Gun("Laser Rifle", 4, 25, 250, 0, 1),
+    DesertEagle: new Gun("Desert Eagle", 45, 1.4, 70, 11, 1, 0),
+    Uzi: new Gun("Uzi", 6, 12, 320, 8, 1, 0.3),
+    AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45)
 };
 
 const shopItems = {
@@ -6847,6 +6871,10 @@ const shopItems = {
         { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
         { name: "Acid Gun", price: 80, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
         { name: "Laser Rifle", price: 90, oneTime: true, action: () => currentWeapon = weapons.LaserRifle},
+        { name: "Desert Eagle", price: 40, oneTime: true, action: () => currentWeapon = weapons.DesertEagle},
+        { name: "Uzi", price: 40, oneTime: true, action: () => currentWeapon = weapons.Uzi},
+        { name: "AA12", price: 60, oneTime: true, action: () => currentWeapon = weapons.AA12},
+        { name: "Frost Blade", price: 45, oneTime: true, action: () => currentMelee = frostblade},
     ],
 
     Utility: [
@@ -7532,7 +7560,7 @@ function drawShopTooltip() {
     const item = hoveredShopItem;
     const name = item.name;
     const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-    const meleeWeapon = [katana, nodachi, dragonslayer].find(w => w.name === name);
+    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade].find(w => w.name === name);
     const x = shopmenu.x + 225;
     const y = shopmenu.y + 55;
     const width = 115;
@@ -8065,7 +8093,12 @@ if (ball1.isProjectile && !ball2.isProjectile) {
             if (projectile.isFlame) {
                 if (projectile.hitSet.has(target)) continue;
                 projectile.hitSet.add(target);
-            } else {
+            } else if (projectile.pierce > 0){
+                if (projectile.hitSet.has(target)) continue;
+                projectile.hitSet.add(target);
+                projectile.pierce--;
+            }
+            else {
             projectile.remove = true;
             }
             if (target.isPlayer && !isInvulnerable(target)) {
@@ -8504,7 +8537,7 @@ if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || g
         if (gameMode === "tutorial" && tutorialStep === 5) {
             tutorialShots++;
         }
-}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun", "Laser Rifle"].includes(currentWeapon.name) || !fWasPressed) {
+}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun", "Laser Rifle", "Uzi", "AA12"].includes(currentWeapon.name) || !fWasPressed) {
     const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
     balls.push(...newProjectiles);
     if (newProjectiles.length > 0 && gameMode === "tutorial" && tutorialStep === 5) {
