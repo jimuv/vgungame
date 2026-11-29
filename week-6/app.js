@@ -33,8 +33,6 @@ let comboTimer = 0;
 let skins = ["red", "blue", "green", "yellow", "purple"];
 let enemyVariants=["red"]
 let wave = 1;
-let waveEnemies = [5, 10, 15, 20, 25];
-let rewards = [10, 20, 30, 40, 50];
 let showUpgradePrompt = false;
 let waveStart=false;
 let waveIndicator=null;
@@ -2047,6 +2045,31 @@ function addCombo(){
     unlockAchievement("first_blood");
     if (combo >= 5) unlockAchievement("combo_5");
 }
+const bounty = {
+    Katana: 6,
+    Pistol: 6,
+    Shotgun: 8,
+    Sniper: 12,
+    "Explosive Sniper": 12,
+    AK47: 10,
+    Nodachi: 10,
+    Medic: 12,
+    Shielder: 25,
+    "Dragon Slayer": 30,
+    Tank: 40,
+    Minigun: 20,
+    Flamethrower: 12,
+    Summoner: 20,
+    Bomber: 5,
+    Mutant: 50,
+    "Outpost Commander": 60,
+    Researcher: 0,
+}
+function payBounty(enemy){
+    if (!enemy.summonedBy){
+        money+= bounty[enemy.weapon] || 8;
+    }
+}
 const abilities = [
     {name: "Grenade", cooldown: 8000, lastUsed:-Infinity},
     {name: "Speed", cooldown: 5000, lastUsed:-Infinity},
@@ -2099,7 +2122,7 @@ function useAbility(index, player){
 function heavySlam(player){
     const slamRadius = 150;
     createExplosion(player.x, player.y, slamRadius, 35 * (stats.damage / 10), false);
-    explosions[explosions.length - 1].color = "rbg(48,46,44)";
+    explosions[explosions.length - 1].color = "rgb(48,46,44)";
     for (const enemy of balls) {
         if (!enemy.isEnemy || enemy.isDead || enemy.remove) continue;
         const dx = enemy.x - player.x;
@@ -4364,7 +4387,7 @@ function fireRailgun(player, angle, dmg) {
                 }
                 setTimeout(() => {
                     enemy.remove = true;
-                    money += 10;
+                    payBounty(enemy);
                     if (["wave", "tutorial", "endless", "story"].includes(gameMode)) {
                         enemyCounter--;
                     }
@@ -4532,7 +4555,7 @@ class melee {
                         }
                         setTimeout(() => {
                             enemy.remove = true;
-                            money+= 10;
+                            payBounty(enemy);
                             if(gameMode==="wave"||gameMode==="tutorial"||gameMode==="endless"||gameMode==="story"){
                                 enemyCounter--;
                             }
@@ -4817,11 +4840,13 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
                 enemy.dy = 0;
                 if (Math.random() <0.3){
                     objects.push(new Object("ammo", enemy.x, enemy.y));
+                } else if (Math.random() > 0.5){
+                    objects.push(new Object("coin", enemy.x, enemy.y));
                 }
                 setTimeout(() => {
                     if (!enemy.remove) {
                         enemy.remove = true;
-                        money += 10;
+                        payBounty(enemy);
                         if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story") {
                             enemyCounter--;
                         }
@@ -5234,8 +5259,9 @@ function addLaser(x, y, w, h, blinkMs = 0) {
     hazards.push(laser);
     return laser;
 }
-function addPlayerAcid(x, y, w, h, dps = 0.35){
-    hazards.push({x, y, width: w, height: h, type: "acid", damage: dps, active: true, isPlayerAcid: true, expiresAt: Date.now() + 5000});
+const acidTick = 60;
+function addPlayerAcid(x, y, w, h, dmgTick = 4){
+    hazards.push({x, y, width: w, height: h, type: "acid", damage: dmgTick, active: true, isPlayerAcid: true, expiresAt: Date.now() + 5000});
     const playerPools = hazards.filter(h => h.isPlayerAcid);
     if(playerPools.length > 15){
         hazards.splice(hazards.indexOf(playerPools[0]), 1);
@@ -5267,10 +5293,12 @@ function updateHazards(player) {
     if (hazard.isPlayerAcid) {
         for (const enemy of balls) {
             if (!enemy.isEnemy || enemy.isDead || enemy.remove) continue;
+            if (now < (enemy.acidTick || 0)) continue;
             const ex = Math.max(hazard.x, Math.min(enemy.x, hazard.x + hazard.width));
             const ey = Math.max(hazard.y, Math.min(enemy.y, hazard.y + hazard.height));
             const er = enemy.radius * enemy.size;
             if ((enemy.x - ex) ** 2 + (enemy.y - ey) ** 2 < er * er) {
+                enemy.acidTick = now + acidTick;
                 enemy.health = Math.max(0, enemy.health - hazard.damage);
                 checkShieldBreak(enemy);
                 if (enemy.health <= 0){
@@ -5282,7 +5310,7 @@ function updateHazards(player) {
                     setTimeout(() => {
                         if (!enemy.remove) {
                             enemy.remove = true;
-                            money+= 10;
+                            payBounty(enemy);
                             if (["wave", "tutorial", "endless", "story"].includes(gameMode)) {
                                 enemyCounter--;
                             }
@@ -6372,38 +6400,38 @@ function applyLoadout(){
 
 const weapons = {
     Pistol: new Gun("Pistol", 10, 3, Infinity),
-    Shotgun: new Gun("Shotgun", 15, 1, 240, 5, 5, 0.5),
+    Shotgun: new Gun("Shotgun", 12, 1, 80, 5, 5, 0.5),
     Sniper: new Gun("Sniper", 100, 0.5, 50, 10, 1),
-    ExplosiveSniper: new Gun("Explosive Sniper", 100, 0.5, 50, 10, 1,0,true,120,100),
+    ExplosiveSniper: new Gun("Explosive Sniper", 100, 0.5, 40, 10, 1,0,true,120,100),
     DualWield: new Gun("Dual Wield", 8, 5, Infinity),
     AK47: new Gun("AK47", 12, 5, 300, 7, 1, 0.1),
     Tank: new Gun("Tank", 25, 0.7, Infinity, 5, 3, 0.3),
-    Minigun: new Gun("Minigun", 5, 14, 500, 8, 1, 0.25),
+    Minigun: new Gun("Minigun", 6, 14, 400, 8, 1, 0.25),
     Flamethrower: new Gun("Flamethrower", 2, 18, 400, 8, 2, 0.4),
-    GrenadeLauncher: new Gun("Grenade Launcher", 5, 1, 30, 5, 1 ,0, false, 100, 60),
+    GrenadeLauncher: new Gun("Grenade Launcher", 5, 1, 24, 5, 1 ,0, false, 100, 60),
     StunGun: new Gun("Stun Gun", 3, 2, 100, 9, 1, 0),
-    BurstRifle: new Gun("Burst Rifle", 11, 2.2, 240, 8, 1, 0.04),
+    BurstRifle: new Gun("Burst Rifle", 9, 2, 240, 8, 1, 0.04),
     Railgun: new Gun("Railgun", 120, 0.7, 25, 0, 1),
     FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15),
-    AcidGun: new Gun("Acid Gun", 4, 10, 300, 2, 1, 0.2),
+    AcidGun: new Gun("Acid Gun", 2, 8, 240, 2, 1, 0.2),
 };
 
 const shopItems = {
     Guns: [
         { name: "Pistol", price: 0, oneTime: true,action: () => currentWeapon = weapons.Pistol },
-        { name: "Shotgun", price: 10, oneTime: true,action: () => currentWeapon = weapons.Shotgun },
-        { name: "Sniper", price: 20, oneTime: true,action: () => currentWeapon = weapons.Sniper },
-        { name: "Explosive Sniper", price: 60, oneTime: true,action: () => currentWeapon = weapons.ExplosiveSniper },
-        { name: "Dual Wield", price: 40, oneTime: true,action: () => currentWeapon = weapons.DualWield },
+        { name: "Shotgun", price: 30, oneTime: true,action: () => currentWeapon = weapons.Shotgun },
+        { name: "Sniper", price: 30, oneTime: true,action: () => currentWeapon = weapons.Sniper },
+        { name: "Explosive Sniper", price: 70, oneTime: true,action: () => currentWeapon = weapons.ExplosiveSniper },
+        { name: "Dual Wield", price: 30, oneTime: true,action: () => currentWeapon = weapons.DualWield },
         { name: "AK47", price: 50, oneTime: true,action: () => currentWeapon = weapons.AK47 },
         { name: "Katana", price: 0, oneTime: true,action: () => currentMelee= katana },
-        { name: "Nodachi", price: 10, oneTime: true,action: () => currentMelee= nodachi },
-        { name: "Dragon Slayer", price: 20, oneTime: true,action: () => currentMelee= dragonslayer },
+        { name: "Nodachi", price: 25, oneTime: true,action: () => currentMelee= nodachi },
+        { name: "Dragon Slayer", price: 60, oneTime: true,action: () => currentMelee= dragonslayer },
         { name: "Minigun", price: 75, oneTime: true, action: () => currentWeapon = weapons.Minigun},
         { name: "Flamethrower", price: 65, oneTime: true, action: () => currentWeapon = weapons.Flamethrower},
         { name: "Grenade Launcher", price: 80, oneTime: true, action: () => currentWeapon = weapons.GrenadeLauncher},
         { name: "Stun Gun", price: 45, oneTime: true, action: () => currentWeapon = weapons.StunGun},
-        { name: "Burst Rifle", price: 55, oneTime: true, action: () => currentWeapon = weapons.BurstRifle},
+        { name: "Burst Rifle", price: 45, oneTime: true, action: () => currentWeapon = weapons.BurstRifle},
         { name: "Railgun", price: 100, oneTime: true, action: () => currentWeapon = weapons.Railgun},
         { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
         { name: "Acid Gun", price: 80, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
@@ -7485,7 +7513,7 @@ for (const ball of balls) {
                 setTimeout(() => {
                     if (!ball.remove){
                         ball.remove = true;
-                        money += 10;
+                        payBounty(ball);
                         if (["wave","tutorial", "endless", "story"].includes(gameMode)) {
                             enemyCounter--;
                         }
@@ -7688,7 +7716,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                     setTimeout(() => {
                         if (!target.remove) {
                             target.remove = true;
-                            money += 10;
+                            payBounty(target);
                             if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless" || gameMode === "story") {
                                 enemyCounter--;
                             }
@@ -8596,7 +8624,7 @@ for (const b of balls){
     }
 
     if (b.isAcid && !b.splattered && (b.remove || Date.now() - b.createdAt >= (b.life || 3000))) {
-        addPlayerAcid(b.x - 25, b.y - 25, 50, 50, 0.35 * (stats.damage / 10));
+        addPlayerAcid(b.x - 25, b.y - 25, 50, 50, 3 * (stats.damage / 10));
         b.splattered = true;
     }
 }
