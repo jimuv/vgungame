@@ -1291,6 +1291,29 @@ const storyChapters = {
         map: "map11p8"
     }]
     },
+
+    8: {
+        title: "Chapter 8: The Ambush",
+        map: "map12p1",
+        stages: [{
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    ],
+        outro: [{
+        dialogue: [
+            ["Commander", "Looks like we've downloaded the information we needed..."],
+            ["Commander", "This doesn't seem right..."],
+            ["Commander", "This seems to be like a trap?!?!"],
+            ["Commander", "Uh oh..."],
+        ],
+        map: "map11p8"
+    }]
+    }
 }
 
 let storyTimerEnd = null;
@@ -1419,6 +1442,7 @@ const weaponDescriptions = {
     "Burst Rifle": "3 round burst gun",
     "Railgun": "High damage long range gun",
     "Freeze Ray": "Slows enemies down",
+    "Acid Gun": "Acid pools"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -1467,7 +1491,8 @@ const weaponImages= {
     "Burst Rifle": new Image(),
     "Stun Gun": new Image(),
     "Railgun": new Image(),
-    "Freeze Ray": new Image()
+    "Freeze Ray": new Image(),
+    "Acid Gun": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -1485,6 +1510,7 @@ weaponImages["Stun Gun"].src = "assets/Pistol.png";
 weaponImages["Burst Rifle"].src = "assets/AK47.png";
 weaponImages["Railgun"].src = "assets/Sniper.png";
 weaponImages["Freeze Ray"].src = "assets/flamethrower.png";
+weaponImages["Acid Gun"].src = "assets/flamethrower.png";
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -3192,6 +3218,7 @@ const mapSelectButtons = [
     new Button(550, 180, 200, 50, "Interactive Map Test2", "lightblue", 0.5),
     new Button(550, 260, 200, 50, "Spawner Map", "lightblue", 0.5),
     new Button(550, 340, 200, 50, "Interactive Map Test3", "lightblue", 0.5),
+        new Button(550, 420, 200, 50, "Interactive Map 101", "lightblue", 0.5),
 ]
 let upgradeButtons = [
     new Button( 150,300, 150, 100, "Increase HP", "lightgreen", 0.75),
@@ -3912,6 +3939,10 @@ function drawMapSelect() {
             selectedMap = "InteractiveMap3";
             gameScreen = "game";
             Map();
+        }else if (mapSelectButtons[9].isPressed()) {
+            selectedMap = "testMap101";
+            gameScreen = "game";
+            Map();
         }
     }
 }
@@ -4187,7 +4218,7 @@ class Gun {
             this.offsetX=0;
             this.offsetY=0;
         }
-        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray"){
+        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -4237,15 +4268,16 @@ class Gun {
                 y: player.y,
                 dx: Math.cos(projectileAngle)*this.projectileSpeed,
                 dy: Math.sin(projectileAngle)*this.projectileSpeed,
-                color: this.name === "Flamethrower" ? "orangered" : this.name === "Freeze Ray" ? "deepskyblue" : "yellow",
-                radius: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 7 : 5,
-                life: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 350 : this.name === "Grenade Launcher" ? 1000 : 3000,
+                color: this.name === "Flamethrower" ? "orangered" : this.name === "Freeze Ray" ? "deepskyblue" : this.name === "Acid Gun" ? "limegreen" : "yellow",
+                radius: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 7 : this.name === "Acid Gun" ? 7 : 5,
+                life: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 350 : this.name === "Grenade Launcher" ? 1000 : this.name === "Acid Gun" ? 450 : 3000,
                 size: 1,
                 isProjectile: true,
                 createdAt: Date.now(),
                 damage: this.damage * (player.isPlayer ? (stats.damage / 10) : 1),
 
                 isStun: this.name === "Stun Gun",
+                isAcid: this.name === "Acid Gun",
                 isFreeze: this.name === "Freeze Ray",
                 isFlame: this.name === "Flamethrower",
                 hitSet: new Set(),
@@ -5192,7 +5224,100 @@ function addSlowZone(x, y, w, h, factor = 0.5, color = "rgba(139, 90, 43, 0.55)"
 function addSpeedPad(x, y, w, h, factor = 1.5, color = "rgba(0, 220, 255, 0.4)") {
     slowZones.push({x, y, width: w, height: h, factor, color});
 }
+const hazards = [];
 
+function addAcidPool(x, y, w, h, dps = 0.25) {
+    hazards.push({x, y, width: w, height: h, type: "acid", damage: dps, active: true});
+}
+function addLaser(x, y, w, h, blinkMs = 0) {
+    const laser = {x, y, width: w, height: h, type: "laser", damage: 0.6, active: true, blinkMs};
+    hazards.push(laser);
+    return laser;
+}
+function addPlayerAcid(x, y, w, h, dps = 0.35){
+    hazards.push({x, y, width: w, height: h, type: "acid", damage: dps, active: true, isPlayerAcid: true, expiresAt: Date.now() + 5000});
+    const playerPools = hazards.filter(h => h.isPlayerAcid);
+    if(playerPools.length > 15){
+        hazards.splice(hazards.indexOf(playerPools[0]), 1);
+    }
+}
+function updateHazards(player) {
+    const now = Date.now();
+    for (let i = hazards.length - 1; i >= 0; i--) {
+        if (hazards[i].isPlayerAcid && hazards[i].expiresAt < now) {
+            hazards.splice(i, 1);
+        }
+    }
+    for (const hazard of hazards) {
+        if (hazard.blinkMs > 0) {
+            hazard.active = Math.floor(now / hazard.blinkMs) % 2 === 0;
+        }
+        if (!hazard.active) continue;
+    
+    ctx.save();
+    if (hazard.type === "acid") {
+        ctx.fillStyle = "rgba(0, 255, 0, 0.5)";
+        ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
+    } else if (hazard.type === "laser") {
+        ctx.fillStyle = hazard.active ? "rgba(255, 0, 0, 0.7)" : "rgba(255, 0, 0, 0.3)";
+        ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
+    }
+    ctx.restore();
+
+    if (hazard.isPlayerAcid) {
+        for (const enemy of balls) {
+            if (!enemy.isEnemy || enemy.isDead || enemy.remove) continue;
+            const ex = Math.max(hazard.x, Math.min(enemy.x, hazard.x + hazard.width));
+            const ey = Math.max(hazard.y, Math.min(enemy.y, hazard.y + hazard.height));
+            const er = enemy.radius * enemy.size;
+            if ((enemy.x - ex) ** 2 + (enemy.y - ey) ** 2 < er * er) {
+                enemy.health = Math.max(0, enemy.health - hazard.damage);
+                checkShieldBreak(enemy);
+                if (enemy.health <= 0){
+                    addCombo();
+                    enemy.isDead = true;
+                    enemy.transparency = 0.95;
+                    enemy.dx=0;
+                    enemy.dy=0;
+                    setTimeout(() => {
+                        if (!enemy.remove) {
+                            enemy.remove = true;
+                            money+= 10;
+                            if (["wave", "tutorial", "endless", "story"].includes(gameMode)) {
+                                enemyCounter--;
+                            }
+                        }
+                    }, 800);
+                }
+            }
+        
+        }
+        continue;
+    }
+
+    if (!player || player.isDead || player.remove) continue;
+    const cx = Math.max(hazard.x, Math.min(player.x, hazard.x + hazard.width));
+    const cy = Math.max(hazard.y, Math.min(player.y, hazard.y + hazard.height));
+    const r = player.radius * player.size;
+    if ((player.x - cx) ** 2 + (player.y - cy) ** 2 < r * r) {
+        player.health = Math.max(0, player.health - hazard.damage);
+        if (player.health <= 0 && !player.isDead){
+            combo=0;
+            player.isDead = true;
+            player.transparency = 0.95;
+            setTimeout(() => {
+                player.isDead = false;
+                player.invulnerableUntil = Date.now() + spawnProtectionMs;
+                player.health = getMaxHealth();
+                player.x= canvas.width / 2;
+                player.y= canvas.height / 2;
+                player.dx=0;
+                player.dy=0;
+            }, 2000);
+        }
+    }
+    }
+}
 function getSlowFactor(ball){
     for (const z of slowZones){
         if (ball.x >= z.x && ball.x <= z.x + z.width && ball.y >= z.y && ball.y <= z.y + z.height){
@@ -5242,6 +5367,7 @@ function Map() {
     walls.length = 0;
     floors.length = 0;
     slowZones.length = 0;
+    hazards.length = 0;
     sandbags.length = 0;
     interactables.length = 0;
     carriedItem = null;
@@ -5980,6 +6106,24 @@ function Map() {
         addWall(concrete, 580, 400, 20, 120);
         addBarrel(385, 340);
     }
+    if (selectedMap === "map12p1"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addLaser(0, 200, 320, 10, 2000);
+        addLaser(480, 200, 320, 10, 2000);
+        addProp(crate, 200, 350, 50, 50);
+        addProp(crate, 550, 350, 50, 50);
+        addBarrel(385, 285);
+    }
+    if (selectedMap === "testMap101"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addLaser(0, 200, 320, 10, 2000);
+        addLaser(480, 200, 320, 10, 2000);
+        addProp(crate, 200, 350, 50, 50);
+        addProp(crate, 550, 350, 50, 50);
+        addBarrel(385, 285);
+    }
 }
 const interactables = [];
 let nearbyInteractable = null;
@@ -6211,6 +6355,7 @@ const loadoutItems = [
     {name: "Freeze Ray", cost: 70, action: () => currentWeapon = weapons.FreezeRay},
     {name: "Nodachi", cost: 10, isMelee : true, action: () => currentMelee = nodachi},
     {name: "Dragon Slayer", cost: 20, isMelee : true, action: () => currentMelee = dragonslayer},
+    {name: "Acid Gun", cost: 80, action: () => currentWeapon = weapons.AcidGun},
 ];
 
 function applyLoadout(){
@@ -6239,7 +6384,8 @@ const weapons = {
     StunGun: new Gun("Stun Gun", 3, 2, 100, 9, 1, 0),
     BurstRifle: new Gun("Burst Rifle", 11, 2.2, 240, 8, 1, 0.04),
     Railgun: new Gun("Railgun", 120, 0.7, 25, 0, 1),
-    FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15)
+    FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15),
+    AcidGun: new Gun("Acid Gun", 4, 10, 300, 2, 1, 0.2),
 };
 
 const shopItems = {
@@ -6259,7 +6405,8 @@ const shopItems = {
         { name: "Stun Gun", price: 45, oneTime: true, action: () => currentWeapon = weapons.StunGun},
         { name: "Burst Rifle", price: 55, oneTime: true, action: () => currentWeapon = weapons.BurstRifle},
         { name: "Railgun", price: 100, oneTime: true, action: () => currentWeapon = weapons.Railgun},
-        { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay}
+        { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
+        { name: "Acid Gun", price: 80, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
     ],
 
     Utility: [
@@ -7125,7 +7272,7 @@ function animate(){
         ctx.restore();
     })
     sandbags.forEach(sandbag => sandbag.draw(ctx));
-
+    updateHazards(balls.find(ball => ball.isPlayer));
     if (wallsVisible) {
         walls.forEach(wall => {
             if (bossFightActive && wall.bosswall) return;
@@ -7903,7 +8050,7 @@ if (keys[binds.shoot] && player && !player.isDead) {
         if (gameMode === "tutorial" && tutorialStep === 5) {
             tutorialShots++;
         }
-}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray"].includes(currentWeapon.name) || !fWasPressed) {
+}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun"].includes(currentWeapon.name) || !fWasPressed) {
     const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
     balls.push(...newProjectiles);
     if (newProjectiles.length > 0 && gameMode === "tutorial" && tutorialStep === 5) {
@@ -8446,6 +8593,11 @@ for (const b of balls){
     if (b.explodeOnEnd && !b.exploded && (b.remove || Date.now() - b.createdAt >= (b.life || 3000))) {
         createExplosion(b.x, b.y, b.explosionRadius, b.explosionDamage);
         b.exploded = true;
+    }
+
+    if (b.isAcid && !b.splattered && (b.remove || Date.now() - b.createdAt >= (b.life || 3000))) {
+        addPlayerAcid(b.x - 25, b.y - 25, 50, 50, 0.35 * (stats.damage / 10));
+        b.splattered = true;
     }
 }
 balls = balls.filter(ball =>
