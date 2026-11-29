@@ -161,7 +161,10 @@ function saveGame(){
         achievements: [...unlockedAchievements],
         selectedClass,
         money,
-        warcoins
+        warcoins,
+        unlockedLoadouts,
+        equippedGun,
+        equippedMelee
     }))
 }
 function loadGame() {
@@ -173,7 +176,11 @@ function loadGame() {
     (data.achievements || []).forEach(id => unlockedAchievements.add(id));
     money = data.money ?? money;
     warcoins = data.warcoins ?? warcoins;
+    unlockedLoadouts = data.unlockedLoadouts || [];
+    equippedGun = data.equippedGun || null;
+    equippedMelee = data.equippedMelee || null;
     if (data.selectedClass) applyClass(data.selectedClass);
+    applyLoadout();
     showCategory(currentCategory);
 }
 function clearGame() {
@@ -193,6 +200,7 @@ function unlockAchievement(id) {
     const ach = achievementsList.find(a => a.id === id);
     if (!ach) return;
     unlockedAchievements.add(id);
+    warcoins += 10;
 }
 function applyClass(className){
     const classData = playerClasses[className] || playerClasses["default"];
@@ -215,6 +223,7 @@ function applyClass(className){
         player.size = classData.size;
         player.speed = classData.speed;
     }
+    applyLoadout();
 }
 const minigunLines = ["BRRRRRRR!", "SUPPRESSING FIRE!", "EAT LEAD!"];
 
@@ -1611,6 +1620,7 @@ function startStoryChapter(n){
     objects = [];
     explosions = [];
     grenades = [];
+    turrets = [];
     grappleHook = null;
     shopFree = (n === "training");
 
@@ -1688,6 +1698,8 @@ function beginStoryStage() {
     storyPhase = "dialogue";
 }
 function finishStoryChapter(){
+    if (storyChapter !== "training") warcoins+= 25;
+    if (storyChapter === "training") warcoins+= 10;
     quitGame();
     gameScreen = storyChapter === "training" ? "modeSelect" : "chapterSelect";
 }
@@ -2015,6 +2027,7 @@ const abilities = [
     {name: "Shield", cooldown: 10000, lastUsed:-Infinity},
     {name: "Build", class: "engineer", cooldown: 1500, lastUsed:-Infinity},
     {name: "Demolish", class: "engineer", cooldown: 300, lastUsed:-Infinity},
+    {name: "Turret", class: "engineer", cooldown: 10000, lastUsed:-Infinity},
     {name: "Grapple", class: "scout", cooldown: 3500, lastUsed:-Infinity},
     {name: "Cloak", class: "sniper", cooldown: 9000, lastUsed:-Infinity},
     {name: "Slam", class: "heavy", cooldown: 6000, lastUsed:-Infinity},
@@ -2052,6 +2065,8 @@ function useAbility(index, player){
             player.cloakUntil = Date.now() + 3000;
         } else if (ability.name === "Slam") {
             heavySlam(player);
+        } else if (ability.name === "Turret") {
+            placeTurret(player);
         }
     }
 }
@@ -2209,11 +2224,73 @@ function updateAbilities(player){
     }
     grenades = grenades.filter(g => !g.done);    
 }
+
+let turrets = [];
 const buildSize = 50;
 const buildHP = 100;
 const buildRange = 150;
 const maxBuildWalls = 6;
 
+function placeTurret(player){
+    turrets.push({
+        x: player.x,
+        y: player.y,
+        angle: 0,
+        lastShot: 0,
+        expiresAt: Date.now() + 20000,
+    })
+    if (turrets.length > 3) {
+        turrets.shift();
+    }
+}
+
+function updateTurrets(){
+    const now = Date.now();
+    turrets = turrets.filter(t => t.expiresAt > now);
+    for (const turret of turrets) {
+        const target = getNearestEnemy(turret);
+        if (target) {
+            const dist = Math.hypot(target.x - turret.x, target.y - turret.y);
+            turret.angle = Math.atan2(target.y - turret.y, target.x - turret.x);
+
+            if (dist < 300 && now - turret.lastShot > 500) {
+                turret.lastShot = now;
+                playShootSound(shootSound);
+                balls.push({
+                    x: turret.x,
+                    y: turret.y,
+                    dx: Math.cos(turret.angle) * 10,
+                    dy: Math.sin(turret.angle) * 10,
+                    color: "cyan",
+                    radius: 4,
+                    life: 2000,
+                    size: 1,
+                    isProjectile: true,
+                    isAllyBullet: true,
+                    createdAt: now,
+                    damage: 10 * (stats.damage / 10),
+                });
+            }
+        }
+        ctx.save();
+        ctx.translate(turret.x, turret.y);
+        ctx.fillStyle = "gray";
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(turret.angle);
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, -3, 15, 6);
+        ctx.restore();
+
+        const ratio = Math.max(0, (turret.expiresAt - now) / 20000);
+        ctx.fillStyle = "gray";
+        ctx.fillRect(turret.x - 15, turret.y - 20, 30, 5);
+        ctx.fillStyle = "limegreen";
+        ctx.fillRect(turret.x - 15, turret.y - 20, 30 * ratio, 5);
+    }
+}
 function getBuildSpot(player){
     let targetX = mouseX;
     let targetY = mouseY;
@@ -2368,7 +2445,8 @@ let binds = {
     ability2: "2",
     ability3: "3",
     ability4: "4",
-    ability5: "5"
+    ability5: "5",
+    ability6: "6",
 }
 
 const bindNames = [
@@ -2388,7 +2466,8 @@ const bindNames = [
     ["ability2","Use ability 2"],
     ["ability3","Use ability 3"],
     ["ability4","Use ability 4"],
-    ["ability5","Use ability 5"]
+    ["ability5","Use ability 5"],
+    ["ability6","Use ability 6"]
 ]
 let rebinding = null;
 
@@ -2411,6 +2490,9 @@ speed pad
 med station
 turret (engi)
 <
+
+--> revamp/ new wave mode (scav mode)
+10 waves, scavenge for guns, ammo, and survive
 for mobile: add touch controls and improve shooting, draggable aim?
 
 for gameplay: add random events (2x money multiplier?) --> use for crates? csgo style (also maybe for skins, accessories, etc)
@@ -3069,6 +3151,7 @@ function setSkin(color) {
 }
 const achievementsButton = new Button(canvas.width - 195, 12, 180, 40, "Achievements", "gold", 0.85);
 let classDropdownOpen = false;
+const loadoutButton = new Button(305, 460, 190, 50, "Loadout", "gold", 0.75);
 
 const classDropdownButton = new Button(15, 12, 190, 40, "Class: Default >", "lightblue", 0.75);
 const classSelectButtons = [
@@ -3609,7 +3692,12 @@ function drawModeSelect() {
     }
     achievementsButton.text = `Achievements: (${unlockedAchievements.size}/${achievementsList.length})`;
     achievementsButton.draw(ctx);
+    loadoutButton.draw(ctx);
 
+    if (loadoutButton.isPressed()){
+        gameScreen = "loadout";
+        return;
+    }
     if (achievementsOpen) {
         ctx.save();
         achievementsList.forEach((ach, idx) => {
@@ -3731,6 +3819,47 @@ function drawModeSelect() {
     }
 }
 
+const loadoutBack = new Button(305, 535, 190, 50, "Back", "lightblue", 0.5);
+function drawLoadout() {
+    ctx.save();
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "24px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("Loadout Shop", canvas.width / 2, 50);
+    ctx.font = "16px Arial";
+    ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 20);
+    loadoutItems.forEach((item, index) => {
+        const owned = unlockedLoadouts.includes(item.name);
+        const equipped = equippedGun === item.name || equippedMelee === item.name;
+        const label = equipped ? `${item.name} (Equipped)` : owned ? item.name : `${item.name} (${item.cost} WC)`
+        const color = equipped ? "green" : owned ? "lightblue" : "orange";
+
+        const button = new Button(100 + (index % 3) * 200, 95 + Math.floor(index / 3) * 75, 180, 55, label, color, 0.5);
+        button.draw(ctx);
+
+        if (justClicked && button.isPressed()) {
+            if (!owned){
+                if (warcoins >= item.cost) {
+                    warcoins -= item.cost;
+                    unlockedLoadouts.push(item.name);
+                } else {
+                    playSound();
+                    return;
+                }
+            
+            }        if (item.isMelee) equippedMelee = item.name;
+                else equippedGun = item.name;
+                applyLoadout();
+        }
+
+});
+loadoutBack.draw(ctx);
+if (justClicked && loadoutBack.isPressed()) {
+    gameScreen = "modeSelect";
+}
+ctx.restore();
+}
 function drawMapSelect() {
     ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
     ctx.font = "24px Arial";
@@ -6062,6 +6191,40 @@ class Text {
         ctx.fillText(this.text, this.x, this.y);
     }
 }
+
+let unlockedLoadouts = [];
+let equippedGun = null;
+let equippedMelee = null;
+
+const loadoutItems = [
+    {name: "Shotgun", cost: 15, action: () => currentWeapon = weapons.Shotgun},
+    {name: "Sniper", cost: 20, action: () => currentWeapon = weapons.Sniper},
+    {name: "Explosive Sniper", cost: 60, action: () => currentWeapon = weapons.ExplosiveSniper},
+    {name: "Dual Wield", cost: 40, action: () => currentWeapon = weapons.DualWield},
+    {name: "AK47", cost: 50, action: () => currentWeapon = weapons.AK47},
+    {name: "Minigun", cost: 75, action: () => currentWeapon = weapons.Minigun},
+    {name: "Flamethrower", cost: 65, action: () => currentWeapon = weapons.Flamethrower},
+    {name: "Grenade Launcher", cost: 80, action: () => currentWeapon = weapons.GrenadeLauncher},
+    {name: "Stun Gun", cost: 45, action: () => currentWeapon = weapons.StunGun},
+    {name: "Burst Rifle", cost: 55, action: () => currentWeapon = weapons.BurstRifle},
+    {name: "Railgun", cost: 100, action: () => currentWeapon = weapons.Railgun},
+    {name: "Freeze Ray", cost: 70, action: () => currentWeapon = weapons.FreezeRay},
+    {name: "Nodachi", cost: 10, isMelee : true, action: () => currentMelee = nodachi},
+    {name: "Dragon Slayer", cost: 20, isMelee : true, action: () => currentMelee = dragonslayer},
+];
+
+function applyLoadout(){
+    if (storyChapter=== "training") return;
+    const gun = loadoutItems.find(item => item.name === equippedGun);
+    if (gun) {
+        gun.action();
+    }
+    const melee = loadoutItems.find(item => item.name === equippedMelee);
+    if (melee) {
+        melee.action();
+    }
+}
+
 const weapons = {
     Pistol: new Gun("Pistol", 10, 3, Infinity),
     Shotgun: new Gun("Shotgun", 15, 1, 240, 5, 5, 0.5),
@@ -6352,6 +6515,7 @@ function quitGame() {
     objects = [];
     explosions = [];
     grenades = [];
+    turrets = [];
     rebinding = null;
     speedBoost = 0;
     combo = 0;
@@ -6944,6 +7108,9 @@ function animate(){
     else if (gameScreen === "chapterSelect") {
         drawChapterSelect();
     }
+    else if (gameScreen === "loadout"){
+        drawLoadout();
+    }
     else if (gameScreen === "game") {
     if (BackgroundImage.complete && BackgroundImage.naturalWidth > 0) {
         ctx.drawImage(BackgroundImage, 0, 0, canvas.width, canvas.height);
@@ -7021,6 +7188,7 @@ function animate(){
     if (!waveStart && enemyCounter <= 0 && (gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
         money += rewards[wave - 1] || 0;
+        warcoins += 5;
         waveIndicator = {
             wave: wave,
             reward: rewards[wave - 1] || 0,
@@ -7640,7 +7808,7 @@ if (keys[binds.health] && !hWasPressed && gameScreen === "game") {
 hWasPressed = keys[binds.health];
 nWasPressed = keys[binds.shop];
 mWasPressed = keys[binds.menu];
-if (!clickedFrame && mobileShoot.isPressed() && player) {
+if (!clickedFrame && mobileShoot.visible && mobileShoot.isPressed() && player) {
     const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
     balls.push(...newProjectiles);
 }
@@ -7695,6 +7863,7 @@ if (player) {
     }
     if (storyPhase !== "airstrike") getAccessory();
     updateAbilities(player);
+    updateTurrets(player);
     updateGrapple(player);
     updateMedicPassive(player);
     for (let i = 0; i < abilities.length; i++) {
