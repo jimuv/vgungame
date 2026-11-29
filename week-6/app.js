@@ -27,6 +27,8 @@ let enemyCountMax=2;
 let enemyCounter=0;
 let money=0;
 let warcoins=0;
+let bestEndlessWave = 0
+let autoSave = false;
 let deaths=0;
 let combo = 0;
 let comboTimer = 0;
@@ -95,7 +97,8 @@ const playerClasses = {
         color: "blue",
         gun: "Pistol",
         melee: "Katana",
-        desc: "Balanced"
+        desc: "Balanced",
+        ability: "None"
     },
     scout: {
         name: "Scout",
@@ -106,7 +109,8 @@ const playerClasses = {
         color: "dodgerblue",
         gun: "DualWield",
         melee: "Katana",
-        desc: "Fast, but weak"
+        desc: "Fast, but weak",
+        ability: "T+4 Grapple"
     },
     heavy: {
         name: "Heavy",
@@ -117,7 +121,8 @@ const playerClasses = {
         color: "gray",
         gun: "Shotgun",
         melee: "Katana",
-        desc: "Slow, but strong"
+        desc: "Slow, but strong",
+        ability: "T+4 Slam"
     },
     engineer: {
         name: "Engineer",
@@ -128,7 +133,8 @@ const playerClasses = {
         color: "green",
         gun: "Pistol",
         melee: "Katana",
-        desc: "Can build"
+        desc: "Can build",
+        ability: "T+4/5/6 Build, Demolish, Turret"
     },
     medic: {
         name: "Medic",
@@ -140,7 +146,8 @@ const playerClasses = {
         color: "mediumseagreen",
         gun: "Pistol",
         melee: "Katana",
-        desc: "Passive healing regen"
+        desc: "Passive healing regen",
+        ability: "Passive Heal"
     },
     sniper: {
         name: "Sniper",
@@ -152,7 +159,8 @@ const playerClasses = {
         color: "purple",
         gun: "Sniper",
         melee: "Katana",
-        desc: "Long range, high damage"
+        desc: "Long range, high damage",
+        ability: "T+4 Cloak"
     }
 };
 function saveGame(){
@@ -164,7 +172,9 @@ function saveGame(){
         warcoins,
         unlockedLoadouts,
         equippedGun,
-        equippedMelee
+        equippedMelee,
+        bestEndlessWave,
+        autoSave
     }))
 }
 function loadGame() {
@@ -179,6 +189,9 @@ function loadGame() {
     unlockedLoadouts = data.unlockedLoadouts || [];
     equippedGun = data.equippedGun || null;
     equippedMelee = data.equippedMelee || null;
+    bestEndlessWave = data.bestEndlessWave || 0;
+    autoSave = data.autoSave || false;
+    autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
     if (data.selectedClass) applyClass(data.selectedClass);
     applyLoadout();
     showCategory(currentCategory);
@@ -1297,65 +1310,58 @@ const storyChapters = {
         map: "map12p1",
         stages: [{
             dialogue: [
-                ["Commander", "placehoooolder!!!"]
+                ["Commander", "Ah, it seems like we've been trapped, their security lasers have been turned on"],
+                ["Commander", "They've sent in an ambush, keep your guard up"]
             ],
         
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
+        enemies: ["AK47", "AK47", "Shotgun", "Shotgun", "Katana", "Katana"],
+        reward: 20,
+        alarm: true
     },
     {
         map: "map12p2",
             dialogue: [
-                ["Commander", "placehoooolder!!!"]
+                ["Commander", "Be careful, theres acid on the floor, they deal damage if you step on them"]
             ],
         
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
+        enemies: ["Flamethrower", "Bomber", "Bomber", "AK47", "Shielder"],
+        reward: 20,
+        alarm: true
     },
     {
         map: "map12p3",
             dialogue: [
-                ["Commander", "placehoooolder!!!"]
+                ["Commander", "It seems like there is a lockdown terminal, we've got to turn that off"],
+                ["Commander", "Navigate through the lasers, they blink on and off"]
             ],
         
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
+        enemies: ["Sniper", "Sniper", "Minigun", "AK47"],
+        reward: 40,
+        objective: {
+            type: "terminal",
+            x: 380,
+            y: 90,
+            timer: 45
+        },
+        alarm: true
     },
     {
         map: "map12p4",
             dialogue: [
-                ["Commander", "placehoooolder!!!"]
+                ["Commander", "Looks like they've sent in a final push"]
             ],
         
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
-    },
-    {
-        map: "map12p4",
-            dialogue: [
-                ["Commander", "placehoooolder!!!"]
-            ],
-        
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
-    },
-    {
-            dialogue: [
-                ["Commander", "placehoooolder!!!"]
-            ],
-        
-        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
-        reward: 20
+        enemies: ["Outpost Commander", "Mutant", "Medic", "Shielder"],
+        reward: 100,
+        alarm: true
     },
     ],
         outro: [{
         dialogue: [
-            ["Commander", "Looks like we've downloaded the information we needed..."],
-            ["Commander", "This doesn't seem right..."],
-            ["Commander", "This seems to be like a trap?!?!"],
-            ["Commander", "Uh oh..."],
+            ["Commander", "We've got out of the ambush..."],
+            ["Commander", "Their security should be down now."],
         ],
-        map: "map11p8"
+        map: "map4"
     }]
     }
 }
@@ -1486,7 +1492,8 @@ const weaponDescriptions = {
     "Burst Rifle": "3 round burst gun",
     "Railgun": "High damage long range gun",
     "Freeze Ray": "Slows enemies down",
-    "Acid Gun": "Acid pools"
+    "Acid Gun": "Acid pools",
+    "Laser Rifle": "High dps, runs out fast"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -1536,7 +1543,8 @@ const weaponImages= {
     "Stun Gun": new Image(),
     "Railgun": new Image(),
     "Freeze Ray": new Image(),
-    "Acid Gun": new Image()
+    "Acid Gun": new Image(),
+    "Laser Rifle": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -1555,6 +1563,7 @@ weaponImages["Burst Rifle"].src = "assets/AK47.png";
 weaponImages["Railgun"].src = "assets/Sniper.png";
 weaponImages["Freeze Ray"].src = "assets/flamethrower.png";
 weaponImages["Acid Gun"].src = "assets/flamethrower.png";
+weaponImages["Laser Rifle"].src = "assets/AK47.png";
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -3756,7 +3765,9 @@ function startEndlessWave(waveNumber) {
     }
     waveStart = false;
 }
-
+function drawClassCard(classKey){
+    
+}
 function drawModeSelect() {
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "24px Arial";
@@ -3769,7 +3780,7 @@ function drawModeSelect() {
     ctx.textBaseline = "top";
     ctx.font = "12px Arial";
     ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 25);
-
+    ctx.fillText(`Best Endless Wave: ${bestEndlessWave}`, canvas.width / 2, 40);
     ctx.font = "16px Arial";
     ctx.fillText("Class" + ` ${playerClasses[selectedClass].name}: ${playerClasses[selectedClass].desc}`, canvas.width / 2, 150);
     for (const button of modeSelectButtons) {
@@ -4291,7 +4302,7 @@ class Gun {
             this.offsetX=0;
             this.offsetY=0;
         }
-        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun"){
+        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -4330,6 +4341,11 @@ class Gun {
         if (this.name === "Railgun") {
             const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) : 1);
             fireRailgun(player, angle, dmg);
+            return [];
+        }
+        if (this.name === "Laser Rifle") {
+            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) : 1);
+            fireLaserRifle(player, angle, dmg);
             return [];
         }
         
@@ -4462,14 +4478,94 @@ railBeams.push({
 });
 }
 
+function fireLaserRifle(player, angle, dmg) {
+    const maxDist = 550;
+    let endX = player.x + Math.cos(angle) * maxDist;
+    let endY = player.y + Math.sin(angle) * maxDist;
+
+    for (let d = 10; d <= maxDist; d += 6) {
+        const px = player.x + Math.cos(angle) * d;
+        const py = player.y + Math.sin(angle) * d;
+        if (px < 0 || px > canvas.width || py < 0 || py > canvas.height) {
+            endX = px;
+            endY = py;
+            break;
+        }
+        if (wallsVisible){
+            const wall = walls.find(w => w.solid && w.bulletBehavior !== "penetrate" && px >= w.x && px <= w.x + w.width && py >= w.y && py <= w.y + w.height);
+            if (wall) {
+                if (wall.hp !== undefined) {
+                    wall.hp -= dmg;
+                }
+                if (!wall.isGlass) {
+                    endX = px;
+                    endY = py;
+                    break;
+                }
+            }
+        }
+
+        const enemy = balls.find(enemy => enemy.isEnemy && !enemy.isDead && !enemy.remove && Math.hypot(enemy.x - px, enemy.y - py) <= enemy.radius * enemy.size);
+        if (enemy) {
+            enemy.health -= dmg;
+            enemy.color = "magenta";
+            checkShieldBreak(enemy);
+            if (enemy.health <= 0) {
+                if (enemy.health <= 0) {
+                addCombo();
+                enemy.isDead = true;
+                enemy.transparency = 0.95;
+                enemy.dx = 0;
+                enemy.dy = 0;
+                if (Math.random() <0.3){
+                    objects.push(new Object("ammo", enemy.x, enemy.y));
+                } else if (Math.random() > 0.5){
+                    objects.push(new Object("coin", enemy.x, enemy.y));
+                }
+                setTimeout(() => {
+                    if (!enemy.remove) {
+                        enemy.remove = true;
+                        payBounty(enemy);
+                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story") {
+                            enemyCounter--;
+                        }
+                        
+                    }
+                }, 800);
+            } else {
+                setTimeout(() => {
+                    if (!enemy.isDead) {
+                        enemy.color = baseColorOf(enemy);
+                    }
+                }, 200);
+            }
+            endX = px;
+            endY = py;
+            break;
+                
+            }
+        }
+    }
+    railBeams.push({
+        x1: player.x,
+        y1: player.y,
+        x2: endX,
+        y2: endY,
+        createdAt: Date.now(),
+        duration: 250,
+        color: "magenta",
+        width: 4
+    });
+}
+
 function drawRailBeams(){
     const now = Date.now();
     for (const beam of railBeams) {
         const progress = Math.min((now - beam.createdAt) / beam.duration, 1);
         ctx.save();
         ctx.globalAlpha = 1 - progress;
-        ctx.strokeStyle = "cyan";
-        ctx.lineWidth = 8 * (1 - progress);
+        ctx.strokeStyle = beam.color ||"cyan";
+        ctx.lineWidth = (beam.width || 8) * (1 - progress);
         ctx.beginPath();
         ctx.moveTo(beam.x1, beam.y1);
         ctx.lineTo(beam.x2, beam.y2);
@@ -6420,6 +6516,10 @@ const mapSpawns = {
     map11p6: { player: [80, 300], enemies: [[720, 120], [720, 480], [400, 80]]},
     map11p7: { player: [400, 530], enemies: [[400, 150], [240, 150], [560, 150]]},
     map11p8: { player: [400, 540], enemies: [[80, 500], [720, 500], [720, 100], [80, 100]]},
+    map12p1: { player: [400, 520], enemies: [[120, 80], [400, 80], [680, 80]]},
+    map12p2: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map12p3: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map12p4: { player: [400, 540], enemies: [[200, 90], [400, 90], [600, 90]]},
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -6466,6 +6566,7 @@ const loadoutItems = [
     {name: "Nodachi", cost: 10, isMelee : true, action: () => currentMelee = nodachi},
     {name: "Dragon Slayer", cost: 20, isMelee : true, action: () => currentMelee = dragonslayer},
     {name: "Acid Gun", cost: 80, action: () => currentWeapon = weapons.AcidGun},
+    {name: "Laser Rifle", cost: 90, action: () => currentWeapon = weapons.LaserRifle},
 ];
 
 function applyLoadout(){
@@ -6496,6 +6597,7 @@ const weapons = {
     Railgun: new Gun("Railgun", 120, 0.7, 25, 0, 1),
     FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15),
     AcidGun: new Gun("Acid Gun", 2, 8, 240, 2, 1, 0.2),
+    LaserRifle: new Gun("Laser Rifle", 4, 25, 250, 0, 1)
 };
 
 const shopItems = {
@@ -6517,6 +6619,7 @@ const shopItems = {
         { name: "Railgun", price: 100, oneTime: true, action: () => currentWeapon = weapons.Railgun},
         { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
         { name: "Acid Gun", price: 80, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
+        { name: "Laser Rifle", price: 90, oneTime: true, action: () => currentWeapon = weapons.LaserRifle},
     ],
 
     Utility: [
@@ -6869,7 +6972,7 @@ const menu = new Frame(
 );
 
 const settings = new Frame(
-    400, 400, 300, 250, "darkgray", 0.5, null, true, "Settings"
+    400, 400, 300, 285, "darkgray", 0.5, null, true, "Settings"
 );
 const keybindsButton = new Button(
     610, 550, 90, 50, "Keybinds", "lightgray", 0.5
@@ -7000,11 +7103,11 @@ let inventoryButtons = [];
 const saveButton = new Button(410, 605, 85, 35, "Save", "lightgreen", 0.5);
 const loadButton = new Button(505, 605, 85, 35, "Load", "lightblue", 0.5);
 const clearButton = new Button(600, 605, 85, 35, "Clear", "lightcoral", 0.5);
-
+const autoSaveButton = new Button(420, 645, 275, 30, "Auto Save", "lightgray", 0.5);
 settings.addButton(saveButton);
 settings.addButton(loadButton);
 settings.addButton(clearButton);
-
+settings.addButton(autoSaveButton);
 settings.addButton(bgButton);
 settings.addButton(toggleWall);
 settings.addButton(toggleSound);
@@ -7452,6 +7555,10 @@ function animate(){
             endsAt: Date.now() + 5000
         };
         wave++;
+        if (gameMode === "endless" && wave > bestEndlessWave){
+            bestEndlessWave = wave;
+        }
+        if (autoSave) saveGame();
         if (wave%2=== 0) {
             showUpgradePrompt = true;
         }
@@ -8160,7 +8267,7 @@ if (keys[binds.shoot] && player && !player.isDead) {
         if (gameMode === "tutorial" && tutorialStep === 5) {
             tutorialShots++;
         }
-}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun"].includes(currentWeapon.name) || !fWasPressed) {
+}else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun", "Laser Rifle"].includes(currentWeapon.name) || !fWasPressed) {
     const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
     balls.push(...newProjectiles);
     if (newProjectiles.length > 0 && gameMode === "tutorial" && tutorialStep === 5) {

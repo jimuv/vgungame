@@ -98,7 +98,7 @@ For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 On the mode selection screen, there are also achievements that can be viewed on the top right corner.
 
 # Notes
-As of now, there are multiple modes, I am currently working on the Story modes (now at 7 chapters). This is a game updated on top of multiple weeks.
+As of now, there are multiple modes, I am currently working on the Story modes (now at 8 chapters). This is a game updated on top of multiple weeks.
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 
