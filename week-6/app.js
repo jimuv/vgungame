@@ -120,6 +120,7 @@ function triggerRandomEvent(){
         spawnAlly("Shotgun",[440, 300]);
     } else if (pick === "Hazard Wave"){
         addAcidPool(150 + Math.random() * 500, 150 + Math.random() * 300, 100, 100, 0.5);
+        hazards[hazards.length - 1].expiresAt = Date.now() + 20000;
         addBarrel(150 + Math.random() * 500, 150 + Math.random() * 300);
     }
     return pick;
@@ -2641,15 +2642,7 @@ let currentCategory = "Guns";
 /*
 plans (not implemented yet):
 
-roadmap ->
-warcoins (loadouts)
-ui overhaul
-railgun
-freeze ray
-speed pad
-med station
-turret (engi)
-<
+
 
 --> revamp/ new wave mode (scav mode)
 10 waves, scavenge for guns, ammo, and survive
@@ -4057,12 +4050,13 @@ function drawModeSelect() {
             shopFree = false;
             startWave(1);
             const p = balls.find(ball => ball.isPlayer);
-            if (p) {
+            gameScreen = "mapSelect";
+            gameMode = "wave";
+             if (p) {
                 p.maxHealth = getMaxHealth();
                 p.health = p.maxHealth;
             }
-            gameScreen = "mapSelect";
-            gameMode = "wave";
+            
         } else if (modeSelectButtons[3].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
             wave = 1;
@@ -5586,6 +5580,33 @@ function addAmmoCrate(x, y){
     c.isAmmoCrate = true;
     walls.push(c);
 }
+const bouncePads = [];
+function addBouncePad(x, y, r=26, power = 14){
+    bouncePads.push({x, y, radius: r, power});
+}
+function updateBouncePads(){
+    for (const pad of bouncePads) {
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 0, 0.5)";
+        ctx.beginPath();
+        ctx.arc(pad.x, pad.y, pad.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        for (const ball of balls) {
+            if (ball.isProjectile || ball.isDead || ball.remove) continue;
+            const dx = ball.x - pad.x;
+            const dy = ball.y - pad.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < pad.radius + ball.radius * ball.size) {
+                const angle = distance > 0 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+                ball.dx = Math.cos(angle) * pad.power;
+                ball.dy = Math.sin(angle) * pad.power;
+                if (ball.isEnemy) ball.knockbackUntil = Date.now() + 300;
+            }
+        }
+    }
+}
 const slowZones = [];
 function addSlowZone(x, y, w, h, factor = 0.5, color = "rgba(139, 90, 43, 0.55)"){
     slowZones.push({x, y, width: w, height: h, factor, color});
@@ -5644,7 +5665,7 @@ function addLaser(x, y, w, h, blinkMs = 0) {
     hazards.push(laser);
     return laser;
 }
-const acidTick = 60;
+const acidTick = 75;
 function addPlayerAcid(x, y, w, h, dmgTick = 4){
     hazards.push({x, y, width: w, height: h, type: "acid", damage: dmgTick, active: true, isPlayerAcid: true, expiresAt: Date.now() + 5000});
     const playerPools = hazards.filter(h => h.isPlayerAcid);
@@ -5655,7 +5676,7 @@ function addPlayerAcid(x, y, w, h, dmgTick = 4){
 function updateHazards(player) {
     const now = Date.now();
     for (let i = hazards.length - 1; i >= 0; i--) {
-        if (hazards[i].isPlayerAcid && hazards[i].expiresAt < now) {
+        if (hazards[i].expiresAt && hazards[i].expiresAt < now) {
             hazards.splice(i, 1);
         }
     }
@@ -5784,6 +5805,7 @@ function Map() {
     sandbags.length = 0;
     interactables.length = 0;
     conveyors.length = 0;
+    bouncePads.length = 0;
     carriedItem = null;
     BackgroundImage = new Image();
     bossFightActive = false;
@@ -6572,6 +6594,7 @@ function Map() {
         addConveyor(100, 260, 220, 60, 1.5, 0);
         addConveyor(480, 260, 220, 60, -1.5, 0);
         addAmmoCrate(380, 420);
+        addBouncePad(150, 480);
     }
 }
 const interactables = [];
@@ -7747,6 +7770,7 @@ function animate(){
     sandbags.forEach(sandbag => sandbag.draw(ctx));
     updateHazards(balls.find(ball => ball.isPlayer));
     updateConveyors();
+    updateBouncePads();
     if (wallsVisible) {
         walls.forEach(wall => {
             if (bossFightActive && wall.bosswall) return;
@@ -9119,9 +9143,9 @@ canvas.style.cursor = "default"
 
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
             lastAcidRain = Date.now();
-            addPlayerAcid(Math.random() * canvas.width, 0, 50, 50, 3 * (stats.damage / 10));
-            hazards[hazards.length - 1].isPlayerAcid = false;
-        }
+            addAcidPool(Math.random() * (canvas.width - 50), Math.random() * (canvas.height - 50), 50, 50, 0.25);
+            hazards[hazards.length - 1].expiresAt = Date.now() + 6000;
+        } 
         if (activeEvent && Date.now() - activeEvent.startTime < activeEvent.duration * 1000) {
             ctx.save();
             ctx.fillStyle = "rgba(0,0,0,0.65)";

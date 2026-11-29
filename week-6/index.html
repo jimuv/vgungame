@@ -124,6 +124,7 @@
         <button class="tab-button" onclick="openTab('ui', this)">UI</button>
         <button class="tab-button" onclick="openTab('notes', this)">Notes</button>
         <button class="tab-button" onclick="openTab('classes', this)">Classes</button>
+        <button class="tab-button" onclick="openTab('bounty', this)">Bounties</button>
      </div>
 </div>
 <script>
@@ -236,6 +237,31 @@
     <img src="assets/pause.gif" alt="Pause demo" loading="lazy">
     </details>
     </div>
+    <div id="bounty" class="tabs">
+    <h2>Bounties</h2>
+    <p>Killing an enemy will earn you a bounty, which can be high or low depending on the difficulty of the enemy.</p>
+    <table>
+        <tr><th>Enemy</th><th>Bounty</th></tr>
+        <tr><td>Outpost Commander (boss)</td><td>$60</td></tr>
+        <tr><td>Mutant (boss)</td><td>$50</td></tr>
+        <tr><td>Tank</td><td>$40</td></tr>
+        <tr><td>Dragon Slayer (boss)</td><td>$30</td></tr>
+        <tr><td>Shielder</td><td>$25</td></tr>
+        <tr><td>Minigun</td><td>$20</td></tr>
+        <tr><td>Summoner</td><td>$20</td></tr>
+        <tr><td>Sniper</td><td>$12</td></tr>
+        <tr><td>Explosive Sniper</td><td>$12</td></tr>
+        <tr><td>Medic</td><td>$12</td></tr>
+        <tr><td>Flamethrower</td><td>$12</td></tr>
+        <tr><td>AK47</td><td>$10</td></tr>
+        <tr><td>Nodachi</td><td>$10</td></tr>
+        <tr><td>Shotgun</td><td>$8</td></tr>
+        <tr><td>Katana</td><td>$6</td></tr>
+        <tr><td>Pistol</td><td>$6</td></tr>
+        <tr><td>Bomber</td><td>$5</td></tr>
+        <tr><td>Researcher</td><td>$0</td></tr>
+    </table>
+    </div>
     <div id="notes" class="tabs">
     <h2>Notes</h2>
     <p>I will be working on this game through multiple weeks probably, so this wont be a full game yet. (As of week 3, there is now a story mode)</p>
@@ -280,8 +306,8 @@
         <summary>Medic</summary>
         <p>The Medic class has a passive healing ability that slowly regenerates health over time.</p>
         <img src="assets/cade8830ab852c5ce6a526146c4b785e.gif" alt="Medic class demo" loading="lazy">
-    </div>
 </details>
+</div>
 </body>
 <img src="assets/9913ae2a6d0c38196c511a216b1ad6ea.gif"
          alt="Demonstration of player movement"
@@ -435,10 +461,11 @@
             <li>AA12</li>
             <li>Frost Blade</li>
             <li>Weapon Assets</li>
+            <li>Bounce Pads</li>
         </ul>
     </details>
     <p>Made by jimuv</p>
-    <a class = "githubLink"href="https://github.com/jimuv" target="_blank">My GitHub</a>
+    <a class = "githubLink" href="https://github.com/jimuv" target="_blank">My GitHub</a>
     <img src="assets/github.png" alt="GitHub Logo" width="20" height="20">
 <script src="app.js"></script>
 </body>

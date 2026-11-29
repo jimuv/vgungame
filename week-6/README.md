@@ -30,7 +30,7 @@ For player movement, use WASD to move in 4 directions, "Ctrl" to dash forward, a
 
 For interactables, press E to interact with objects (such as doors, batteries, bags, terminals, mystery box, etc.)
 
-There are also environment interactables, where a ball goes over it and get debuffs/buffs. (Hazards, mud, speed pad)
+There are also environment interactables, where a ball goes over it and get debuffs/buffs. (Hazards, mud, etc)
 
 You could rebind keys on the keybinds menu, which you can get to by going to settings then clicking keybinds (refer to Game ui section)
 
@@ -78,7 +78,7 @@ In the skins section, there is many items that costs money, you can obtain these
 Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded.
 
 #### Enemies
-So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and a bounty amount based on the difficulty of the enemy. 
+So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and a bounty amount based on the difficulty of the enemy. (refer to the index/web bounty tab for further info) 
 
 There are special enemies I added (week 2) which are: the medic enemy, which heals its surroundings, the shielder which has bullet resistance (30% damage taken), (week 4): mutant, bomber, (week 5): Tank (vehicle), Summoner, Flamethrower, Minigun (with speech bubbles), (week 6): Outpost Commander
 
