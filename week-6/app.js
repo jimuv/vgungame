@@ -33,6 +33,8 @@ let comboTimer = 0;
 let skins = ["red", "blue", "green", "yellow", "purple"];
 let enemyVariants=["red"]
 let wave = 1;
+// let waveEnemies = [5, 10, 15, 20, 25];
+let rewards = [10, 20, 30, 40, 50];
 let showUpgradePrompt = false;
 let waveStart=false;
 let waveIndicator=null;
@@ -1294,6 +1296,50 @@ const storyChapters = {
         title: "Chapter 8: The Ambush",
         map: "map12p1",
         stages: [{
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    {
+        map: "map12p2",
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    {
+        map: "map12p3",
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    {
+        map: "map12p4",
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    {
+        map: "map12p4",
+            dialogue: [
+                ["Commander", "placehoooolder!!!"]
+            ],
+        
+        enemies: ["Katana", "Katana", "Katana", "Katana", "Katana"],
+        reward: 20
+    },
+    {
             dialogue: [
                 ["Commander", "placehoooolder!!!"]
             ],
@@ -3168,6 +3214,8 @@ function drawChapterSelect() {
             startStoryChapter(7);
         } else if (chapterSelectButtons[7].isPressed()) {
             gameScreen = "modeSelect";
+        } else if (chapterSelectButtons[8].isPressed()) {
+            startStoryChapter(8);
         }
         justClicked = false;
     }
@@ -3230,7 +3278,9 @@ const chapterSelectButtons = [
     new Button(550, 200, 200, 50, "Chapter 5", "lightblue", 0.5),
     new Button(550, 250, 200, 50, "Chapter 6", "lightblue", 0.5),
     new Button(550, 300, 200, 50, "Chapter 7", "lightblue", 0.5),
-    new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),]
+    new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
+    new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
+]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
     new Button(300, 200, 200, 50, "Map 1", "lightblue", 0.5),
@@ -6143,6 +6193,38 @@ function Map() {
         addProp(crate, 550, 350, 50, 50);
         addBarrel(385, 285);
     }
+    if (selectedMap === "map12p2"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addAcidPool(150, 250, 200, 80);
+        addAcidPool(450, 250, 200, 80);
+        addAcidPool(300, 400, 200, 60);
+        addWall(concrete, 100, 150, 20, 120);
+        addWall(concrete, 680, 150, 20, 120);
+        addProp(crate, 200, 450, 50, 50);
+        addProp(crate, 550, 450, 50, 50);
+    }
+        if (selectedMap === "map12p3"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 250, 250, 20);
+        addWall(concrete, 550, 250, 250, 20);
+        addLaser(250, 250, 300, 10, 1500);
+        addProp(server, 370, 150, 60, 60);
+        addProp(crate, 150, 400, 50, 50);
+        addProp(crate, 600, 400, 50, 50);
+    }
+        if (selectedMap === "map12p4"){
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        wallsVisible = true;
+        addLaser(0, 300, 200, 10, 2000);
+        addLaser(600, 300, 200, 10, 2000);
+        addAcidPool(350, 330, 100, 100);
+        addBarrel(200, 200);
+        addBarrel(570, 200);
+        addProp(crate, 150, 450, 50, 50);
+        addProp(crate, 600, 450, 50, 50);
+    }
     if (selectedMap === "testMap101"){
         wallsVisible = true;
         floors.push(new Floor(0, 0, 800, 600, metal));
@@ -7362,7 +7444,7 @@ function animate(){
     const maxWaves = waveConfigs[waveDifficulty] ? waveConfigs[waveDifficulty].length : 5;
     if (!waveStart && enemyCounter <= 0 && (gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
-        money += rewards[wave - 1] || 0;
+        money += rewards[wave - 1] ?? (50 + 50 * (wave - 5));
         warcoins += 5;
         waveIndicator = {
             wave: wave,
