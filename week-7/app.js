@@ -2,6 +2,25 @@ const canvas = document.getElementById('myCanvas');
 const ctx = canvas.getContext('2d');
 canvas.width = 800;
 canvas.height = 600;
+let worldW = canvas.width;
+let worldH = canvas.height;
+let camX = 0;
+let camY = 0;
+let aimX = 0;
+let aimY = 0;
+function updateCamera(p){
+    camX = Math.max(0, Math.min(worldW - canvas.width, p.x - canvas.width / 2));
+    camY = Math.max(0, Math.min(worldH - canvas.height, p.y - canvas.height / 2));
+}
+function screenSpace(fn){
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    try {
+        return fn();
+    } finally {
+        ctx.restore();
+    }
+}
 const radius = 20;
 let keys = {};
 let fWasPressed = false;
@@ -1405,6 +1424,51 @@ const storyChapters = {
         ],
         map: "map4"
     }]
+    },
+    9: {
+        title: "Chapter 9: Placeholder",
+        map: "map4",
+        stages: [{
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+    {
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map4",
+            dialogue: [],
+            enemies: [],
+            reward: 0
+        },
+    ],
+        outro: [{
+            dialogue: [],
+            map: "map4"
+        }]
     }
 }
 
@@ -1618,6 +1682,7 @@ weaponImages["Desert Eagle"].src = "assets/desertEagle.png";
 weaponImages["Uzi"].src = "assets/Pistol.png";
 weaponImages["AA12"].src = "assets/aa12.png";
 weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
+weaponImages["Spear"].src = "assets/katana.png"; //placeholder
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -2210,7 +2275,8 @@ function useAbility(index, player){
         ability.lastUsed = Date.now();
         tutorialAction(ability.name);
         if (ability.name === "Grenade") {
-            const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+            // const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+            const angle = Math.atan2(aimY - player.y, aimX - player.x);
             grenades.push({x: player.x, y: player.y, dx: Math.cos(angle) * 5, dy: Math.sin(angle) * 5, explodeAt: Date.now() + 2000, done: false});
         } else if (ability.name === "Speed") {
             speedBoost = Date.now() + 5000;
@@ -2253,7 +2319,8 @@ let grappleHook = null;
 
 function startGrapple(player){
     const maxDist = 360;
-    const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+    //  const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+    const angle = Math.atan2(aimY - player.y, aimX - player.x);
     let endX = player.x + Math.cos(angle) * maxDist;
     let endY = player.y + Math.sin(angle) * maxDist;
     let hitProp = null
@@ -2453,8 +2520,10 @@ function updateTurrets(){
     }
 }
 function getBuildSpot(player){
-    let targetX = mouseX;
-    let targetY = mouseY;
+    // let targetX = mouseX;
+    // let targetY = mouseY;
+    let targetX = aimX;
+    let targetY = aimY;
 
     const distance = Math.hypot(targetX - player.x, targetY - player.y);
     if (distance > buildRange) {
@@ -2640,9 +2709,11 @@ function isInvulnerable(ball) {
 }
 let currentCategory = "Guns";
 /*
+note: mouseX --> aimX, mouseY --> aimY
 plans (not implemented yet):
 
-
+spear:
+lunge (hold charge)
 
 --> revamp/ new wave mode (scav mode)
 10 waves, scavenge for guns, ammo, and survive
@@ -3274,6 +3345,8 @@ function drawChapterSelect() {
             gameScreen = "modeSelect";
         } else if (chapterSelectButtons[8].isPressed()) {
             startStoryChapter(8);
+        } else if (chapterSelectButtons[9].isPressed()) {
+            startStoryChapter(9);
         }
         justClicked = false;
     }
@@ -3339,6 +3412,7 @@ const chapterSelectButtons = [
     new Button(550, 300, 200, 50, "Chapter 7", "lightblue", 0.5),
     new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
     new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
+    new Button(300, 350, 200, 50, "Chapter 9", "lightblue", 0.5),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -5132,6 +5206,7 @@ const katana = new melee("Katana", 20, 50);
 const nodachi = new melee("Nodachi", 50, 100);
 const dragonslayer = new melee("Dragon Slayer", 75, 150);
 const frostblade = new melee("Frost Blade", 35, 75);
+const spear = new melee("Spear", 30, 60);
 let currentMelee = katana;
 
 function createExplosion(x, y, radius, damage, hurtPlayer = true) {
@@ -6596,6 +6671,22 @@ function Map() {
         addAmmoCrate(380, 420);
         addBouncePad(150, 480);
     }
+    if (selectedMap === "map13p1"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+    }
+        if (selectedMap === "map13p2"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+    }
+        if (selectedMap === "map13p3"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+    }
+        if (selectedMap === "map13p4"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+    }
 }
 const interactables = [];
 let nearbyInteractable = null;
@@ -6620,7 +6711,8 @@ function dropCarriedItem() {
     if (!carriedItem) return;
     const player = balls.find(ball => ball.isPlayer);
     if (player) {
-        const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+        // const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+        const angle = Math.atan2(aimY - player.y, aimX - player.x);
         carriedItem.x = player.x + Math.cos(angle) * 40;
         carriedItem.y = player.y + Math.sin(angle) * 40;
         carriedItem.dx = Math.cos(angle) * 8;
@@ -6786,6 +6878,10 @@ const mapSpawns = {
     map12p2: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map12p3: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map12p4: { player: [400, 540], enemies: [[200, 90], [400, 90], [600, 90]]},
+    map13p1: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map13p2: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map13p3: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map13p4: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -6836,7 +6932,8 @@ const loadoutItems = [
     {name: "Desert Eagle", cost: 35, action: () => currentWeapon = weapons.DesertEagle},
     {name: "Uzi", cost: 35, action: () => currentWeapon = weapons.Uzi},
     {name: "AA12", cost: 60, action: () => currentWeapon = weapons.AA12},
-    {name: "Frost Blade", cost: 35, isMelee : true, action: () => currentMelee = frostblade}
+    {name: "Frost Blade", cost: 35, isMelee : true, action: () => currentMelee = frostblade},
+    {name: "Spear", cost: 15, isMelee : true, action: () => currentMelee = spear},
     
 ];
 
@@ -6898,6 +6995,7 @@ const shopItems = {
         { name: "Uzi", price: 40, oneTime: true, action: () => currentWeapon = weapons.Uzi},
         { name: "AA12", price: 60, oneTime: true, action: () => currentWeapon = weapons.AA12},
         { name: "Frost Blade", price: 45, oneTime: true, action: () => currentMelee = frostblade},
+        { name: "Spear", price: 15, oneTime: true, action: () => currentMelee = spear},
     ],
 
     Utility: [
@@ -7583,7 +7681,7 @@ function drawShopTooltip() {
     const item = hoveredShopItem;
     const name = item.name;
     const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade].find(w => w.name === name);
+    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear].find(w => w.name === name);
     const x = shopmenu.x + 225;
     const y = shopmenu.y + 55;
     const width = 115;
@@ -7755,6 +7853,14 @@ function animate(){
         drawLoadout();
     }
     else if (gameScreen === "game") {
+        const camPlayer = balls.find(ball => ball.isPlayer);
+        if (camPlayer) {
+            updateCamera(camPlayer);
+            aimX = mouseX + camX;
+            aimY = mouseY + camY;
+            ctx.save();
+            ctx.translate(-camX, -camY);
+        }
     if (BackgroundImage.complete && BackgroundImage.naturalWidth > 0) {
         ctx.drawImage(BackgroundImage, 0, 0, canvas.width, canvas.height);
     }
@@ -8010,8 +8116,10 @@ for (const ball of balls) {
 
     if (ball === balls[0]) {
             if (keys[binds.dodge] && ball.dodgeCooldown <= 0) {
-                const dx = mouseX - ball.x;
-                const dy = mouseY - ball.y;
+                // const dx = mouseX - ball.x;
+                // const dy = mouseY - ball.y;
+                const dx = aimX - ball.x;
+                const dy = aimY - ball.y;
                 const distance = Math.hypot(dx, dy);
 
                 if (distance > 0) {
@@ -8467,7 +8575,8 @@ hWasPressed = keys[binds.health];
 nWasPressed = keys[binds.shop];
 mWasPressed = keys[binds.menu];
 if (!clickedFrame && mobileShoot.visible && mobileShoot.isPressed() && player) {
-    const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
+    // const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
+    const newProjectiles = currentWeapon.shoot(player, aimX, aimY);
     balls.push(...newProjectiles);
 }
 if (!clickedFrame && mobilebutton.isPressed()) {
@@ -8501,11 +8610,14 @@ if (clickedFrame === menu && buttonSettings.isPressed()) {
 if (player) {
     currentWeapon.x = player.x - currentWeapon.width / 2;
     currentWeapon.y = player.y - currentWeapon.height / 2;
-    currentWeapon.translate(mouseX - player.x, mouseY - player.y);
+    // currentWeapon.translate(mouseX - player.x, mouseY - player.y);
+    currentWeapon.translate(aimX - player.x, aimY - player.y);
     
     if (storyPhase !== "airstrike") gunDraw();
-    currentMelee.update(player,mouseX, mouseY);
-    currentMelee.draw(ctx, player, mouseX, mouseY);
+    // currentMelee.update(player,mouseX, mouseY);
+    // currentMelee.draw(ctx, player, mouseX, mouseY);
+    currentMelee.update(player, aimX, aimY);
+    currentMelee.draw(ctx, player, aimX, aimY);
         if (
         currentWeapon.name === "Dual Wield" &&
         glassesImage.complete &&
@@ -8557,12 +8669,14 @@ if (player) {
 drawHUD(player);
 if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
     if (currentWeapon.name === "Burst Rifle" && !fWasPressed){
-        currentWeapon.shootBurst(player,mouseX, mouseY, 3, 75);
+        // currentWeapon.shootBurst(player,mouseX, mouseY, 3, 75);
+        currentWeapon.shootBurst(player, aimX, aimY, 3, 75);
         if (gameMode === "tutorial" && tutorialStep === 5) {
             tutorialShots++;
         }
 }else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun", "Laser Rifle", "Uzi", "AA12"].includes(currentWeapon.name) || !fWasPressed) {
-    const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
+    // const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
+    const newProjectiles = currentWeapon.shoot(player, aimX, aimY);
     balls.push(...newProjectiles);
     if (newProjectiles.length > 0 && gameMode === "tutorial" && tutorialStep === 5) {
         tutorialShots++;
@@ -9124,9 +9238,13 @@ if (gameMode === "tutorial") {
     drawTutorialShotProgress();
     drawTutorialMeleeProgress();
 }
+ctx.restore();
 canvas.style.cursor = "default"
 }
     if (gameScreen === "game"){
+        ctx.save();
+        ctx.translate(-camX, -camY);
+        ctx.restore();
         drawWaveIndicator();
         drawDialogue();
         drawCaptureZone();
@@ -9166,6 +9284,26 @@ canvas.style.cursor = "default"
     requestAnimationFrame(animate);
 }
 
+const asScreen = fn => (... a) => screenSpace(() => fn(...a));
+drawHUD = asScreen(drawHUD);
+drawAbilityBar = asScreen(drawAbilityBar);
+drawWaveIndicator = asScreen(drawWaveIndicator);
+drawCrossHair = asScreen(drawCrossHair);
+drawDialogue = asScreen(drawDialogue);
+drawCaptureZone = asScreen(drawCaptureZone);
+drawCaptureProgress = asScreen(drawCaptureProgress);
+drawAlarm = asScreen(drawAlarm);
+drawStoryTimer = asScreen(drawStoryTimer);
+drawTrainingUI = asScreen(drawTrainingUI);
+drawTrainingArrow = asScreen(drawTrainingArrow);
+drawUpgradePrompt = asScreen(drawUpgradePrompt);
+// scav mode soon
 
+for (const C of [Button, Frame]){
+    const original = C.prototype.draw;
+    C.prototype.draw = function(ctx) {
+        return screenSpace(() => original.call(this, ctx));
+    };
+}
 
 animate();
