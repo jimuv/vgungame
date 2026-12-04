@@ -3402,6 +3402,7 @@ const modeSelectButtons = [
     new Button(555, 270, 190, 50, "Tutorial", "blue", 0.5),
     new Button(555, 330, 190, 50, "Story Mode", "orange", 0.5),
     new Button(555, 390, 190, 50, "Advanced Tutorial", "purple", 0.5),
+    new Button(555, 450, 190, 50, "Scav Mode", "lightblue", 0.5),
 ]
 const chapterSelectButtons = [
     new Button(300,150, 200, 50, "Chapter 1", "lightblue", 0.5),
@@ -3947,6 +3948,37 @@ function drawClassCard(classKey){
     ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 170);
     ctx.restore();
 }
+
+function startScav() {
+    balls = balls.filter(ball => ball.isPlayer);
+    objects = [];
+    explosions = [];
+    grenades = [];
+    turrets = [];
+    grappleHook = null;
+
+    gameMode = "scav";
+    selectedMap = "scav1";
+    shopFree = false;
+    money = 0;
+    enemyCounter = 0;
+    enemyCountMax = 0;
+    gameScreen = "game";
+
+    Map();
+
+    const player = balls.find(ball => ball.isPlayer);
+    if (player) {
+        player.maxHealth = getMaxHealth();
+        player.health = player.maxHealth;
+        player.isDead = false;
+        player.x = worldW / 2;
+        player.y = worldH / 2;
+        player.dx = 0;
+        player.dy = 0;
+        updateCamera(player);
+    }
+}
 function drawModeSelect() {
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "24px Arial";
@@ -4175,6 +4207,8 @@ function drawModeSelect() {
             gameScreen = "chapterSelect";
         } else if (modeSelectButtons[8].isPressed()) {
             startStoryChapter("training");
+        } else if (modeSelectButtons[9].isPressed()) {
+            startScav();
         }
     }
 }
@@ -6692,6 +6726,23 @@ function Map() {
         wallsVisible = true;
         floors.push(new Floor(0, 0, 800, 600, metal));
     }
+    if (selectedMap === "scav1") {
+        worldW = 2000;
+        worldH = 2000;
+        wallsVisible = true;
+
+        floors.push(new Floor(800, 800, 400, 400, metal));
+        addWall(concrete, 800, 800, 140, 20);
+        addWall(concrete, 1060, 800, 140, 20);
+        addWall(concrete, 800, 1180, 140, 20);
+        addWall(concrete, 1060, 1180, 140, 20);
+        addWall(concrete, 800, 800, 20, 140);
+        addWall(concrete, 800, 1060, 20, 140);
+        addWall(concrete, 1180, 800, 20, 140);
+        addWall(concrete, 1180, 1060, 20, 140);
+        addProp(sandbagImage, 900, 900, 80, 35);
+        addProp(sandbagImage, 1000, 900, 80, 35);
+    }
 }
 const interactables = [];
 let nearbyInteractable = null;
@@ -7269,6 +7320,10 @@ function quitGame() {
     settings.visible = false;
     keybindsmenu.visible = false;
 
+    worldW = canvas.width;
+    worldH = canvas.height;
+    camX = 0;
+    camY = 0;
     enemyCounter = 0;
     wave = 1;
     money = 0;
