@@ -1659,6 +1659,7 @@ const weaponImages= {
     "Uzi": new Image(),
     "AA12": new Image(),
     "Frost Blade": new Image(),
+    "Spear": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -2329,9 +2330,9 @@ function startGrapple(player){
     for (let d = 15; d <= maxDist; d += 5) {
         const px = player.x + Math.cos(angle) * d;
         const py = player.y + Math.sin(angle) * d;
-        if (px < 0 || px > canvas.width || py < 0 || py > canvas.height) {
-            endX = Math.max(0, Math.min(canvas.width, px));
-            endY = Math.max(0, Math.min(canvas.height, py));
+        if (px < 0 || px > worldW || py < 0 || py > worldH) {
+            endX = Math.max(0, Math.min(worldW, px));
+            endY = Math.max(0, Math.min(worldH, py));
             break;
         }
         const hitWall = wallsVisible && walls.some(wall => wall.solid && px >= wall.x && px <= wall.x + wall.width && py >= wall.y && py <= wall.y + wall.height);
@@ -2532,7 +2533,7 @@ function getBuildSpot(player){
     }
     const x = Math.floor(targetX / buildSize) * buildSize;
     const y = Math.floor(targetY / buildSize) * buildSize;
-    let canbuild = x >= 0 && x + buildSize <= canvas.width && y >= 0 && y + buildSize <= canvas.height;
+    let canbuild = x >= 0 && x + buildSize <= worldW && y >= 0 && y + buildSize <= worldH;
 
     if (canbuild) {
         for (const wall of walls) {
@@ -4413,8 +4414,8 @@ class Object {
             this.y += this.dy;
             this.dx *= 0.9;
             this.dy *= 0.9;
-            this.x = Math.max(10, Math.min(canvas.width - 10 - this.width, this.x));
-            this.y = Math.max(10, Math.min(canvas.height - 10 - this.height, this.y));
+            this.x = Math.max(10, Math.min(worldW - 10 - this.width, this.x));
+            this.y = Math.max(10, Math.min(worldH - 10 - this.height, this.y));
         } else {
             this.scale = 3 - eased * 2;
         }
@@ -4664,7 +4665,7 @@ function fireRailgun(player, angle, dmg) {
         const px = player.x + Math.cos(angle) * d;
         const py = player.y + Math.sin(angle) * d;
 
-        if (px < 0 || px > canvas.width || py < 0 || py > canvas.height) {
+        if (px < 0 || px > worldW || py < 0 || py > worldH) {
             endX = px;
             endY = py;
             break;
@@ -4736,7 +4737,7 @@ function fireLaserRifle(player, angle, dmg) {
     for (let d = 10; d <= maxDist; d += 6) {
         const px = player.x + Math.cos(angle) * d;
         const py = player.y + Math.sin(angle) * d;
-        if (px < 0 || px > canvas.width || py < 0 || py > canvas.height) {
+        if (px < 0 || px > worldW || py < 0 || py > worldH) {
             endX = px;
             endY = py;
             break;
@@ -5881,6 +5882,8 @@ function Map() {
     interactables.length = 0;
     conveyors.length = 0;
     bouncePads.length = 0;
+    worldW = canvas.width;
+    worldH = canvas.height;
     carriedItem = null;
     BackgroundImage = new Image();
     bossFightActive = false;
@@ -6670,6 +6673,8 @@ function Map() {
         addConveyor(480, 260, 220, 60, -1.5, 0);
         addAmmoCrate(380, 420);
         addBouncePad(150, 480);
+        worldH=1000;
+        worldW=1000;
     }
     if (selectedMap === "map13p1"){
         wallsVisible = true;
@@ -6812,8 +6817,8 @@ function updateInteractables() {
             prop.y += prop.dy;
             prop.dx *= 0.9;
             prop.dy *= 0.9;
-            prop.x = Math.max(0, Math.min(canvas.width - prop.width, prop.x));
-            prop.y = Math.max(0, Math.min(canvas.height - prop.height, prop.y));
+            prop.x = Math.max(0, Math.min(worldW - prop.width, prop.x));
+            prop.y = Math.max(0, Math.min(worldH - prop.height, prop.y));
         }
         const dx = player.x - (prop.x + 17);
         const dy = player.y - (prop.y + 17);
@@ -7858,9 +7863,9 @@ function animate(){
             updateCamera(camPlayer);
             aimX = mouseX + camX;
             aimY = mouseY + camY;
-            ctx.save();
-            ctx.translate(-camX, -camY);
         }
+    ctx.save();
+    ctx.translate(-camX, -camY);
     if (BackgroundImage.complete && BackgroundImage.naturalWidth > 0) {
         ctx.drawImage(BackgroundImage, 0, 0, canvas.width, canvas.height);
     }
@@ -7922,7 +7927,9 @@ function animate(){
         ctx.textAlign = "center";
         ctx.fillText("Press E to interact", nearbyInteractable.x, nearbyInteractable.y - 20);
 
-        ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
+        screenSpace(() => {
+            ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
+        });
     }
     if (Date.now() > comboTimer) {
         combo=0;
@@ -7930,6 +7937,7 @@ function animate(){
 
     if (combo > 0) {
     ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#dd8513";
     ctx.font = `bold ${16 + Math.max(0, 150 - (Date.now() - (comboTimer)+4700)) / 15}px Arial`;
     ctx.textAlign = "right";
@@ -7973,6 +7981,7 @@ function animate(){
         }, 5000);
     } else if (!waveStart && enemyCounter <= 0 && gameMode === "wave" && wave>= maxWaves){
         ctx.save()
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = "gold";
         ctx.font = "bold 36px Arial";
         ctx.textAlign = "center";
@@ -8169,16 +8178,16 @@ for (const ball of balls) {
         startFollowing(ball, getNearestEnemy(ball) || player);
     }
     
-    if (ball.x + ball.radius * ball.size > canvas.width) {
-    ball.x = canvas.width - ball.radius * ball.size;
+    if (ball.x + ball.radius * ball.size > worldW) {
+    ball.x = worldW - ball.radius * ball.size;
     ball.dx = -Math.abs(ball.dx);
 } else if (ball.x - ball.radius * ball.size < 0) {
     ball.x = ball.radius * ball.size;
     ball.dx = Math.abs(ball.dx);
 }
 
-if (ball.y + ball.radius * ball.size > canvas.height) {
-    ball.y = canvas.height - ball.radius * ball.size;
+if (ball.y + ball.radius * ball.size > worldH) {
+    ball.y = worldH - ball.radius * ball.size;
     ball.dy = -Math.abs(ball.dy);
 } else if (ball.y - ball.radius * ball.size < 0) {
     ball.y = ball.radius * ball.size;
@@ -8939,12 +8948,12 @@ function getWallWaypoint(ball, player) {
         return pc.points[Math.min(pc.idx + 2, pc.points.length - 1)];
     }
     const cellSize = 10;
-    const cols = Math.floor(canvas.width / cellSize);
-    const rows = Math.floor(canvas.height / cellSize);
+    const cols = Math.floor(worldW / cellSize);
+    const rows = Math.floor(worldH / cellSize);
     const isCellWalkable = (col, row) => {
         const x = col * cellSize + cellSize / 2;
         const y = row * cellSize + cellSize / 2;
-        if (x < radius || x > canvas.width - radius || y < radius || y > canvas.height - radius) {
+        if (x < radius || x > worldW - radius || y < radius || y > worldH - radius) {
             return false;
         }
         for (const wall of walls) {
@@ -9244,20 +9253,22 @@ canvas.style.cursor = "default"
     if (gameScreen === "game"){
         ctx.save();
         ctx.translate(-camX, -camY);
+        drawCaptureZone();
+        drawMutantIndicator();
+        drawRailBeams();
+        drawAirstrike();
         ctx.restore();
+
+
         drawWaveIndicator();
         drawDialogue();
-        drawCaptureZone();
         drawCaptureProgress();
         drawCrossHair();
         drawAlarm();
-        drawAirstrike();
-        drawMutantIndicator();
         drawStoryTimer();
         drawTrainingHint();
         drawTrainingUI();
         drawTrainingArrow();
-        drawRailBeams();
 
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
             lastAcidRain = Date.now();
@@ -9290,13 +9301,13 @@ drawAbilityBar = asScreen(drawAbilityBar);
 drawWaveIndicator = asScreen(drawWaveIndicator);
 drawCrossHair = asScreen(drawCrossHair);
 drawDialogue = asScreen(drawDialogue);
-drawCaptureZone = asScreen(drawCaptureZone);
 drawCaptureProgress = asScreen(drawCaptureProgress);
 drawAlarm = asScreen(drawAlarm);
 drawStoryTimer = asScreen(drawStoryTimer);
 drawTrainingUI = asScreen(drawTrainingUI);
 drawTrainingArrow = asScreen(drawTrainingArrow);
 drawUpgradePrompt = asScreen(drawUpgradePrompt);
+drawShopTooltip = asScreen(drawShopTooltip);
 // scav mode soon
 
 for (const C of [Button, Frame]){
