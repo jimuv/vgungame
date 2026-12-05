@@ -55,6 +55,12 @@ let comboTimer = 0;
 let skins = ["red", "blue", "green", "yellow", "purple"];
 let enemyVariants=["red"]
 let wave = 1;
+let scavWave = 1;
+const scavMaxWave = 10;
+let scavPhase = "scavenge";
+let scavTimerEnd = 0;
+let scavSlots = [null, null, null, null, null];
+let scavActiveSlot = 0;
 // let waveEnemies = [5, 10, 15, 20, 25];
 let rewards = [10, 20, 30, 40, 50];
 let showUpgradePrompt = false;
@@ -1660,7 +1666,8 @@ const weaponImages= {
     "Uzi": new Image(),
     "AA12": new Image(),
     "Frost Blade": new Image(),
-    "Spear": new Image()
+    "Spear": new Image(),
+    "Fist": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -1685,6 +1692,7 @@ weaponImages["Uzi"].src = "assets/Pistol.png";
 weaponImages["AA12"].src = "assets/aa12.png";
 weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/katana.png"; //placeholder
+weaponImages["Fist"].src = "assets/FrostBlade.png"; //placeholder
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -3625,7 +3633,7 @@ function bomberUpdate(bomber) {
         bomber.isDead = true;
         bomber.remove = true;
         createExplosion(bomber.x, bomber.y, 100, 200);
-        if (["wave", "endless", "story", "tutorial"].includes(gameMode)) enemyCounter--;
+        if (["wave", "endless", "story", "tutorial", "scav"].includes(gameMode)) enemyCounter--;
     }
 }
 function checkShieldBreak(enemy) {
@@ -3949,8 +3957,96 @@ function drawClassCard(classKey){
     ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 170);
     ctx.restore();
 }
+function spawnScavLoot() {
+    for (let i = interactables.length - 1; i >= 0; i--) {
+        if (interactables[i].type === "loot") interactables.splice(i, 1);
+    }
 
+    const spots = [
+        [260, 260],
+        [1700, 260],
+        [260, 1700],
+        [1700, 1700],
+    ]
+    const gunPool = ["Pistol", "Shotgun", "Sniper", "DualWield", "AK47", "Minigun", "Flamethrower", "BurstRifle", "FreezeRay", "AcidGun", "LaserRifle"];
+    const meleePool = [katana, nodachi, frostblade, spear];
+
+    for (const [x, y] of spots) {
+        interactables.push(new interactable(x, y, "loot", "Loot", prop => {
+            prop.used = true;
+            const roll = Math.random();
+            if (roll < 0.45){
+                const key = gunPool[Math.floor(Math.random() * gunPool.length)];
+                currentWeapon = weapons[key];
+                interactionMessage = `You found a ${key.name}!`;
+            } else {
+                const key = meleePool[Math.floor(Math.random() * meleePool.length)];
+                currentMelee = key;
+                interactionMessage = `You found a ${key.name}!`;
+            }
+        }))
+    }
+}
+function startScavWave(w) {
+    const pool = ["Katana", "Pistol", "Shotgun", "Sniper", "Bomber", "Shielder"];
+    const count = 3 + w * 2;
+    const maxTier = Math.min(pool.length - 1, Math.floor(w / 2) + 1);
+
+    enemyCounter = 0;
+    enemyCountMax = count;
+    for (let i = 0; i < count; i++) {
+        const edge = Math.floor(Math.random() * 4);
+        const position = edge === 0 ? [Math.random() * worldW, 40] :
+                         edge === 1 ? [Math.random() * worldW, worldH - 40 ] :
+                         edge === 2 ? [40, Math.random() * worldH] :
+                         [worldW - 40, Math.random() * worldH];
+                         spawnEnemy(pool[Math.floor(Math.random() * (maxTier + 1))], position);
+    }
+}
+function updateScav() {
+    if (gameMode !== "scav") return;
+    if (scavPhase === "scavenge") {
+        if (Date.now() >= scavTimerEnd) {
+            scavPhase = "wave";
+            startScavWave(scavWave);
+        }
+    } else if (scavPhase === "wave" && enemyCounter <= 0) {
+        if (scavWave >= scavMaxWave) {
+            scavPhase = "won";
+            warcoins += 50;
+            return;
+        }
+        scavWave++;
+        scavPhase = "scavenge";
+        scavTimerEnd = Date.now() + 45000;
+    }
+}
+function drawScavHUD() {
+if (gameMode !== "scav") return;
+ctx.save();
+ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+ctx.fillRect(canvas.width / 2 - 140, 10, 300, 40);
+ctx.fillStyle = "white";
+ctx.font = "16px Arial";
+ctx.textAlign = "center";
+ctx.textBaseline = "middle";
+
+if (scavPhase === "scavenge") {
+    const timeLeft = Math.max(0, Math.floor((scavTimerEnd - Date.now()) / 1000));
+    ctx.fillText(`Scavenge Time Left: ${timeLeft}s`, canvas.width / 2, 20);
+} else if (scavPhase === "wave") {
+    ctx.fillText(`Wave ${scavWave} of ${scavMaxWave}`, canvas.width / 2, 20);
+    } else if (scavPhase === "won") {
+    ctx.fillText(`Scav Mode Complete!`, canvas.width / 2, 20);
+    }
+    
+
+ctx.restore();
+}
 function startScav() {
+    scavWave = 1;
+    scavPhase = "scavenge";
+    scavTimerEnd = Date.now() + 45000;
     balls = balls.filter(ball => ball.isPlayer);
     objects = [];
     explosions = [];
@@ -3967,7 +4063,9 @@ function startScav() {
     gameScreen = "game";
 
     Map();
-
+    currentWeapon = weapons.None;
+    currentMelee = fist;
+    spawnScavLoot();
     const player = balls.find(ball => ball.isPlayer);
     if (player) {
         player.maxHealth = getMaxHealth();
@@ -4740,7 +4838,7 @@ function fireRailgun(player, angle, dmg) {
                 setTimeout(() => {
                     enemy.remove = true;
                     payBounty(enemy);
-                    if (["wave", "tutorial", "endless", "story"].includes(gameMode)) {
+                    if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode)) {
                         enemyCounter--;
                     }
                 }, 800);
@@ -4811,7 +4909,7 @@ function fireLaserRifle(player, angle, dmg) {
                     if (!enemy.remove) {
                         enemy.remove = true;
                         payBounty(enemy);
-                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story") {
+                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav") {
                             enemyCounter--;
                         }
                         
@@ -4989,7 +5087,7 @@ class melee {
                         setTimeout(() => {
                             enemy.remove = true;
                             payBounty(enemy);
-                            if(gameMode==="wave"||gameMode==="tutorial"||gameMode==="endless"||gameMode==="story"){
+                            if(gameMode==="wave"||gameMode==="tutorial"||gameMode==="endless"||gameMode==="story"||gameMode==="scav"){
                                 enemyCounter--;
                             }
                         }, 1000);
@@ -5243,6 +5341,7 @@ const nodachi = new melee("Nodachi", 50, 100);
 const dragonslayer = new melee("Dragon Slayer", 75, 150);
 const frostblade = new melee("Frost Blade", 35, 75);
 const spear = new melee("Spear", 30, 60);
+const fist = new melee("Fist", 10, 35);
 let currentMelee = katana;
 
 function createExplosion(x, y, radius, damage, hurtPlayer = true) {
@@ -5282,7 +5381,7 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
                     if (!enemy.remove) {
                         enemy.remove = true;
                         payBounty(enemy);
-                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story") {
+                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav") {
                             enemyCounter--;
                         }
                         
@@ -5828,7 +5927,7 @@ function updateHazards(player) {
                         if (!enemy.remove) {
                             enemy.remove = true;
                             payBounty(enemy);
-                            if (["wave", "tutorial", "endless", "story"].includes(gameMode)) {
+                            if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode)) {
                                 enemyCounter--;
                             }
                         }
@@ -7025,7 +7124,8 @@ const weapons = {
     LaserRifle: new Gun("Laser Rifle", 4, 25, 250, 0, 1),
     DesertEagle: new Gun("Desert Eagle", 45, 1.4, 70, 11, 1, 0),
     Uzi: new Gun("Uzi", 6, 12, 320, 8, 1, 0.3),
-    AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45)
+    AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45),
+    None: new Gun("None", 0, 0, 0),
 };
 
 const shopItems = {
@@ -7306,6 +7406,7 @@ function quitGame() {
         applyClass(trainingPrevClass);
         trainingPrevClass = null;
     }
+    applyClass(selectedClass);
     objects = [];
     explosions = [];
     grenades = [];
@@ -7988,6 +8089,7 @@ function animate(){
     */
     updateTutorial();
     updateStory();
+    updateScav();
     updateTraining();
     updateInteractables();
     if (airstrike && storyPhase !== "airstrike") {
@@ -8005,6 +8107,14 @@ function animate(){
         ctx.fillText("Press E to interact", nearbyInteractable.x, nearbyInteractable.y - 20);
 
         screenSpace(() => {
+            ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
+        });
+    }
+    if (interactionMessage) {
+        screenSpace(() => {
+            ctx.fillStyle = isDarkMode ? "#ffffff" : "#000000";
+            ctx.font = "16px Arial";
+            ctx.textAlign = "center";
             ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
         });
     }
@@ -8184,7 +8294,7 @@ for (const ball of balls) {
                     if (!ball.remove){
                         ball.remove = true;
                         payBounty(ball);
-                        if (["wave","tutorial", "endless", "story"].includes(gameMode)) {
+                        if (["wave","tutorial", "endless", "story", "scav"].includes(gameMode)) {
                             enemyCounter--;
                         }
                     }
@@ -8394,7 +8504,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                         if (!target.remove) {
                             target.remove = true;
                             payBounty(target);
-                            if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless" || gameMode === "story") {
+                            if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless" || gameMode === "story" || gameMode === "scav") {
                                 enemyCounter--;
                             }
                         }
@@ -8614,7 +8724,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                 }, obj.durationBoost);
             }
             if (obj.type === "ammo") {
-                if (currentWeapon.ammo !== Infinity){
+                if (currentWeapon.ammo !== Infinity && currentWeapon.name !== "None"){
                     currentWeapon.ammo += obj.ammoAmount;
                 }
             }
@@ -9346,6 +9456,8 @@ canvas.style.cursor = "default"
         drawTrainingHint();
         drawTrainingUI();
         drawTrainingArrow();
+        drawScavHUD();
+
 
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
             lastAcidRain = Date.now();
@@ -9386,6 +9498,7 @@ drawTrainingArrow = asScreen(drawTrainingArrow);
 drawUpgradePrompt = asScreen(drawUpgradePrompt);
 drawShopTooltip = asScreen(drawShopTooltip);
 // scav mode soon
+drawScavHUD = asScreen(drawScavHUD);
 
 for (const C of [Button, Frame]){
     const original = C.prototype.draw;
