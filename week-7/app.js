@@ -3973,7 +3973,7 @@ function equipScavSlot(index) {
     if (index < 0 || index >= scavSlots.length) return;
     scavActiveSlot = index;
     const item = scavSlots[index];
-    if (!item){
+    if (!item || item.type === "medkit") {
         currentWeapon = weapons.None;
         currentMelee = fist;
     } else if (item.type === "gun") {
@@ -4016,6 +4016,21 @@ pickup.dx = Math.cos(angle) * 6;
 pickup.dy = Math.sin(angle) * 6;
 interactables.push(pickup);
 }
+function spawnScavAmmo(x, y) {
+    const angle = Math.random() * Math.PI * 2;
+    const box = new interactable(x, y, "pickup", "Ammo Box", prop => {
+        if (currentWeapon.name === "None") {
+            interactionMessage = "No gun equipped";
+            return;
+        }
+        refillAmmo(0.35);
+        prop.used = true;
+        interactionMessage = `refilled ${currentWeapon.name} ammo`;
+    });
+    box.dx = Math.cos(angle) * 6;
+    box.dy = Math.sin(angle) * 6;
+    interactables.push(box);
+}
 function spawnScavLoot() {
     // for (let i = interactables.length - 1; i >= 0; i--) {
     //     if (interactables[i].type === "loot") interactables.splice(i, 1);
@@ -4036,15 +4051,21 @@ function spawnScavLoot() {
         interactables.push(new interactable(x, y, "locker", "Locker", prop => {
             prop.used = true;
             const roll = Math.random();
-            if (roll < 0.45){
+            if (roll < 0.3){
                 const key = gunPool[Math.floor(Math.random() * gunPool.length)];
                 weapons[key].ammo = Math.max(10, Math.ceil(weapons[key].maxammo * 0.35))
                 spawnScavPickup("gun", weapons[key], prop.x, prop.y);
                 interactionMessage = `You found a ${weapons[key].name}!`;
-            } else {
+            } else if (roll <0.55) {
                 const key = meleePool[Math.floor(Math.random() * meleePool.length)];
                 spawnScavPickup("melee", key, prop.x, prop.y);
                 interactionMessage = `You found a ${key.name}!`;
+            } else if (roll < 0.8) {
+                spawnScavAmmo(prop.x, prop.y);
+                interactionMessage = `You found an ammo box!`;
+            } else {
+                spawnScavPickup("medkit", {name: "Medkit"}, prop.x, prop.y);
+                interactionMessage = `You found a Medkit! (pickup and press f to use)`;
             }
         }))
     }
@@ -4071,6 +4092,20 @@ function startScavWave(w) {
 }
 function updateScav() {
     if (gameMode !== "scav") return;
+    const slot = scavSlots[scavActiveSlot];
+    if (slot && slot.type === "medkit" && keys[binds.shoot] && !fWasPressed) {
+        const player = balls.find(ball => ball.isPlayer);
+        if (player && !player.isDead && player.health < player.maxHealth) {
+            player.health = Math.min(player.maxHealth, player.health + 50);
+            scavSlots[scavActiveSlot] = null;
+            equipScavSlot(scavActiveSlot);
+            interactionMessage = "You used a Medkit";
+            clearTimeout(msgTimer);
+            msgTimer = setTimeout(() => {
+                interactionMessage = "";
+            }, 2000);
+        }
+    }
     if (scavPhase === "scavenge") {
         if (Date.now() >= scavTimerEnd) {
             scavStormTarget = 420;
@@ -4151,6 +4186,10 @@ function drawScavHotBar() {
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
     ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
+    if (scavSlots[scavActiveSlot]?.type === "medkit") {
+        ctx.fillStyle = "limegreen";
+        ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use Medkit`, canvas.width / 2, y - 40); 
+    }
     ctx.restore();
 }
 function drawScavStorm() {
@@ -4193,7 +4232,7 @@ function startScav() {
     equipScavSlot(0);
     scavWave = 1;
     scavPhase = "scavenge";
-    scavTimerEnd = Date.now() + 10000;
+    scavTimerEnd = Date.now() + 30000;
     balls = balls.filter(ball => ball.isPlayer);
     objects = [];
     explosions = [];
