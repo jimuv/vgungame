@@ -17,7 +17,7 @@ On the website, if you scroll down, you should be able to see another "How to pl
 
 On the game canvas, there is a tutorial, once you press "Start game", "Tutorial", and then select a map (Map2 recommended). There is also another advanced tutorial which goes more in depth (less on basics), into the game functions.
 
-For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode and story mode. Note: "5 wave" came from Week 1 and the rest is from other weeks, and "sandbox" is to test everything out without much enemies
+For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode story mode, and scav mode. Note: "5 wave" came from Week 1 and the rest is from other weeks, and "sandbox" is to test everything out without much enemies
 
 Note: after completing 5 Wave mode or other gamemodes, you will need to restart in order to play again, do this by pressing 'esc' or 'p' then pressing "quit game" (Endless as an exception).
 
@@ -29,6 +29,8 @@ For abilities, you hold 't', and press either '1' '2' '3' '4' or '5' to choose w
 For player movement, use WASD to move in 4 directions, "Ctrl" to dash forward, and "Shift" to sprint.
 
 For interactables, press E to interact with objects (such as doors, batteries, bags, terminals, mystery box, etc.)
+
+For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and '1' '2' '3' '4' or '5' to swap.
 
 There are also environment interactables, where a ball goes over it and get debuffs/buffs. (Hazards, mud, etc)
 

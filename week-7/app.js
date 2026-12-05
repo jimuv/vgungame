@@ -61,6 +61,10 @@ let scavPhase = "scavenge";
 let scavTimerEnd = 0;
 let scavSlots = [null, null, null, null, null];
 let scavActiveSlot = 0;
+let scavStormRadius = 1500;
+let scavStormTarget = 1500;
+let lastStormTick = 0;
+let scavWaveStart = 0;
 // let waveEnemies = [5, 10, 15, 20, 25];
 let rewards = [10, 20, 30, 40, 50];
 let showUpgradePrompt = false;
@@ -4064,8 +4068,14 @@ function updateScav() {
     if (gameMode !== "scav") return;
     if (scavPhase === "scavenge") {
         if (Date.now() >= scavTimerEnd) {
-            scavPhase = "wave";
+            scavStormTarget = 420;
+            scavPhase = "storm";
+            scavWaveStart = Date.now() + 5000;
+        }
+    } else if (scavPhase === "storm") {
+        if (Date.now() >= scavWaveStart) {
             startScavWave(scavWave);
+            scavPhase = "wave";
         }
     } else if (scavPhase === "wave" && enemyCounter <= 0) {
         if (scavWave >= scavMaxWave) {
@@ -4076,7 +4086,23 @@ function updateScav() {
         scavWave++;
         scavPhase = "scavenge";
         scavTimerEnd = Date.now() + 45000;
+        scavStormTarget = 1500;
         spawnScavLoot();
+    }
+
+    if (scavStormRadius > scavStormTarget) {
+        scavStormRadius = Math.max(scavStormTarget, scavStormRadius - 1.5);
+    } else if (scavStormRadius < scavStormTarget) {
+        scavStormRadius = Math.min(scavStormTarget, scavStormRadius + 1.5);
+    }
+
+    const player = balls.find(ball => ball.isPlayer);
+    if (player && !player.isDead && scavPhase === "wave"){
+        const dist = Math.hypot(player.x - worldW / 2, player.y - worldH / 2);
+        if (dist > scavStormRadius && Date.now() - lastStormTick >= 500) {
+            lastStormTick = Date.now();
+            player.health = Math.max(0, player.health - 5);
+        }
     }
 }
 function drawScavHotBar() {
@@ -4108,6 +4134,16 @@ function drawScavHotBar() {
     ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
     ctx.restore();
 }
+function drawScavStorm() {
+    if (gameMode !== "scav" || scavStormRadius >= 1490) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, worldW, worldH);
+    ctx.arc(worldW / 2, worldH / 2, scavStormRadius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(197, 204, 224, 0.35)";
+    ctx.fill("evenodd");
+    ctx.restore();
+}
 function drawScavHUD() {
 if (gameMode !== "scav") return;
 ctx.save();
@@ -4121,6 +4157,8 @@ ctx.textBaseline = "middle";
 if (scavPhase === "scavenge") {
     const timeLeft = Math.max(0, Math.floor((scavTimerEnd - Date.now()) / 1000));
     ctx.fillText(`Scavenge Time Left: ${timeLeft}s`, canvas.width / 2, 20);
+} else if (scavPhase === "storm") {
+    ctx.fillText(`Storm is coming!`, canvas.width / 2, 20);
 } else if (scavPhase === "wave") {
     ctx.fillText(`Wave ${scavWave} of ${scavMaxWave}`, canvas.width / 2, 20);
     } else if (scavPhase === "won") {
@@ -4136,14 +4174,14 @@ function startScav() {
     equipScavSlot(0);
     scavWave = 1;
     scavPhase = "scavenge";
-    scavTimerEnd = Date.now() + 45000;
+    scavTimerEnd = Date.now() + 10000;
     balls = balls.filter(ball => ball.isPlayer);
     objects = [];
     explosions = [];
     grenades = [];
     turrets = [];
     grappleHook = null;
-
+    
     gameMode = "scav";
     selectedMap = "scav1";
     shopFree = false;
@@ -4151,7 +4189,8 @@ function startScav() {
     enemyCounter = 0;
     enemyCountMax = 0;
     gameScreen = "game";
-
+    scavStormRadius = 1500;
+    scavStormTarget = 1500;
     Map();
     currentWeapon = weapons.None;
     currentMelee = fist;
@@ -8850,7 +8889,7 @@ if (!clickedFrame && menubutton.isPressed()) {
 if (keys[binds.menu] && !mWasPressed && gameScreen === "game") {
     menu.visible = !menu.visible;
 }
-if (keys[binds.shop] && !nWasPressed && gameScreen === "game") {
+if (keys[binds.shop] && !nWasPressed && gameScreen === "game" && gameMode !== "scav") {
     shopmenu.visible = !shopmenu.visible;
 }
 if (keys[binds.health] && !hWasPressed && gameScreen === "game") {
@@ -8875,7 +8914,7 @@ if (!clickedFrame && mobilebutton.isPressed()) {
 if (clickedFrame === menu && button4.isPressed()) {
     skinsmenu.visible = !skinsmenu.visible;
 }
-if (clickedFrame === menu && buttonshop.isPressed()) {
+if (clickedFrame === menu && buttonshop.isPressed() && gameMode !== "scav") {
     shopmenu.visible = !shopmenu.visible;
     if (shopmenu.visible && storyChapter === "training") {
         menu.visible = false;
@@ -9534,6 +9573,7 @@ canvas.style.cursor = "default"
         drawMutantIndicator();
         drawRailBeams();
         drawAirstrike();
+        drawScavStorm();
         ctx.restore();
 
 
