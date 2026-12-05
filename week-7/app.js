@@ -5193,10 +5193,11 @@ class melee {
         this.hitEnemies= new Set();
     }
 
-    swing(){
+    swing(charge = 0){
         if (this.swinging) return;
         this.swinging=true;
         this.swingStart=Date.now();
+        this.charge = charge;
         this.hitEnemies.clear();
         if (gameMode === "tutorial" && tutorialStep === 6) {
             tutorialMelee++;
@@ -5216,8 +5217,17 @@ class melee {
         var Slayer=0;
         ctx.save();
         ctx.translate(player.x, player.y);
-        ctx.rotate(swingAngle);
-        if (image.complete && image.naturalWidth > 0) {
+        if (this.name === "Spear"){
+            const thrust = Math.sin(progress * Math.PI) * (25 + (this.charge || 0 ) * 25);
+            ctx.rotate(aimAngle);
+            if (image.complete && image.naturalWidth > 0) {
+                ctx.drawImage(image, thrust, -20, this.range, 40);
+            }
+        } else {
+            ctx.rotate(swingAngle);
+        }
+        
+        if (this.name !== "Spear" && image.complete && image.naturalWidth > 0) {
             if(this.name==="Dragon Slayer"){
                 Slayer=40;
             }
@@ -5258,7 +5268,7 @@ class melee {
                 if (distanceSq <= enemy.radius * enemy.size * enemy.radius * enemy.size) {                    
                     this.hitEnemies.add(enemy);
                     const meleeMult = ((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly) ? 1.5 : 1;
-                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult;
+                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 : 1);
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
                     checkShieldBreak(enemy);
@@ -5532,6 +5542,8 @@ const frostblade = new melee("Frost Blade", 35, 75);
 const spear = new melee("Spear", 30, 60);
 const fist = new melee("Fist", 10, 35);
 let currentMelee = katana;
+let spearCharge = 0;
+const spearMax = 1000;
 
 function createExplosion(x, y, radius, damage, hurtPlayer = true) {
     explosions.push({ x, y, radius, damage, createdAt: Date.now(),duration: 250});
@@ -9072,8 +9084,27 @@ if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || g
     }
 }
 }
+if (currentMelee.name === "Spear") {
+    if (keys[binds.melee] && !gWasPressed && player && !player.isDead) {
+    spearCharge = Date.now();
+    }
+    if (!keys[binds.melee] && gWasPressed && spearCharge > 0 && player && !player.isDead) {
+        const charge = Math.min((Date.now() - spearCharge) / spearMax, 1);
+        spearCharge = 0;
+
+        const angle = Math.atan2(aimY - player.y, aimX - player.x);
+        const power = 12 + charge * 40;
+        player.dx += Math.cos(angle) * power;
+        player.dy += Math.sin(angle) * power;
+        currentMelee.swing(charge);
+    }
+} 
+
+else {
+spearCharge = 0;
 if (keys[binds.melee] && !gWasPressed && player && !player.isDead) {
     currentMelee.swing();
+}
 }
 
 fWasPressed = keys[binds.shoot];
