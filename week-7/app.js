@@ -4038,6 +4038,7 @@ function spawnScavLoot() {
             const roll = Math.random();
             if (roll < 0.45){
                 const key = gunPool[Math.floor(Math.random() * gunPool.length)];
+                weapons[key].ammo = Math.max(10, Math.ceil(weapons[key].maxammo * 0.35))
                 spawnScavPickup("gun", weapons[key], prop.x, prop.y);
                 interactionMessage = `You found a ${weapons[key].name}!`;
             } else {
@@ -4062,6 +4063,10 @@ function startScavWave(w) {
                          edge === 2 ? [40, Math.random() * worldH] :
                          [worldW - 40, Math.random() * worldH];
                          spawnEnemy(pool[Math.floor(Math.random() * (maxTier + 1))], position);
+    }
+    if (w === scavMaxWave) {
+        spawnEnemy("Minigun", [worldW / 2, worldH / 2]);
+        enemyCountMax++;
     }
 }
 function updateScav() {
@@ -4097,11 +4102,25 @@ function updateScav() {
     }
 
     const player = balls.find(ball => ball.isPlayer);
-    if (player && !player.isDead && scavPhase === "wave"){
+    if (player && !player.isDead && (scavPhase === "storm" || scavPhase === "wave")){
         const dist = Math.hypot(player.x - worldW / 2, player.y - worldH / 2);
         if (dist > scavStormRadius && Date.now() - lastStormTick >= 500) {
             lastStormTick = Date.now();
             player.health = Math.max(0, player.health - 5);
+            if (player.health <= 0) {
+                combo = 0;
+                player.isDead = true;
+                player.transparency = 0.95;
+                setTimeout(() => {
+                    player.isDead = false;
+                    player.invulnerableUntil = Date.now() + spawnProtectionMs;
+                    player.health = player.maxHealth;
+                    player.x = worldW / 2;
+                    player.y = worldH / 2;
+                    player.dx = 0;
+                    player.dy = 0;
+                }, 2000);
+            }
         }
     }
 }
@@ -4195,6 +4214,8 @@ function startScav() {
     currentWeapon = weapons.None;
     currentMelee = fist;
     spawnScavLoot();
+    weapons.Pistol.maxammo = 60;
+    weapons.DualWield.maxammo = 90;
     const player = balls.find(ball => ball.isPlayer);
     if (player) {
         player.maxHealth = getMaxHealth();
@@ -7531,6 +7552,10 @@ function quitGame() {
     player.dy = 0;
     player.isDead = false;
     for (const w of globalThis.Object.values(weapons)) w.ammo = w.maxammo;
+    weapons.Pistol.maxammo = Infinity;
+    weapons.Pistol.ammo = Infinity;
+    weapons.DualWield.maxammo = Infinity;
+    weapons.DualWield.ammo = Infinity;
     if (trainingPrevClass){
         applyClass(trainingPrevClass);
         trainingPrevClass = null;
