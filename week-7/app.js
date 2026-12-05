@@ -9,8 +9,9 @@ let camY = 0;
 let aimX = 0;
 let aimY = 0;
 function updateCamera(p){
-    camX = Math.max(0, Math.min(worldW - canvas.width, p.x - canvas.width / 2));
-    camY = Math.max(0, Math.min(worldH - canvas.height, p.y - canvas.height / 2));
+    const big = (worldW > canvas.width || worldH > canvas.height) ? 24 : 0;
+    camX = Math.max(-big, Math.min(worldW - canvas.width + big, p.x - canvas.width / 2));
+    camY = Math.max(-big, Math.min(worldH - canvas.height + big, p.y - canvas.height / 2));
 }
 function screenSpace(fn){
     ctx.save();
@@ -7921,6 +7922,27 @@ function animate(){
         }
     ctx.save();
     ctx.translate(-camX, -camY);
+    if (worldW > canvas.width || worldH > canvas.height) {
+    ctx.save();
+    const stripe = 40;
+    ctx.fillStyle = "black";
+    ctx.fillRect(-24, -24, worldW + 24 * 2, 24);
+    ctx.fillRect(-24, worldH, worldW + 24 * 2, 24);
+    ctx.fillRect(-24, 0, 24, worldH);
+    ctx.fillRect(worldW, 0, 24, worldH);
+    ctx.restore();
+    ctx.fillStyle = "#2a2a2a";
+    for (let x = -24; x< worldW + 24; x+= stripe * 2){
+        const w = Math.min(stripe, worldW + 24 - x);
+        ctx.fillRect(x, -24, w, 24);
+        ctx.fillRect(x, worldH, w, 24);
+    }
+    for (let y = 0; y< worldH + 24; y+= stripe * 2){
+        const h = Math.min(stripe, worldH + 24 - y);
+        ctx.fillRect(-24, y, 24, h);
+        ctx.fillRect(worldW, y, 24, h);
+    }
+}
     if (BackgroundImage.complete && BackgroundImage.naturalWidth > 0) {
         ctx.drawImage(BackgroundImage, 0, 0, canvas.width, canvas.height);
     }
