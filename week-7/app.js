@@ -3052,6 +3052,14 @@ window.addEventListener("keydown", (event)=>{
     }
     keys[event.key.toLowerCase()] = true;
 
+    if (gameMode === "scav" && !paused && !event.repeat){
+        if (!keys[binds.ability] && ["1", "2", "3", "4", "5"].includes(event.key)) {
+            equipScavSlot(Number(event.key) - 1);
+        }
+        if (event.key.toLowerCase() === "x") {
+            dropScavItem();
+        }
+    }
     if (event.key.toLowerCase() === "e" && !event.repeat) {
         if (carriedItem) {
             dropCarriedItem();
@@ -3957,11 +3965,60 @@ function drawClassCard(classKey){
     ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 170);
     ctx.restore();
 }
-function spawnScavLoot() {
-    for (let i = interactables.length - 1; i >= 0; i--) {
-        if (interactables[i].type === "loot") interactables.splice(i, 1);
+function equipScavSlot(index) {
+    if (index < 0 || index >= scavSlots.length) return;
+    scavActiveSlot = index;
+    const item = scavSlots[index];
+    if (!item){
+        currentWeapon = weapons.None;
+        currentMelee = fist;
+    } else if (item.type === "gun") {
+        currentWeapon = item.weapon;
+        currentMelee = fist;
+    } else if (item.type === "melee") {
+        currentWeapon = weapons.None;
+        currentMelee = item.weapon;
     }
-
+}
+function dropScavItem(){
+    if (gameMode !== "scav") return;
+    const item = scavSlots[scavActiveSlot];
+    if (!item) return;
+    const player = balls.find(ball => ball.isPlayer);
+    if (!player || player.isDead) return;
+    const angle = Math.atan2(aimY - player.y, aimX - player.x);
+    spawnScavPickup(item.type, item.weapon, player.x + Math.cos(angle) * 30, player.y + Math.sin(angle) * 30, angle);
+    scavSlots[scavActiveSlot] = null;
+    equipScavSlot(scavActiveSlot);
+    interactionMessage = `You dropped your ${item.weapon.name}.`;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
+}
+function spawnScavPickup(type, weapon, x, y, angle = Math.random() * Math.PI * 2) {
+    const pickup = new interactable(x, y, "pickup", weapon.name, prop => {
+        const empty = scavSlots.findIndex(slot => slot === null);
+        if (empty === -1) {
+            interactionMessage = "Inventory full, press X to drop";
+            return;
+        }
+        scavSlots[empty] = {type, weapon};
+        prop.used = true;
+        equipScavSlot(empty);
+        interactionMessage = `You picked up a ${weapon.name}!`;
+    });
+pickup.dx = Math.cos(angle) * 6;
+pickup.dy = Math.sin(angle) * 6;
+interactables.push(pickup);
+}
+function spawnScavLoot() {
+    // for (let i = interactables.length - 1; i >= 0; i--) {
+    //     if (interactables[i].type === "loot") interactables.splice(i, 1);
+    // }
+        for (let i = interactables.length - 1; i >= 0; i--) {
+        if (interactables[i].type === "locker") interactables.splice(i, 1);
+    }
     const spots = [
         [260, 260],
         [1700, 260],
@@ -3972,16 +4029,16 @@ function spawnScavLoot() {
     const meleePool = [katana, nodachi, frostblade, spear];
 
     for (const [x, y] of spots) {
-        interactables.push(new interactable(x, y, "loot", "Loot", prop => {
+        interactables.push(new interactable(x, y, "locker", "Locker", prop => {
             prop.used = true;
             const roll = Math.random();
             if (roll < 0.45){
                 const key = gunPool[Math.floor(Math.random() * gunPool.length)];
-                currentWeapon = weapons[key];
-                interactionMessage = `You found a ${key.name}!`;
+                spawnScavPickup("gun", weapons[key], prop.x, prop.y);
+                interactionMessage = `You found a ${weapons[key].name}!`;
             } else {
                 const key = meleePool[Math.floor(Math.random() * meleePool.length)];
-                currentMelee = key;
+                spawnScavPickup("melee", key, prop.x, prop.y);
                 interactionMessage = `You found a ${key.name}!`;
             }
         }))
@@ -4019,7 +4076,37 @@ function updateScav() {
         scavWave++;
         scavPhase = "scavenge";
         scavTimerEnd = Date.now() + 45000;
+        spawnScavLoot();
     }
+}
+function drawScavHotBar() {
+    if (gameMode !== "scav") return;
+    ctx.save();
+    const w = 105;
+    const h = 42;
+    const gap = 8;
+    const startX = canvas.width / 2 - (5 * w + 4 * gap) / 2;
+    const y = canvas.height - 55;
+
+    for (let i = 0; i < 5; i++) {
+        const x = startX + i * (w + gap);
+        const slot = scavSlots[i];
+        ctx.fillStyle = i === scavActiveSlot ? "rgba(201, 184, 184, 0.8)" : "rgba(0, 0, 0, 0.5)";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = i === scavActiveSlot ? "white" : "rgba(65, 64, 64, 0.5)";
+        ctx.strokeRect(x, y, w, h);
+
+        ctx.fillStyle = i === scavActiveSlot ? "black" : "white";
+        ctx.font = "12px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`[${i + 1}] ${slot ? slot.weapon.name : "Empty"}`, x + w / 2, y + h / 2);
+    }
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
+    ctx.restore();
 }
 function drawScavHUD() {
 if (gameMode !== "scav") return;
@@ -4044,6 +4131,9 @@ if (scavPhase === "scavenge") {
 ctx.restore();
 }
 function startScav() {
+    scavSlots = [null, null, null, null, null];
+    scavActiveSlot = 0;
+    equipScavSlot(0);
     scavWave = 1;
     scavPhase = "scavenge";
     scavTimerEnd = Date.now() + 45000;
@@ -5150,8 +5240,8 @@ function enemyMelee(enemy){
                     setTimeout(() => {
                         player.isDead = false;
                         player.health = player.maxHealth;
-                        player.x = canvas.width / 2;
-                        player.y = canvas.height / 2;
+                        player.x = worldW / 2;
+                        player.y = worldH / 2;
                         player.dx = 0;
                         player.dy = 0;
                         player.color = "blue";
@@ -5200,8 +5290,8 @@ function mutantSlam(enemy){
                 player.isDead = false;
                 player.invulnerableUntil = Date.now() + spawnProtectionMs;
                 player.health = getMaxHealth();
-                player.x= canvas.width / 2;
-                player.y= canvas.height / 2;
+                player.x= worldW / 2;
+                player.y= worldH / 2;
                 player.dx=0;
                 player.dy=0;
             }, 2000);
@@ -5420,8 +5510,8 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
                 player.isDead = false;
                 player.invulnerableUntil = Date.now() + spawnProtectionMs;
                 player.health = getMaxHealth();
-                player.x= canvas.width / 2;
-                player.y= canvas.height / 2;
+                player.x= worldW / 2;
+                player.y= worldH / 2;
                 player.dx=0;
                 player.dy=0;
             }, 2000);
@@ -5953,8 +6043,8 @@ function updateHazards(player) {
                 player.isDead = false;
                 player.invulnerableUntil = Date.now() + spawnProtectionMs;
                 player.health = getMaxHealth();
-                player.x= canvas.width / 2;
-                player.y= canvas.height / 2;
+                player.x= worldW / 2;
+                player.y= worldH / 2;
                 player.dx=0;
                 player.dy=0;
             }, 2000);
@@ -6902,20 +6992,20 @@ class interactable {
     }
 
     draw(ctx) {
-
+        if (this.used) return;
         if (this.type === "battery" && batteryImage.complete && batteryImage.naturalWidth > 0) {
             if (this.used) return;
             ctx.drawImage(batteryImage, this.x, this.y, this.width, this.height);
         } else if (this.type === "generator" && generatorImage.complete && generatorImage.naturalWidth > 0) {
             ctx.drawImage(generatorImage, this.x, this.y, this.width, this.height);
         }
-        ctx.fillStyle = this.active ? "rgba(0, 255, 0, 0.5)" : "rgba(255, 0, 0, 0.5)";
+        ctx.fillStyle = this.type === "pickup" ? "rgba(255, 215, 0, 0.75)" : this.active ? "rgba(0, 255, 0, 0.5)" : "rgba(255, 0, 0, 0.5)";
         ctx.fillRect(this.x, this.y, this.width, this.height);
 
         ctx.fillStyle = isDarkMode ? "white" : "black";
         ctx.font = "12px Arial";
         ctx.textAlign = "center";
-        ctx.fillText(this.type.toUpperCase(), this.x + 17, this.y + 48);
+        ctx.fillText(this.type === "pickup" ? this.message : this.type.toUpperCase(), this.x + 17, this.y + 48);
 
     }
 }
@@ -6963,7 +7053,7 @@ function updateInteractables() {
         // if (prop.type === "door") {
 
         // }
-        if (prop.type === "bag" || prop.type === "battery"){
+        if (prop.type === "bag" || prop.type === "battery" || prop.type === "pickup"){
             prop.x += prop.dx;
             prop.y += prop.dy;
             prop.dx *= 0.9;
@@ -8106,16 +8196,16 @@ function animate(){
         ctx.textAlign = "center";
         ctx.fillText("Press E to interact", nearbyInteractable.x, nearbyInteractable.y - 20);
 
-        screenSpace(() => {
-            ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
-        });
+        // screenSpace(() => {
+        //     ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
+        // });
     }
     if (interactionMessage) {
         screenSpace(() => {
             ctx.fillStyle = isDarkMode ? "#ffffff" : "#000000";
             ctx.font = "16px Arial";
             ctx.textAlign = "center";
-            ctx.fillText(interactionMessage,canvas.width / 2, canvas.height - 30);
+            ctx.fillText(interactionMessage,canvas.width / 2, gameMode === "scav" ? canvas.height - 95 : canvas.height - 30);
         });
     }
     if (Date.now() > comboTimer) {
@@ -8450,8 +8540,8 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                         target.isDead = false;
                         target.invulnerableUntil = Date.now() + spawnProtectionMs;
                         target.health = target.maxHealth;
-                        target.x = canvas.width / 2;
-                        target.y = canvas.height / 2;
+                        target.x = worldW / 2;
+                        target.y = worldH / 2;
                         target.dx = 0;
                         target.dy = 0;
                         target.color = baseColorOf(target);
@@ -8578,8 +8668,8 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                     setTimeout(() => {
                         ball1.isDead=false;
                         ball1.health = ball1.maxHealth;
-                        ball1.x = canvas.width / 2;
-                        ball1.y = canvas.height / 2;
+                        ball1.x = worldW / 2;
+                        ball1.y = worldH / 2;
                         ball1.invulnerableUntil = Date.now() + spawnProtectionMs;
                     }, 2000);
                 }
@@ -8742,8 +8832,8 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                     player.isDead = false;
                     player.invulnerableUntil = Date.now() + spawnProtectionMs;
                     player.health = player.maxHealth;
-                    player.x = canvas.width / 2;
-                    player.y = canvas.height / 2;
+                    player.x = worldW / 2;
+                    player.y = worldH / 2;
                     player.dx = 0;
                     player.dy = 0;
                 }, 2000);
@@ -9457,7 +9547,7 @@ canvas.style.cursor = "default"
         drawTrainingUI();
         drawTrainingArrow();
         drawScavHUD();
-
+        drawScavHotBar();
 
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
             lastAcidRain = Date.now();
@@ -9499,7 +9589,7 @@ drawUpgradePrompt = asScreen(drawUpgradePrompt);
 drawShopTooltip = asScreen(drawShopTooltip);
 // scav mode soon
 drawScavHUD = asScreen(drawScavHUD);
-
+drawScavHotBar = asScreen(drawScavHotBar);
 for (const C of [Button, Frame]){
     const original = C.prototype.draw;
     C.prototype.draw = function(ctx) {
