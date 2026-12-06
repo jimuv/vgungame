@@ -992,7 +992,7 @@ const storyChapters = {
             objective: {
                 type: "do",
                 action: "dodge",
-                hint: "Press CTRL to dodge",
+                hint: "Press Q to dodge",
             }
         },
         {
@@ -2770,7 +2770,7 @@ let binds = {
     right: "d",
     shoot: "f",
     melee: "g",
-    dodge: "control",
+    dodge: "q",
     speed: "shift",
     menu: "m",
     shop: "n",

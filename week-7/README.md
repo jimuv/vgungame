@@ -26,7 +26,7 @@ The basics of this game is that you press 'f' to shoot, 'g' to melee, and shortc
 
 For abilities, you hold 't', and press either '1' '2' '3' '4' or '5' to choose which to use, as of now there are grenade, speed, shield (build/demolish is exclusive to engineer class, refer to class selection)
 
-For player movement, use WASD to move in 4 directions, "Ctrl" to dash forward, and "Shift" to sprint.
+For player movement, use WASD to move in 4 directions, "Q" to dash forward, and "Shift" to sprint.
 
 For interactables, press E to interact with objects (such as doors, batteries, bags, terminals, mystery box, etc.)
 
@@ -102,7 +102,7 @@ For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 On the mode selection screen, there are also achievements that can be viewed on the top right corner. Same for the modifiers, which can increase the game difficulty but gives more rewards.
 
 # Notes
-As of now, there are multiple modes, I am currently working on the Story modes (now at 8 chapters). This is a game updated on top of multiple weeks.
+As of now, there are multiple modes, I am currently working on the Story modes (now at 9 chapters). This is a game updated on top of multiple weeks.
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 
