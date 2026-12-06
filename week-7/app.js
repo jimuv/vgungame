@@ -2508,21 +2508,26 @@ function placeTurret(player){
         lastShot: 0,
         expiresAt: Date.now() + 20000,
     })
-    if (turrets.length > 3) {
-        turrets.shift();
+    const playerTurrets = turrets.filter(t => !t.isBaseTurret);
+
+    if (playerTurrets.length > 3) {
+        // turrets.shift();
+        turrets.splice(turrets.indexOf(playerTurrets[0]), 1);
     }
 }
 
 function updateTurrets(){
     const now = Date.now();
-    turrets = turrets.filter(t => t.expiresAt > now);
+    turrets = turrets.filter(t => t.isBaseTurret || t.expiresAt > now);
     for (const turret of turrets) {
+        const online = !turret.isBaseTurret || (gameMode === "scav" && scavPhase === "scavenge");
+        const range = turret.range || 300;
         const target = getNearestEnemy(turret);
-        if (target) {
+        if (online && target) {
             const dist = Math.hypot(target.x - turret.x, target.y - turret.y);
             turret.angle = Math.atan2(target.y - turret.y, target.x - turret.x);
 
-            if (dist < 300 && now - turret.lastShot > 500) {
+            if (dist < range && now - turret.lastShot > (turret.isBaseTurret ? 350 : 500)) {
                 turret.lastShot = now;
                 playShootSound(shootSound);
                 balls.push({
@@ -2530,34 +2535,40 @@ function updateTurrets(){
                     y: turret.y,
                     dx: Math.cos(turret.angle) * 10,
                     dy: Math.sin(turret.angle) * 10,
-                    color: "cyan",
+                    color: turret.isBaseTurret ? "orange" : "cyan",
                     radius: 4,
                     life: 2000,
                     size: 1,
                     isProjectile: true,
                     isAllyBullet: true,
                     createdAt: now,
-                    damage: 10 * (stats.damage / 10),
+                    damage: (turret.isBaseTurret ? 15 : 10) * (stats.damage / 10),
                 });
             }
         }
         ctx.save();
         ctx.translate(turret.x, turret.y);
-        ctx.fillStyle = "gray";
+        ctx.fillStyle = turret.isBaseTurret ? "#444" : "gray";
         ctx.beginPath();
-        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.arc(0, 0, turret.isBaseTurret ? 14 : 10, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.rotate(turret.angle);
-        ctx.fillStyle = "black";
-        ctx.fillRect(0, -3, 15, 6);
-        ctx.restore();
+        ctx.fillStyle = online ? "black" : "#222";
+        ctx.fillRect(0, -3, turret.isBaseTurret ? 20 : 15, 6);
 
+        if (turret.isBaseTurret) {
+            ctx.fillStyle = online ? "limegreen" : "red";
+            ctx.fillRect(0, -5, 20, 2);
+        }
+        ctx.restore();
+        if (!turret.isBaseTurret) {
         const ratio = Math.max(0, (turret.expiresAt - now) / 20000);
         ctx.fillStyle = "gray";
         ctx.fillRect(turret.x - 15, turret.y - 20, 30, 5);
         ctx.fillStyle = "limegreen";
         ctx.fillRect(turret.x - 15, turret.y - 20, 30 * ratio, 5);
+        }
     }
 }
 function getBuildSpot(player){
@@ -3672,7 +3683,7 @@ function bomberUpdate(bomber) {
         bomber.isDead = true;
         bomber.remove = true;
         createExplosion(bomber.x, bomber.y, 100, 200);
-        if (["wave", "endless", "story", "tutorial", "scav"].includes(gameMode)) enemyCounter--;
+        if (["wave", "endless", "story", "tutorial", "scav"].includes(gameMode) && !bomber.isRoamingScav) enemyCounter--;
     }
 }
 function checkShieldBreak(enemy) {
@@ -4058,6 +4069,38 @@ function spawnScavAmmo(x, y) {
     box.dy = Math.sin(angle) * 6;
     interactables.push(box);
 }
+function spawnRoamingScavs(count = 6){
+    balls = balls.filter(ball => !ball.isEnemy || ball.isDead || ball.remove);
+
+    const pool = ["Katana", "Pistol", "Shotgun", "Sniper"];
+    for (let i = 0; i < count; i++) {
+        let x;
+        let y;
+
+        do {
+            x = 80 + Math.random() * (worldW - 160);
+            y = 80 + Math.random() * (worldH - 160);
+
+        } while (x > 350 && x < 1650 && y > 350 && y < 1650);
+
+        const weapon = pool[Math.floor(Math.random() * pool.length)];
+        spawnEnemy(weapon, [x, y]);
+        enemyCounter--;
+
+        const scav = balls[balls.length - 1];
+        scav.isRoamingScav = true;
+        scav.following = false;
+        scav.aggro = false;
+        scav.detectRadius = 260;
+    }
+
+}
+function aggroScav(enemy){
+    if (!enemy.isRoamingScav || enemy.isDead || enemy.remove) return;
+    enemy.aggro = true;
+    enemy.following = true;
+    enemy.aggroUntil = Date.now() + 6000;
+}
 function spawnScavLoot() {
     // for (let i = interactables.length - 1; i >= 0; i--) {
     //     if (interactables[i].type === "loot") interactables.splice(i, 1);
@@ -4155,6 +4198,7 @@ function updateScav() {
         scavTimerEnd = Date.now() + 45000;
         scavStormTarget = 1500;
         spawnScavLoot();
+        spawnRoamingScavs(6);
     }
 
     if (scavStormRadius > scavStormTarget) {
@@ -4280,6 +4324,7 @@ function startScav() {
     currentWeapon = weapons.None;
     currentMelee = fist;
     spawnScavLoot();
+    spawnRoamingScavs(6);
     weapons.Pistol.maxammo = 60;
     weapons.DualWield.maxammo = 90;
     const player = balls.find(ball => ball.isPlayer);
@@ -5037,6 +5082,7 @@ function fireRailgun(player, angle, dmg) {
         if (!enemy.isEnemy || enemy.isDead || enemy.remove || hitSet.has(enemy)) continue;
         if (Math.hypot(enemy.x - px, enemy.y - py) <= enemy.radius * enemy.size) {
             hitSet.add(enemy);
+            aggroScav(enemy);
             enemy.health -= dmg;
             enemy.color = "cyan";
             checkShieldBreak(enemy);
@@ -5054,7 +5100,7 @@ function fireRailgun(player, angle, dmg) {
                 setTimeout(() => {
                     enemy.remove = true;
                     payBounty(enemy);
-                    if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode)) {
+                    if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode) && !enemy.isRoamingScav) {
                         enemyCounter--;
                     }
                 }, 800);
@@ -5107,6 +5153,7 @@ function fireLaserRifle(player, angle, dmg) {
 
         const enemy = balls.find(enemy => enemy.isEnemy && !enemy.isDead && !enemy.remove && Math.hypot(enemy.x - px, enemy.y - py) <= enemy.radius * enemy.size);
         if (enemy) {
+            aggroScav(enemy);
             enemy.health -= dmg;
             enemy.color = "magenta";
             checkShieldBreak(enemy);
@@ -5125,7 +5172,7 @@ function fireLaserRifle(player, angle, dmg) {
                     if (!enemy.remove) {
                         enemy.remove = true;
                         payBounty(enemy);
-                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav") {
+                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav" && !enemy.isRoamingScav) {
                             enemyCounter--;
                         }
                         
@@ -5313,7 +5360,7 @@ class melee {
                         setTimeout(() => {
                             enemy.remove = true;
                             payBounty(enemy);
-                            if(gameMode==="wave"||gameMode==="tutorial"||gameMode==="endless"||gameMode==="story"||gameMode==="scav"){
+                            if(gameMode==="wave"||gameMode==="tutorial"||gameMode==="endless"||gameMode==="story"||gameMode==="scav"&& !enemy.isRoamingScav){
                                 enemyCounter--;
                             }
                         }, 1000);
@@ -5591,6 +5638,7 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
         const distance = Math.sqrt(dx * dx + dy * dy);
         
         if (distance <= radius + enemy.radius * enemy.size) {
+            aggroScav(enemy);
             enemy.health -= damage;
             enemy.color = "orange";
             checkShieldBreak(enemy);
@@ -5609,7 +5657,7 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
                     if (!enemy.remove) {
                         enemy.remove = true;
                         payBounty(enemy);
-                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav") {
+                        if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless"|| gameMode === "story" || gameMode === "scav" && !enemy.isRoamingScav) {
                             enemyCounter--;
                         }
                         
@@ -6155,7 +6203,7 @@ function updateHazards(player) {
                         if (!enemy.remove) {
                             enemy.remove = true;
                             payBounty(enemy);
-                            if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode)) {
+                            if (["wave", "tutorial", "endless", "story", "scav"].includes(gameMode) && !enemy.isRoamingScav) {
                                 enemyCounter--;
                             }
                         }
@@ -7120,6 +7168,23 @@ function Map() {
         addWall(concrete, 1180, 1060, 20, 140);
         addProp(sandbagImage, 900, 900, 80, 35);
         addProp(sandbagImage, 1000, 900, 80, 35);
+
+        turrets.push({
+            x:800,
+            y:780,
+            angle: -Math.PI/2,
+            lastShot: 0,
+            isBaseTurret: true,
+            range: 420
+        })
+        turrets.push({
+            x:1200,
+            y:1220,
+            angle: -Math.PI/2,
+            lastShot: 0,
+            isBaseTurret: true,
+            range: 420
+        })
     }
 }
 const interactables = [];
@@ -8527,6 +8592,26 @@ for (const ball of balls) {
         }
         ball.target = best;
     }
+    if (ball.isRoamingScav && !ball.isDead) {
+        const p = balls.find(b => b.isPlayer);
+        const cloaked = p && Date.now() < (p.cloakUntil || 0);
+        if (p && !cloaked) {
+            const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+            if (!ball.aggro && d <= ball.detectRadius){
+                ball.aggro = true;
+                ball.following = true;
+            } else if (ball.aggro && d > ball.detectRadius * 1.5 && Date.now() > (ball.aggroUntil || 0)){
+                ball.aggro = false;
+                ball.following = false;
+                ball.dx = 0;
+                ball.dy = 0;
+            }
+        }
+        if (!ball.aggro){
+            ball.target = null;
+        }
+    
+}
     drawEnemyWeapon(ball);
     drawAllyWeapon(ball);
     drawEnemyHat(ball);
@@ -8578,7 +8663,7 @@ for (const ball of balls) {
                     if (!ball.remove){
                         ball.remove = true;
                         payBounty(ball);
-                        if (["wave","tutorial", "endless", "story", "scav"].includes(gameMode)) {
+                        if (["wave","tutorial", "endless", "story", "scav"].includes(gameMode) && !ball.isRoamingScav) {
                             enemyCounter--;
                         }
                     }
@@ -8757,6 +8842,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                     setTimeout(() => target.remove = true, 800);
                 }
             } else {
+                aggroScav(target);
                 target.hit = true;
                 target.color = target.weapon === "Medic" ? "lightgreen" : "lightcoral";
                 target.health -= projectile.damage * (target.shielded ? 0.3 : 1);
@@ -8788,7 +8874,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                         if (!target.remove) {
                             target.remove = true;
                             payBounty(target);
-                            if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless" || gameMode === "story" || gameMode === "scav") {
+                            if (gameMode === "wave" || gameMode === "tutorial" || gameMode === "endless" || gameMode === "story" || gameMode === "scav" && !target.isRoamingScav) {
                                 enemyCounter--;
                             }
                         }
