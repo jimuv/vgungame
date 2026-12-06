@@ -1757,9 +1757,9 @@ weaponImages["Desert Eagle"].src = "assets/desertEagle.png";
 weaponImages["Uzi"].src = "assets/Pistol.png";
 weaponImages["AA12"].src = "assets/aa12.png";
 weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
-weaponImages["Spear"].src = "assets/katana.png"; //placeholder
-weaponImages["Fist"].src = "assets/FrostBlade.png"; //placeholder
-weaponImages["Vampire Dagger"].src = "assets/katana.png"; //placeholder
+weaponImages["Spear"].src = "assets/spear.png";
+weaponImages["Fist"].src = "assets/fist.png";
+weaponImages["Vampire Dagger"].src = "assets/vamp.png";
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -3155,6 +3155,7 @@ window.addEventListener("keydown", (event)=>{
         }
         if (!keys[binds.ability] && event.key === "6" && scavRations > 0) {
             scavRations--;
+            startConsumeAnim("ration");
             scavHunger = Math.min(100, scavHunger + 50);
             interactionMessage = `Ate Ration (x${scavRations}) left`;
             clearTimeout(msgTimer);
@@ -3164,6 +3165,7 @@ window.addEventListener("keydown", (event)=>{
         }
         if (!keys[binds.ability] && event.key === "7" && scavWater > 0) {
             scavWater--;
+            startConsumeAnim("water");
             scavThirst = Math.min(100, scavThirst + 50);
             interactionMessage = `Drank Water (x${scavWater}) left`;
             clearTimeout(msgTimer);
@@ -4399,6 +4401,41 @@ function updateScav() {
             }
         }
     }
+}
+let consumeAnim = null;
+
+function startConsumeAnim(type) {
+    consumeAnim = {type: type, startTime: Date.now()};
+}
+
+function drawConsumeAnim(player){
+    if (!consumeAnim || !player || player.isDead) return;
+    let steps = consumeAnim.type === "ration" ? [10, 7, 4, 0] : [16, 12, 8, 4 , 0];
+    let i = Math.floor((Date.now() - consumeAnim.startTime) / 200);
+    if (i >= steps.length) {
+        consumeAnim = null;
+        return;
+    }
+    let v = steps[Math.min(i, steps.length - 1)];
+    let x = player.x + 20;
+    let y = player.y - 8;
+    if (i % 2 === 1) y -= 2;
+
+    ctx.save();
+    ctx.globalAlpha = 1;
+    if (consumeAnim.type === "ration") {
+        ctx.fillStyle = "#d2b48c";
+        ctx.fillRect(x, y + 10, 16, 6);
+        ctx.fillStyle = "#8b4513";
+        ctx.fillRect(x, y + 10 - v, 16, v);
+    } else {
+        ctx.fillStyle = "#8c8c8c";
+        ctx.fillRect(x, y, 12, 20);
+        ctx.fillRect(x + 3, y - 3, 6, 3);
+        ctx.fillStyle = "#2196f3";
+        ctx.fillRect(x + 1, y + 18 - v, 10, v);
+    }
+    ctx.restore();
 }
 function drawScavHotBar() {
     if (gameMode !== "scav") return;
@@ -9492,6 +9529,7 @@ if (player) {
     updateTurrets(player);
     updateGrapple(player);
     updateMedicPassive(player);
+    drawConsumeAnim(player);
     for (let i = 0; i < abilities.length; i++) {
         const down = keys[binds["ability" + (i + 1)]];
         if (keys[binds.ability] && down && !abilityKey[i] && !player.isDead) {
