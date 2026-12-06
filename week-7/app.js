@@ -65,6 +65,18 @@ let scavStormRadius = 1500;
 let scavStormTarget = 1500;
 let lastStormTick = 0;
 let scavWaveStart = 0;
+let scavHunger = 80;
+let scavThirst = 80;
+let scavRations = 0;
+let scavWater = 0;
+function getScavMods(){
+    if (gameMode !== "scav") return {speed: 1, dmgDealt: 1, dmgTaken: 1};
+    const dmgDealt = scavHunger >= 75 ? 1.05 : 1;
+    const dmgTaken = scavHunger <= 25 ? 1.1 : scavHunger <= 50 ? 1.05 : 1;
+    const speed = scavThirst >= 75 ? 1.05 : scavThirst >= 50 ? 1 : scavThirst >= 25 ? 0.95 : 0.9;
+    return {speed, dmgDealt, dmgTaken};
+}
+//75-100, +5% buff, 50-75 norm, 25-50 -5%, 0-25 -10%
 // let waveEnemies = [5, 10, 15, 20, 25];
 let rewards = [10, 20, 30, 40, 50];
 let showUpgradePrompt = false;
@@ -2285,6 +2297,15 @@ const bounty = {
     Researcher: 0,
 }
 function payBounty(enemy){
+    if (gameMode === "scav"){
+        const roll = Math.random();
+        if (roll < 0.15) {
+            spawnScavPickup("ration", {name: "Ration"}, enemy.x, enemy.y);
+        }
+        else if (roll < 0.30) {
+            spawnScavPickup("water", {name: "Water"}, enemy.x, enemy.y);
+        }
+    }
     if (!enemy.summonedBy){
         let bountys = bounty[enemy.weapon] || 8;
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.doubleEnemies) bountys = Math.round(bountys * 1.5);
@@ -3101,6 +3122,24 @@ window.addEventListener("keydown", (event)=>{
     if (gameMode === "scav" && !paused && !event.repeat){
         if (!keys[binds.ability] && ["1", "2", "3", "4", "5"].includes(event.key)) {
             equipScavSlot(Number(event.key) - 1);
+        }
+        if (!keys[binds.ability] && event.key === "6" && scavRations > 0) {
+            scavRations--;
+            scavHunger = Math.min(100, scavHunger + 50);
+            interactionMessage = `Ate Ration (x${scavRations}) left`;
+            clearTimeout(interactionMessageTimeout);
+            msgTimer = setTimeout(() => {
+                interactionMessage = "";
+            }, 2000);
+        }
+        if (!keys[binds.ability] && event.key === "7" && scavWater > 0) {
+            scavWater--;
+            scavThirst = Math.min(100, scavThirst + 50);
+            interactionMessage = `Drank Water (x${scavWater}) left`;
+            clearTimeout(interactionMessageTimeout);
+            msgTimer = setTimeout(() => {
+                interactionMessage = "";
+            }, 2000);
         }
         if (event.key.toLowerCase() === "x") {
             dropScavItem();
@@ -4015,7 +4054,7 @@ function equipScavSlot(index) {
     if (index < 0 || index >= scavSlots.length) return;
     scavActiveSlot = index;
     const item = scavSlots[index];
-    if (!item || item.type === "medkit") {
+    if (!item || item.type === "medkit" || item.type === "ration" || item.type === "water") {
         currentWeapon = weapons.None;
         currentMelee = fist;
     } else if (item.type === "gun") {
@@ -4044,6 +4083,18 @@ function dropScavItem(){
 }
 function spawnScavPickup(type, weapon, x, y, angle = Math.random() * Math.PI * 2) {
     const pickup = new interactable(x, y, "pickup", weapon.name, prop => {
+        if (type === "ration"){
+            scavRations++;
+            prop.used = true;
+            interactionMessage = `Ration picked up (x${scavRations})`;
+            return;
+        }
+        if (type === "water"){
+            scavWater++;
+            prop.used = true;
+            interactionMessage = `Water picked up (x${scavWater})`;
+            return;
+        }
         const empty = scavSlots.findIndex(slot => slot === null);
         if (empty === -1) {
             interactionMessage = "Inventory full, press X to drop";
@@ -4137,10 +4188,20 @@ function spawnScavLoot() {
             } else if (roll < 0.8) {
                 spawnScavAmmo(prop.x, prop.y);
                 interactionMessage = `You found an ammo box!`;
-            } else {
+            } else{
+            
+            const r = Math.random();
+            if (r < 0.34){
                 spawnScavPickup("medkit", {name: "Medkit"}, prop.x, prop.y);
                 interactionMessage = `You found a Medkit! (pickup and press f to use)`;
+            } else if (r < 0.67) {
+                spawnScavPickup("ration", {name: "Ration"}, prop.x, prop.y);
+                interactionMessage = `You found a Ration! (pickup and press f to use)`;
+            } else {
+                spawnScavPickup("water", {name: "Water"}, prop.x, prop.y);
+                interactionMessage = `You found Water! (pickup and press f to use)`;
             }
+        }
         }))
     }
 }
@@ -4149,6 +4210,10 @@ function startScavWave(w) {
     const count = 3 + w * 2;
     const maxTier = Math.min(pool.length - 1, Math.floor(w / 2) + 1);
 
+    scavRations = 0;
+    scavWater = 0;
+    scavHunger = 75;
+    scavThirst = 75;
     enemyCounter = 0;
     enemyCountMax = count;
     for (let i = 0; i < count; i++) {
@@ -4166,7 +4231,25 @@ function startScavWave(w) {
 }
 function updateScav() {
     if (gameMode !== "scav") return;
+    scavHunger = Math.max(0, scavHunger - 0.001);
+    scavThirst = Math.max(0, scavThirst - 0.002);
+
+
     const slot = scavSlots[scavActiveSlot];
+    // if (slot && (slot.type === "ration" || slot.type === "water") && keys[binds.shoot] && !fWasPressed) {
+    //     if (slot.type === "ration") {
+    //         scavHunger = Math.min(100, scavHunger + 50);
+    //     } else {
+    //         scavThirst = Math.min(100, scavThirst + 50);
+    //     }
+    //     scavSlots[scavActiveSlot] = null;
+    //     equipScavSlot(scavActiveSlot);
+    //     interactionMessage = `You used a ${slot.type === "ration" ? "Ration" : "Water"}`;
+    //     clearTimeout(msgTimer);
+    //     msgTimer = setTimeout(() => {
+    //         interactionMessage = "";
+    //     }, 2000);
+    // }
     if (slot && slot.type === "medkit" && keys[binds.shoot] && !fWasPressed) {
         const player = balls.find(ball => ball.isPlayer);
         if (player && !player.isDead && player.health < player.maxHealth) {
@@ -4257,13 +4340,29 @@ function drawScavHotBar() {
         ctx.textBaseline = "middle";
         ctx.fillText(`[${i + 1}] ${slot ? slot.weapon.name : "Empty"}`, x + w / 2, y + h / 2);
     }
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.fillRect(startX + 5 * (w + gap), y, 105, 20);
+    ctx.strokeStyle = "rgba(65, 64, 64, 0.5)";
+    ctx.strokeRect(startX + 5 * (w + gap), y, 105, 20);
+    ctx.fillStyle = "white";
+    ctx.font = "11px Arial";
+    ctx.fillText(`[6] ${scavRations}x Rations`, startX + 5 * (w + gap) + 52, y + 10);
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.fillRect(startX + 5 * (w + gap), y + 22, 105, 20);
+    ctx.strokeStyle = "rgba(65, 64, 64, 0.5)";
+    ctx.strokeRect(startX + 5 * (w + gap), y + 22, 105, 20);
+    ctx.fillStyle = "white";
+    ctx.font = "11px Arial";
+    ctx.fillText(`[7] ${scavWater}x Water`, startX + 5 * (w + gap) + 52, y + 32);
+
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
     ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
-    if (scavSlots[scavActiveSlot]?.type === "medkit") {
+    if (["medkit", "ration", "water"].includes(scavSlots[scavActiveSlot]?.type)) {
         ctx.fillStyle = "limegreen";
-        ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use Medkit`, canvas.width / 2, y - 40); 
+        ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
     }
     ctx.restore();
 }
@@ -4298,7 +4397,22 @@ if (scavPhase === "scavenge") {
     ctx.fillText(`Scav Mode Complete!`, canvas.width / 2, 20);
     }
     
+ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+ctx.fillRect(10, 140, 150, 12);
+ctx.fillStyle = "limegreen";
+ctx.fillRect(10, 140, 150 * (scavHunger / 100), 12);
+ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+ctx.fillRect(10, 160, 150, 12);
+ctx.fillStyle = "deepskyblue";
+ctx.fillRect(10, 160, 150 * (scavThirst / 100), 12);
 
+const foodText = scavHunger > 0 ? `Hunger: ${Math.floor(scavHunger)}%` : "Hunger: Starving!";
+const waterText = scavThirst > 0 ? `Thirst: ${Math.floor(scavThirst)}%` : "Thirst: Dehydrated!";
+ctx.fillStyle = "white";
+ctx.font = "12px Arial";
+ctx.textAlign = "left";
+ctx.fillText(foodText, 10, 148);
+ctx.fillText(waterText, 10, 168);
 ctx.restore();
 }
 function startScav() {
@@ -5003,7 +5117,7 @@ class Gun {
         const angle=Math.atan2(dy, dx);
         const projectiles = [];
         if (this.name === "Railgun") {
-            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) : 1);
+            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) * getScavMods().dmgDealt : 1);
             fireRailgun(player, angle, dmg);
             return [];
         }
@@ -5363,7 +5477,7 @@ class melee {
                 if (distanceSq <= enemy.radius * enemy.size * enemy.radius * enemy.size) {                    
                     this.hitEnemies.add(enemy);
                     const meleeMult = ((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly) ? 1.5 : 1;
-                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 : 1);
+                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
                     checkShieldBreak(enemy);
@@ -5434,7 +5548,7 @@ function enemyMelee(enemy){
         if (!enemy.hitPlayer && distance <= range && !enemy.hitPlayer && progress >= 0.2) {
             enemy.hitPlayer = true;
             if (!isInvulnerable(player)) {
-                player.health = Math.max(0, player.health - enemy.damage);
+                player.health = Math.max(0, player.health - enemy.damage * getScavMods().dmgTaken);
                 player.color = "lightblue";
                 setTimeout(() => {
                     if (!player.isDead) player.color = "blue";
@@ -5486,7 +5600,7 @@ function mutantSlam(enemy){
     if (now - enemy.slamStart >= 1000 && !enemy.slamExecuted) {
         explosions.push({ x: enemy.x, y: enemy.y, radius: 200, damage: 50, createdAt: Date.now(), duration: 250 , color: "rgb(48, 46, 44)"});
         if (distance <= 200 && !isInvulnerable(player)) {
-            player.health -= damage * 0.1;
+            player.health -= damage * 0.1 * getScavMods().dmgTaken;
         player.health = Math.max(0, player.health);
 
         if (player.health <= 0) {
@@ -8735,7 +8849,7 @@ for (const ball of balls) {
         const sprint = keys[binds.speed] ? 1.5 : 1;        
         const boost = Date.now() < speedBoost ? 2 : 1;
         const minigunSlow = (keys[binds.shoot] && currentWeapon.name === "Minigun") ? 0.55 : 1;
-        const run = sprint * boost * minigunSlow * getSlowFactor(ball);
+        const run = sprint * boost * minigunSlow * getSlowFactor(ball) * getScavMods().speed;
         if (keys[binds.up] || (mobileW.visible && mobileW.update())) {
         ball.y -= 2 * stats.speed * run;
     }
@@ -8826,7 +8940,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
             projectile.remove = true;
             }
             if (target.isPlayer && !isInvulnerable(target)) {
-                target.health -= projectile.damage;
+                target.health -= projectile.damage * getScavMods().dmgTaken;
                 target.health = Math.max(0, target.health);
                 target.color = "lightblue";
 
@@ -8963,7 +9077,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                 ball1.radius * ball1.size + ball2.radius * ball2.size - distance;
             if(ball1.isPlayer&&ball2.isEnemy&&ball1.hit==false){
                 ball1.hit=true;
-                ball1.health -= ball2.damage;
+                ball1.health -= ball2.damage * getScavMods().dmgTaken;
                 ball1.color = "lightblue";
                 setTimeout(() => {
                     ball1.color = baseColorOf(ball1);
