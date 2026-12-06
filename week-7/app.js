@@ -69,6 +69,7 @@ let scavHunger = 80;
 let scavThirst = 80;
 let scavRations = 0;
 let scavWater = 0;
+let hasBackpack = false;
 function getScavMods(){
     if (gameMode !== "scav") return {speed: 1, dmgDealt: 1, dmgTaken: 1};
     const dmgDealt = scavHunger >= 75 ? 1.05 : 1;
@@ -3127,7 +3128,7 @@ window.addEventListener("keydown", (event)=>{
             scavRations--;
             scavHunger = Math.min(100, scavHunger + 50);
             interactionMessage = `Ate Ration (x${scavRations}) left`;
-            clearTimeout(interactionMessageTimeout);
+            clearTimeout(msgTimer);
             msgTimer = setTimeout(() => {
                 interactionMessage = "";
             }, 2000);
@@ -3136,7 +3137,7 @@ window.addEventListener("keydown", (event)=>{
             scavWater--;
             scavThirst = Math.min(100, scavThirst + 50);
             interactionMessage = `Drank Water (x${scavWater}) left`;
-            clearTimeout(interactionMessageTimeout);
+            clearTimeout(msgTimer);
             msgTimer = setTimeout(() => {
                 interactionMessage = "";
             }, 2000);
@@ -3438,8 +3439,6 @@ function drawChapterSelect() {
             startStoryChapter(4);
         } else if (chapterSelectButtons[4].isPressed()) {
             startStoryChapter(5);
-        } else if (chapterSelectButtons[5].isPressed()) {
-            startStoryChapter(6);
         } else if (chapterSelectButtons[5].isPressed()) {
             startStoryChapter(6);
         }else if (chapterSelectButtons[6].isPressed()) {
@@ -4095,6 +4094,19 @@ function spawnScavPickup(type, weapon, x, y, angle = Math.random() * Math.PI * 2
             interactionMessage = `Water picked up (x${scavWater})`;
             return;
         }
+        if (type === "backpack"){
+            if (hasBackpack) {
+                interactionMessage = "You already have a backpack";
+                return;
+            }
+            hasBackpack = true;
+            while (scavSlots.length < 5) {
+                scavSlots.push(null);
+            }
+            prop.used = true;
+            interactionMessage = `Equipped Backpack! Inventory size increased to ${scavSlots.length}`;
+            return;
+        }
         const empty = scavSlots.findIndex(slot => slot === null);
         if (empty === -1) {
             interactionMessage = "Inventory full, press X to drop";
@@ -4209,10 +4221,14 @@ function spawnScavLoot() {
             } else{
             
             const r = Math.random();
-            if (r < 0.34){
+            if (r < 0.25 && !hasBackpack) {
+                spawnScavPickup("backpack", {name: "Backpack"}, prop.x, prop.y);
+                interactionMessage = `You found a Backpack! (pickup to increase inventory size)`;
+            }
+            else if (r < 0.50){
                 spawnScavPickup("medkit", {name: "Medkit"}, prop.x, prop.y);
                 interactionMessage = `You found a Medkit! (pickup and press f to use)`;
-            } else if (r < 0.67) {
+            } else if (r < 0.75) {
                 spawnScavPickup("ration", {name: "Ration"}, prop.x, prop.y);
                 interactionMessage = `You found a Ration! (pickup and press f to use)`;
             } else {
@@ -4228,10 +4244,6 @@ function startScavWave(w) {
     const count = 3 + w * 2;
     const maxTier = Math.min(pool.length - 1, Math.floor(w / 2) + 1);
 
-    scavRations = 0;
-    scavWater = 0;
-    scavHunger = 75;
-    scavThirst = 75;
     enemyCounter = 0;
     enemyCountMax = count;
     for (let i = 0; i < count; i++) {
@@ -4354,10 +4366,10 @@ function drawScavHotBar() {
     const w = 105;
     const h = 42;
     const gap = 8;
-    const startX = canvas.width / 2 - (5 * w + 4 * gap) / 2;
+    const startX = canvas.width / 2 - ((scavSlots.length + 1) * w + scavSlots.length * gap) / 2;
     const y = canvas.height - 55;
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < scavSlots.length; i++) {
         const x = startX + i * (w + gap);
         const slot = scavSlots[i];
         ctx.fillStyle = i === scavActiveSlot ? "rgba(201, 184, 184, 0.8)" : "rgba(0, 0, 0, 0.5)";
@@ -4372,20 +4384,20 @@ function drawScavHotBar() {
         ctx.fillText(`[${i + 1}] ${slot ? slot.weapon.name : "Empty"}`, x + w / 2, y + h / 2);
     }
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    ctx.fillRect(startX + 5 * (w + gap), y, 105, 20);
+    ctx.fillRect(startX + scavSlots.length * (w + gap), y, 105, 20);
     ctx.strokeStyle = "rgba(65, 64, 64, 0.5)";
-    ctx.strokeRect(startX + 5 * (w + gap), y, 105, 20);
+    ctx.strokeRect(startX + scavSlots.length * (w + gap), y, 105, 20);
     ctx.fillStyle = "white";
     ctx.font = "11px Arial";
-    ctx.fillText(`[6] ${scavRations}x Rations`, startX + 5 * (w + gap) + 52, y + 10);
+    ctx.fillText(`[6] ${scavRations}x Rations`, startX + scavSlots.length * (w + gap) + 52, y + 10);
 
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-    ctx.fillRect(startX + 5 * (w + gap), y + 22, 105, 20);
+    ctx.fillRect(startX + scavSlots.length * (w + gap), y + 22, 105, 20);
     ctx.strokeStyle = "rgba(65, 64, 64, 0.5)";
-    ctx.strokeRect(startX + 5 * (w + gap), y + 22, 105, 20);
+    ctx.strokeRect(startX + scavSlots.length * (w + gap), y + 22, 105, 20);
     ctx.fillStyle = "white";
     ctx.font = "11px Arial";
-    ctx.fillText(`[7] ${scavWater}x Water`, startX + 5 * (w + gap) + 52, y + 32);
+    ctx.fillText(`[7] ${scavWater}x Water`, startX + scavSlots.length * (w + gap) + 52, y + 32);
 
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "14px Arial";
@@ -4447,7 +4459,10 @@ ctx.fillText(waterText, 10, 168);
 ctx.restore();
 }
 function startScav() {
-    scavSlots = [null, null, null, null, null];
+    // scavSlots = [null, null, null, null, null];
+    hasBackpack = selectedClass === "default";
+    const startSlots = selectedClass === "default" ? 5 : 3;
+    scavSlots = Array(startSlots).fill(null);
     scavActiveSlot = 0;
     equipScavSlot(0);
     scavWave = 1;
@@ -4459,6 +4474,10 @@ function startScav() {
     grenades = [];
     turrets = [];
     grappleHook = null;
+    scavRations = 0;
+    scavWater = 0;
+    scavHunger = 75;
+    scavThirst = 75;
     
     gameMode = "scav";
     selectedMap = "scav1";
@@ -8036,31 +8055,31 @@ const menu = new Frame(
 );
 
 const settings = new Frame(
-    400, 400, 300, 285, "darkgray", 0.5, null, true, "Settings"
+    400, 200, 300, 285, "darkgray", 0.5, null, true, "Settings"
 );
 const keybindsButton = new Button(
-    610, 550, 90, 50, "Keybinds", "lightgray", 0.5
+    610, 350, 90, 50, "Keybinds", "lightgray", 0.5
 );
 const globalStopFollow = new Button(
     265, 345, 130, 40, "Stop Follow", "red", 0.5
 );
 const bgButton = new Button(
-    450, 450, 150, 50, "Change Background", "lightgray", 0.5
+    450, 250, 150, 50, "Change Background", "lightgray", 0.5
 );
 const toggleWall = new Button(
-    450, 500, 150, 50, "Toggle Wall", "lightgray", 0.5
+    450, 300, 150, 50, "Toggle Wall", "lightgray", 0.5
 );
 const toggleSound = new Button(
-    450, 550, 150, 50, "Toggle Sound", "lightgray", 0.5
+    450, 350, 150, 50, "Toggle Sound", "lightgray", 0.5
 );
 const volDown = new Button(
-    610, 500, 40, 50, "-", "lightgray", 0.5
+    610, 300, 40, 50, "-", "lightgray", 0.5
 );
 const volUp = new Button(
-    655, 500, 40, 50, "+", "lightgray", 0.5
+    655, 350, 40, 50, "+", "lightgray", 0.5
 );
 const volText = new Text(
-    610, 460, "Vol: 100%", "black", 14
+    610, 260, "Vol: 100%", "black", 14
 );
 
 const keybindsmenu = new Frame(
@@ -8100,27 +8119,27 @@ const buttonshop = new Button(
 
 
 const buttonshopGun = new Button(
-    400, 650, 50, 50, "Guns", "purple", 0.5
+    400, 450, 50, 50, "Guns", "purple", 0.5
 );
 const buttonshopUtil = new Button(
-    450, 650, 50, 50, "Utility", "purple", 0.5
+    450, 450, 50, 50, "Utility", "purple", 0.5
 );
 const buttonshopSkins = new Button(
-    500, 650, 50, 50, "Skins", "purple", 0.5
+    500, 450, 50, 50, "Skins", "purple", 0.5
 );
 const buttonshopArmor = new Button(
-    550, 650, 50, 50, "Armor", "purple", 0.5
+    550, 450, 50, 50, "Armor", "purple", 0.5
 );
 
 const shopNextButton = new Button(
-    650, 650, 50, 50, "Next", "lightgray", 0.5
+    650, 450, 50, 50, "Next", "lightgray", 0.5
 );
 const shopPrevButton = new Button(
-    600, 650, 50, 50, "Prev", "lightgray", 0.5
+    600, 450, 50, 50, "Prev", "lightgray", 0.5
 );
 
 const shopPageText = new Text(
-    475,620, "Page 1/1", "black", 14
+    475,420, "Page 1/1", "black", 14
 );
 
 // const button5 = new Button(
@@ -8140,12 +8159,12 @@ const buttonSettings = new Button(
 );
 
 const skinsmenu = new Frame(
-    400, 400, 300, 250, "orange", 0.5, null, true, "Skins Menu"
+    400, 200, 300, 250, "orange", 0.5, null, true, "Skins Menu"
 
 );
 
 const shopmenu = new Frame(
-    400, 400, 350, 250, "lightgreen", 0.5, null, true, "Shop Menu"
+    400, 200, 350, 250, "lightgreen", 0.5, null, true, "Shop Menu"
 
 );
 mainmenu.addButton(mainmenuButton1);
@@ -8164,10 +8183,10 @@ menu.addButton(globalStopFollow);
 // skinsmenu.addButton(button8);
 let inventoryButtons = [];
 
-const saveButton = new Button(410, 605, 85, 35, "Save", "lightgreen", 0.5);
-const loadButton = new Button(505, 605, 85, 35, "Load", "lightblue", 0.5);
-const clearButton = new Button(600, 605, 85, 35, "Clear", "lightcoral", 0.5);
-const autoSaveButton = new Button(420, 645, 275, 30, "Auto Save", "lightgray", 0.5);
+const saveButton = new Button(410, 405, 85, 35, "Save", "lightgreen", 0.5);
+const loadButton = new Button(505, 405, 85, 35, "Load", "lightblue", 0.5);
+const clearButton = new Button(600, 405, 85, 35, "Clear", "lightcoral", 0.5);
+const autoSaveButton = new Button(420, 445, 275, 30, "Auto Save", "lightgray", 0.5);
 settings.addButton(saveButton);
 settings.addButton(loadButton);
 settings.addButton(clearButton);
