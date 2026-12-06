@@ -6871,7 +6871,7 @@ function Map() {
                 }
                 unlockAchievement("mystery_box");
                 money -= cost;
-                const pool = ["Pistol", "DualWield", "Shotgun", "AK47", "ExplosiveSniper", "Sniper", "Minigun", "Flamethrower", "GrenadeLauncher", "StunGun", "BurstRifle", "Railgun", "Katana", "FreezeRay", "AcidGun", "LaserRifle", "DesertEagle", "Uzi", "AA12"];
+                const pool = ["Pistol", "DualWield", "Shotgun", "AK47", "ExplosiveSniper", "Sniper", "Minigun", "Flamethrower", "GrenadeLauncher", "StunGun", "BurstRifle", "Railgun", "FreezeRay", "AcidGun", "LaserRifle", "DesertEagle", "Uzi", "AA12"];
                 const pick = pool[Math.floor(Math.random() * pool.length)];
                 currentWeapon = weapons[pick];
                 if (!Owned.includes(currentWeapon.name)) Owned.push(currentWeapon.name);
