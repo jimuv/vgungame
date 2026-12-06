@@ -1433,52 +1433,75 @@ const storyChapters = {
             ["Commander", "We've got out of the ambush..."],
             ["Commander", "Their security should be down now."],
         ],
-        map: "map4"
+        map: "map13p1"
     }]
     },
     9: {
-        title: "Chapter 9: Placeholder",
-        map: "map4",
+        title: "Chapter 9: Road to HQ",
+        map: "map13p1",
         stages: [{
-            map: "map4",
-            dialogue: [],
+            map: "map13p1",
+            dialogue: [
+                ["Commander", "Alright, it seems like we are safe for now..."],
+                ["Commander", "We've got info, their main HQ contains a lot of information on the mutants"],
+                ["Commander", "We need to get there and destroy it before its too late"]
+            ],
             enemies: [],
             reward: 0
         },
     {
-            map: "map4",
-            dialogue: [],
+            map: "map13p2",
+            dialogue: [
+                ["Commander", "Theres a gate ahead, looks like we need to blow it up..."],
+                ["Commander", "I'll call in an airstrike, take cover..."]
+            ],
+            enemies: [],
+            reward: 0,
+            objective: {
+                type: "airstrike",
+                duration: 6
+            }
+        },
+        {
+            map: "map13p3",
+            dialogue: [["Commander", "Alright, the gate is down, lets move in..."],
+        ["Commander", "Looks like they've been waiting for us here"]],
+            
             enemies: [],
             reward: 0
         },
         {
-            map: "map4",
-            dialogue: [],
+            map: "map13p4",
+            dialogue: [["Commander", "Their HQ is far ahead, this is only the beginning"]],
+            enemies: ["Katana", "Katana", "Pistol", "Pistol", "Shotgun", "Shotgun"],
+            reward: 0
+        },
+        {
+            map: "map13p5",
+            dialogue: [["Commander", "Ah crap, theres more gates..."],
+        ["Commander", "Looks like we can open this with a keycard, be quick though..."]],
+            objective: {
+                type: "collect",
+                duration: 10
+            },
             enemies: [],
             reward: 0
         },
         {
-            map: "map4",
-            dialogue: [],
-            enemies: [],
-            reward: 0
-        },
-        {
-            map: "map4",
-            dialogue: [],
-            enemies: [],
-            reward: 0
-        },
-        {
-            map: "map4",
-            dialogue: [],
-            enemies: [],
+            map: "map13p6",
+            dialogue: [["Commander", "Alright, we are back to being outside the main base"],
+            ["Commander", "but now we know their real location is at the HQ"],
+            ["Commander", "we've gotta go through the woods for this..."],
+        ["Unknown", "..."],
+    ["Commander", "What was that?"],
+    ["Unknown", "You have no idea what you are getting into..."]],
+            enemies: ["Sniper", "Sniper", "Flamethrower", "Flamethrower", "Katana", "Katana"],
             reward: 0
         },
     ],
         outro: [{
-            dialogue: [],
-            map: "map4"
+            dialogue: [["Commander", "Okay... let's get this done."],],
+            map: "map13p6"
         }]
     }
 }
@@ -1730,7 +1753,10 @@ const commanderImage = new Image();
 commanderImage.src = "assets/commander.png";
 const researcherImage = new Image();
 researcherImage.src = "assets/researcher.png";
-
+const speakerImages = {
+    "Commander": commanderImage,
+    "Researcher": researcherImage
+};
 function updateAndDrawSpeech(enemy){
     if(enemy.weapon!== "Minigun" || enemy.isDead || enemy.remove) return;
     const now = Date.now();
@@ -1899,7 +1925,8 @@ function beginStoryStage() {
         player.dy = 0;
     }
     for (const [speaker, text] of stage.dialogue) {
-        showDialogue(text, speaker, commanderImage, true);
+
+        showDialogue(text, speaker, speakerImages[speaker] || null, true);
     }
     if (stage.hint) showDialogue(stage.hint, "Hint", commanderImage, true);
     const player = balls.find(b => b.isPlayer);
@@ -3435,7 +3462,7 @@ const chapterSelectButtons = [
     new Button(550, 300, 200, 50, "Chapter 7", "lightblue", 0.5),
     new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
     new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
-    new Button(300, 350, 200, 50, "Chapter 9", "lightblue", 0.5),
+    new Button(550, 400, 200, 50, "Chapter 9", "lightblue", 0.5),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -7013,19 +7040,69 @@ function Map() {
     }
     if (selectedMap === "map13p1"){
         wallsVisible = true;
-        floors.push(new Floor(0, 0, 800, 600, metal));
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addProp(crate, 200, 200, 50, 50);
+        addProp(crate, 550, 200, 50, 50);
+        sandbags.push(new Sandbag(360, 300, 80, 35));
     }
         if (selectedMap === "map13p2"){
         wallsVisible = true;
-        floors.push(new Floor(0, 0, 800, 600, metal));
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addWall(concrete, 0, 150, 350, 20);
+        addWall(concrete, 450, 150, 350, 20);
+        addProp(door, 340, 150, 120, 60, "deflect");
+        addProp(crate, 200, 200, 50, 50);
+        addProp(crate, 550, 200, 50, 50);
+        sandbags.push(new Sandbag(360, 300, 80, 35));
+        sandbags.push(new Sandbag(400, 300, 80, 35));
     }
         if (selectedMap === "map13p3"){
         wallsVisible = true;
-        floors.push(new Floor(0, 0, 800, 600, metal));
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addWall(concrete, 0, 150, 350, 40);
+        addWall(concrete, 450, 150, 350, 40);
+        addProp(crate, 200, 200, 50, 50);
+        addProp(crate, 550, 200, 50, 50);
+        addBarrel(385, 285);
+        addBarrel(385, 400);
+        sandbags.push(new Sandbag(360, 300, 80, 35));
     }
         if (selectedMap === "map13p4"){
         wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addWall(fence, 150, 200, 150, 20, "penetrate");
+        addWall(fence, 500, 200, 150, 20, "penetrate");
+        addWall(concrete, 200, 320, 60, 60);
+        addWall(concrete, 540, 320, 60, 60);
+        addProp(crate, 200, 200, 50, 50);
+        addBarrel(150, 430);
+        addBarrel(600, 430);
+    }
+            if (selectedMap === "map13p5"){
+        wallsVisible = true;
         floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 200, 350, 20);
+        addWall(concrete, 450, 200, 350, 20);
+        addDoor(350, 200, 100, 20, true);
+        addProp(crate, 200, 300, 50, 50);
+        addProp(crate, 550, 300, 50, 50);
+        addProp(server, 350, 100, 60, 60);
+        addProp(crate, 350, 400, 50, 50);
+    }
+                if (selectedMap === "map13p6"){
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        trees.push(new Tree(60, 120));
+        bushes.push(new Bush(130, 330));
+        addProp(crate, 200, 200, 50, 50);
+        addProp(crate, 550, 200, 50, 50);
+        addProp(crate, 200, 400, 50, 50);
+        sandbags.push(new Sandbag(360, 300, 80, 35));
+        sandbags.push(new Sandbag(400, 300, 80, 35));
     }
     if (selectedMap === "scav1") {
         worldW = 2000;
@@ -7239,6 +7316,8 @@ const mapSpawns = {
     map13p2: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map13p3: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map13p4: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map13p5: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map13p6: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
