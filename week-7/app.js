@@ -4054,7 +4054,7 @@ function equipScavSlot(index) {
     if (index < 0 || index >= scavSlots.length) return;
     scavActiveSlot = index;
     const item = scavSlots[index];
-    if (!item || item.type === "medkit" || item.type === "ration" || item.type === "water") {
+    if (!item || item.type === "medkit" || item.type === "bandage" ||item.type === "ration" || item.type === "water") {
         currentWeapon = weapons.None;
         currentMelee = fist;
     } else if (item.type === "gun") {
@@ -4161,7 +4161,7 @@ function spawnScavLoot() {
     //     if (interactables[i].type === "loot") interactables.splice(i, 1);
     // }
         for (let i = interactables.length - 1; i >= 0; i--) {
-        if (interactables[i].type === "locker") interactables.splice(i, 1);
+        if (interactables[i].type === "locker" || interactables[i].type === "medbox") interactables.splice(i, 1);
     }
     const spots = [
         [260, 260],
@@ -4169,9 +4169,27 @@ function spawnScavLoot() {
         [260, 1700],
         [1700, 1700],
     ]
+    const medSpots = [
+        [1000, 300],
+        [1700, 1000]
+    ]
     const gunPool = ["Pistol", "Shotgun", "Sniper", "DualWield", "AK47", "Minigun", "Flamethrower", "BurstRifle", "FreezeRay", "AcidGun", "LaserRifle"];
     const meleePool = [katana, nodachi, frostblade, spear];
 
+
+    for (const [x, y] of medSpots) {
+        interactables.push(new interactable(x, y, "medbox", "Medic Box", prop => {
+            prop.used = true;
+            const roll = Math.random();
+            if (roll < 0.35) {
+                spawnScavPickup("medkit", {name: "Medkit"}, prop.x, prop.y);
+                interactionMessage = `You found a Medkit! (pickup and press f to use)`;
+            } else if (roll < 0.7) {
+                spawnScavPickup("bandage", {name: "Bandage"}, prop.x, prop.y);
+                interactionMessage = `You found a Bandage! (pickup and press f to use)`;
+            }
+        }));
+    }
     for (const [x, y] of spots) {
         interactables.push(new interactable(x, y, "locker", "Locker", prop => {
             prop.used = true;
@@ -4257,6 +4275,19 @@ function updateScav() {
             scavSlots[scavActiveSlot] = null;
             equipScavSlot(scavActiveSlot);
             interactionMessage = "You used a Medkit";
+            clearTimeout(msgTimer);
+            msgTimer = setTimeout(() => {
+                interactionMessage = "";
+            }, 2000);
+        }
+    }
+    if (slot && slot.type === "bandage" && keys[binds.shoot] && !fWasPressed) {
+        const player = balls.find(ball => ball.isPlayer);
+        if (player && !player.isDead && player.health < player.maxHealth) {
+            player.health = Math.min(player.maxHealth, player.health + 20);
+            scavSlots[scavActiveSlot] = null;
+            equipScavSlot(scavActiveSlot);
+            interactionMessage = "You used a Bandage";
             clearTimeout(msgTimer);
             msgTimer = setTimeout(() => {
                 interactionMessage = "";
@@ -4360,7 +4391,7 @@ function drawScavHotBar() {
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
     ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
-    if (["medkit", "ration", "water"].includes(scavSlots[scavActiveSlot]?.type)) {
+    if (["medkit", "bandage"].includes(scavSlots[scavActiveSlot]?.type)) {
         ctx.fillStyle = "limegreen";
         ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
     }
