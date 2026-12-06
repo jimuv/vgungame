@@ -3421,7 +3421,7 @@ function drawHUD(player) {
     ctx.restore();
 }
 function drawChapterSelect() {
-    ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+    ctx.fillStyle = isDarkMode ? "white" :"#2b2828";
     ctx.font = "24px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
@@ -4035,7 +4035,7 @@ function drawClassCard(classKey){
     ];
     bars.forEach((bar, index) => {
         const by = y + 58 + index * 24;
-        ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+        ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
         ctx.fillText(bar.label, x + 50, by);
         ctx.fillStyle = "#ccc";
         ctx.fillRect(x + 100, by, 100, 16);
@@ -4402,7 +4402,7 @@ function drawScavHotBar() {
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("1-5: Equip Slot | X: Drop Item", canvas.width / 2, y - 20);
+    ctx.fillText(`1-${scavSlots.length}: Equip Slot | X: Drop Item`, canvas.width / 2, y - 20);
     if (["medkit", "bandage"].includes(scavSlots[scavActiveSlot]?.type)) {
         ctx.fillStyle = "limegreen";
         ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
@@ -8076,7 +8076,7 @@ const volDown = new Button(
     610, 300, 40, 50, "-", "lightgray", 0.5
 );
 const volUp = new Button(
-    655, 350, 40, 50, "+", "lightgray", 0.5
+    655, 300, 40, 50, "+", "lightgray", 0.5
 );
 const volText = new Text(
     610, 260, "Vol: 100%", "black", 14
