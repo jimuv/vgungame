@@ -261,9 +261,21 @@ function saveGame(){
         bestEndlessWave,
         autoSave
     }))
+    interactionMessage = "Game saved!";
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
 }
 function loadGame() {
     const raw = localStorage.getItem("save");
+    if (!raw){
+        interactionMessage = "No save found!";
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => {
+            interactionMessage = "";
+        }, 2000);
+    }
     if (!raw) return;
     const data = JSON.parse(raw);
     Owned = data.owned || Owned;
@@ -280,9 +292,19 @@ function loadGame() {
     if (data.selectedClass) applyClass(data.selectedClass);
     applyLoadout();
     showCategory(currentCategory);
+    interactionMessage = "Game loaded!";
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
 }
 function clearGame() {
     localStorage.removeItem("save");
+    interactionMessage = "Game cleared!";
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
 }
 const achievementsList = [
     {id: "first_blood", title: "First Blood", desc: "Kill your first enemy" },
@@ -1661,7 +1683,8 @@ const UtilityDescriptions = {
     "Big Rock": "Damage on contact",
     "Refill Ammo": "Fully refills current gun",
     "Ammo Pack": "Partial refill of current gun",
-    "Med Station": "Places a heal station"
+    "Med Station": "Places a heal station",
+    "Sandevistan": "Slows 5 seconds, while player is normal speed (Unlocks ability T+#"
 }
 const AccessoryDescriptions = {
     "Glasses": "Cool factor, aura",
@@ -2318,6 +2341,7 @@ const abilities = [
     {name: "Grenade", cooldown: 8000, lastUsed:-Infinity},
     {name: "Speed", cooldown: 5000, lastUsed:-Infinity},
     {name: "Shield", cooldown: 10000, lastUsed:-Infinity},
+    {name: "Sandevistan", owned: true, cooldown: 5000, lastUsed:-Infinity},
     {name: "Build", class: "engineer", cooldown: 1500, lastUsed:-Infinity},
     {name: "Demolish", class: "engineer", cooldown: 300, lastUsed:-Infinity},
     {name: "Turret", class: "engineer", cooldown: 10000, lastUsed:-Infinity},
@@ -2328,6 +2352,7 @@ const abilities = [
 let abilityKey = [false,false];
 let grenades = [];
 let speedBoost = 0;
+let sandevistanUntil = 0;
 
 function useAbility(index, player){
     // const ability = (selectedClass === "scout" && index === 3) ? abilities[5] : abilities[index];
@@ -2335,7 +2360,7 @@ function useAbility(index, player){
     // if (ability.class && ability.class !== selectedClass) return;
     // if (ability.name === "Build" && selectedClass !== "engineer") return;
     // if (ability.name === "Demolish" && selectedClass !== "engineer") return;
-    const visible = abilities.filter(a => !a.class || a.class === selectedClass);
+    const visible = abilities.filter(a => (!a.class || a.class === selectedClass) && (!a.owned || Owned.includes(a.name)));
     const ability = visible[index];
     if (!ability) return;
     if (Date.now() - ability.lastUsed >= ability.cooldown) {
@@ -2361,6 +2386,8 @@ function useAbility(index, player){
             heavySlam(player);
         } else if (ability.name === "Turret") {
             placeTurret(player);
+        } else if (ability.name === "Sandevistan") {
+            sandevistanUntil = Date.now() + 5000;
         }
     }
 }
@@ -2709,7 +2736,7 @@ function drawAbilityBar() {
     const h = 50;
     const gap = 10;
     // const count = selectedClass === "engineer" ? 5 : 3;
-    const visible = abilities.filter(a => (!a.class || a.class === selectedClass) && ((a.name !== "Build" && a.name !== "Demolish") || selectedClass === "engineer"));
+    const visible = abilities.filter(a => (!a.class || a.class === selectedClass) && ((a.name !== "Build" && a.name !== "Demolish") || selectedClass === "engineer") && (!a.owned || Owned.includes(a.name)));
     const startX = canvas.width /2 - (visible.length * w + (visible.length - 1) * gap) / 2;
     const y = canvas.height - 70;
     for (let i = 0; i < visible.length; i++) {
@@ -2755,6 +2782,7 @@ let binds = {
     ability4: "4",
     ability5: "5",
     ability6: "6",
+    ability7: "7",
 }
 
 const bindNames = [
@@ -2823,6 +2851,7 @@ let balls =[
 ]
 let objects = [];
 let explosions = [];
+let dashGhosts = [];
 
 document.addEventListener("keydown", (event) => {
     if (gameMode !== "tutorial") return;
@@ -3207,6 +3236,10 @@ class Button {
         ctx.globalAlpha = this.transparency;
         ctx.fillStyle = this.color;
         ctx.fillRect(this.x, this.y, this.width, this.height);
+        const pressed = mouseDown && mouseX >= this.x && mouseX <= this.x + this.width && mouseY >= this.y && mouseY <= this.y + this.height;
+        const lipH = pressed ? 2 : Math.max(5, Math.round(this.height * 0.16));
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+        ctx.fillRect(this.x, this.y + this.height - lipH, this.width, lipH);
         ctx.fillStyle = 'black';
         let size = 16;
         do { ctx.font = `${size--}px Arial`; }
@@ -3275,12 +3308,19 @@ class Frame {
             ctx.fillStyle = this.color;
             ctx.globalAlpha = this.transparency;
             ctx.fillRect(this.x, this.y, this.width, this.height);
-
+            ctx.globalAlpha = .2;
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
++           ctx.strokeRect(this.x, this.y, this.width, this.height);
+            ctx.globalAlpha = 1;
             ctx.fillStyle = 'black';
             if (this.hasTitleBar) {
+                ctx.globalAlpha = 1;
                 ctx.fillRect(this.x, this.y, this.width, this.titleBarHeight);
             }
             if (this.hasTitleBar) {
+                ctx.fillStyle = `rgba(255, 255, 255, 0.35)`;
+                ctx.fillRect(this.x, this.y + this.titleBarHeight, this.width, 2);
     ctx.fillStyle = 'white';
     ctx.font = '16px Arial';
     ctx.textAlign = 'center';
@@ -5700,19 +5740,35 @@ function drawMutantIndicator(enemy){
         if (!player) return;
         ctx.save();
         ctx.translate(enemy.x, enemy.y);
-        if (player.isDead) enemy.swingStart = 0;
+        // if (player.isDead) enemy.swingStart = 0;
+        // else if (["Katana", "Nodachi", "Dragon Slayer"].includes(enemy.weapon)) {
+        //     if (!enemy.swingStart && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 100) {
+        //         enemy.swingStart = Date.now();
+        //         playSliceSound();
+        //     }
+        //     if (enemy.swingStart) {
+        //         const progress = (Date.now() - enemy.swingStart) / 300;
+        //         if (progress < 1) ctx.rotate((Math.PI / 3) * (1 - progress * 2));
+        //         else if (progress > 2) enemy.swingStart = 0;
+        //     }
+        // }
+        // ctx.rotate(Math.atan2(player.y - enemy.y, player.x - enemy.x));
+        ctx.rotate(enemy.aimAngle ?? Math.atan2(player.y - enemy.y, player.x - enemy.x));
+        if (player.isDead) enemy.swingProgress = 0;
         else if (["Katana", "Nodachi", "Dragon Slayer"].includes(enemy.weapon)) {
-            if (!enemy.swingStart && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 100) {
-                enemy.swingStart = Date.now();
+            if (!enemy.swingProgress && Math.hypot(player.x - enemy.x, player.y - enemy.y) <= 100) {
+                enemy.swingProgress = 0.01;
                 playSliceSound();
             }
-            if (enemy.swingStart) {
-                const progress = (Date.now() - enemy.swingStart) / 300;
-                if (progress < 1) ctx.rotate((Math.PI / 3) * (1 - progress * 2));
-                else if (progress > 2) enemy.swingStart = 0;
+            if (enemy.swingProgress) {
+                enemy.swingProgress += (Date.now() < sandevistanUntil ? 0.003 : 0.055);
+                if (enemy.swingProgress < 1) {
+                    ctx.rotate((Math.PI / 3) * (1 - enemy.swingProgress * 2));
+                } else if (enemy.swingProgress > 2) {
+                    enemy.swingProgress = 0;
+                }
             }
         }
-        ctx.rotate(Math.atan2(player.y - enemy.y, player.x - enemy.x));
         const s = enemy.weapon === "Tank" ? enemy.size * 2 : 1;
         ctx.scale(s,s);
         if (enemy.weapon === "Tank") {
@@ -5786,7 +5842,9 @@ function drawMutantIndicator(enemy){
             return;
         }
 
-        const projectiles = gun.shoot(enemy, player.x, player.y);
+        // const projectiles = gun.shoot(enemy, player.x, player.y);
+        const a = enemy.aimAngle ?? Math.atan2(player.y - enemy.y, player.x - enemy.x);
+        const projectiles = gun.shoot(enemy, enemy.x + Math.cos(a) * 100, enemy.y + Math.sin(a) * 100);
         for (const projectile of projectiles) {
             projectile.isEnemyBullet = true;
             projectile.color="orange";
@@ -6813,7 +6871,7 @@ function Map() {
                 }
                 unlockAchievement("mystery_box");
                 money -= cost;
-                const pool = ["Pistol", "DualWield", "Shotgun", "AK47", "ExplosiveSniper", "Sniper", "Minigun", "Flamethrower"];
+                const pool = ["Pistol", "DualWield", "Shotgun", "AK47", "ExplosiveSniper", "Sniper", "Minigun", "Flamethrower", "GrenadeLauncher", "StunGun", "BurstRifle", "Railgun", "Katana", "FreezeRay", "AcidGun", "LaserRifle", "DesertEagle", "Uzi", "AA12"];
                 const pick = pool[Math.floor(Math.random() * pool.length)];
                 currentWeapon = weapons[pick];
                 if (!Owned.includes(currentWeapon.name)) Owned.push(currentWeapon.name);
@@ -7699,6 +7757,7 @@ const shopItems = {
         { name: "Refill Ammo", price: 15, oneTime: false, canBuy: () => canBuyAmmo(), action: () => refillAmmo(1) },
         { name: "Refill Ammo (25%)", price: 4, oneTime: false, canBuy: () => canBuyAmmo(), action: () => refillAmmo(0.25) },
         { name: "Med Station", price: 25, oneTime: false, action: () => addMedStation(Math.max(20, Math.min(canvas.width - 54, balls[0].x - 17)), Math.max(20, Math.min(canvas.height - 54, balls[0].y - 17))) },
+        { name: "Sandevistan", price: 1, oneTime: true, action: () => {} },
     ],
     Skins: [
         { name: "Red Ball", price: 0, oneTime: true, action: () => setSkin("red") },
@@ -7953,6 +8012,7 @@ function quitGame() {
     turrets = [];
     rebinding = null;
     speedBoost = 0;
+    sandevistanUntil = 0;
     combo = 0;
     comboTimer = 0;
     for (const a of abilities) a.lastUsed = -Infinity;
@@ -8751,6 +8811,22 @@ function animate(){
 }
     // mobilebutton.draw(ctx);
     handleWallCollision();
+    for (let i = dashGhosts.length - 1; i >= 0; i--) {
+        const g = dashGhosts[i];
+        ctx.save();
+        ctx.globalAlpha = g.alpha;
+        ctx.fillStyle = g.hue !== undefined ? `hsl(${g.hue}, 100%, 55%)` : g.color;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (!g.holdUntil || Date.now() >= g.holdUntil) {
+            g.alpha -= (g.decay || 0.04);
+        }
+        if (g.alpha <= 0) {
+            dashGhosts.splice(i, 1);
+        }
+    }
 for (const ball of balls) {
     if(!ball.isPlayer || storyPhase !== "airstrike"){
     if (ball.isFlame){
@@ -8782,6 +8858,18 @@ for (const ball of balls) {
             }
         }
         ball.target = best;
+        if (best) {
+            const swinging = ball.swingProgress > 0 && ball.swingProgress < 1;
+            if (!swinging) {
+                const targetAngle = Math.atan2(best.y - ball.y, best.x - ball.x);
+                if (ball.aimAngle === undefined || Date.now() >= sandevistanUntil) {
+                    ball.aimAngle = targetAngle;
+                } else {
+                    const diff = Math.atan2(Math.sin(targetAngle - ball.aimAngle), Math.cos(targetAngle - ball.aimAngle));
+                    ball.aimAngle += diff * 0.008;
+                }
+            }
+        }
     }
     if (ball.isRoamingScav && !ball.isDead) {
         const p = balls.find(b => b.isPlayer);
@@ -8843,7 +8931,7 @@ for (const ball of balls) {
         enemyAttackWalls(ball);
         }
     }
-        ball.shootCooldown = Math.max(0, ball.shootCooldown - 1);
+        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1));
         if (ball.burnUntil && Date.now() < ball.burnUntil && !ball.isDead) {
             ball.health -=0.15;
             ball.color = "orangered";
@@ -8867,7 +8955,7 @@ for (const ball of balls) {
     }
     if (ball.isAlly){
         allyShoot(ball);
-        ball.shootCooldown = Math.max(0, ball.shootCooldown - 1);
+        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1));
     }
 
     if (ball === balls[0]) {
@@ -8890,7 +8978,17 @@ for (const ball of balls) {
                     ball.hit = false;
                 }, 150);
             }
-
+            if (ball.dodgeCooldown > 20){
+                dashGhosts.push({x: ball.x, y: ball.y, r: ball.radius * ball.size, color: baseColorOf(ball), alpha: 0.45});
+            }
+            if (Date.now() < sandevistanUntil && (keys[binds.up] || keys[binds.down] || keys[binds.left] || keys[binds.right] || Math.hypot(ball.dx, ball.dy) > 0.5)) {
+                const now = Date.now();
+                if (!ball.lastGhostAt || now - ball.lastGhostAt >= 35) {
+                    ball.lastGhostAt = now;
+                    const hue = (165 + ((now - (sandevistanUntil - 5000)) / 5000) * 195) % 360;
+                    dashGhosts.push({x: ball.x, y: ball.y, r: ball.radius * ball.size, hue: hue, alpha: 0.55, decay: 0.03, holdUntil: sandevistanUntil});
+                }
+            }
             ball.dodgeCooldown = Math.max(0, ball.dodgeCooldown - 1);
 
             ball.dx *= 0.75;
@@ -8915,8 +9013,9 @@ for (const ball of balls) {
     }
     const slow = ball.isProjectile ? 1 : getSlowFactor(ball);
     const freeze = (ball.isEnemy && ball.freezeUntil && Date.now() < ball.freezeUntil) ? 0.25 : 1;
-    ball.x += ball.dx * slow * freeze;
-    ball.y += ball.dy * slow * freeze;
+    const timeScale = (Date.now() < sandevistanUntil && (ball.isEnemy || ball.isEnemyBullet)) ? 0.05 : 1;
+    ball.x += ball.dx * slow * freeze * timeScale;
+    ball.y += ball.dy * slow * freeze * timeScale;
     const player = balls.find(b => b.isPlayer);
     if (ball.following===true&&ball.isEnemy&&!ball.isDead&&ball.target && !(ball.stunUntil && Date.now() < ball.stunUntil) && !(ball.knockbackUntil && Date.now() < ball.knockbackUntil)) {
                 startFollowing(ball, ball.target);
@@ -10039,6 +10138,12 @@ canvas.style.cursor = "default"
         drawTrainingArrow();
         drawScavHUD();
         drawScavHotBar();
+        if (Date.now() < sandevistanUntil) {
+            ctx.save();
+            ctx.fillStyle = "rgba(0, 245, 212, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.restore();
+        }
 
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.acidRain && Date.now() - lastAcidRain > 8000){
             lastAcidRain = Date.now();
