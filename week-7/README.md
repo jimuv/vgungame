@@ -17,7 +17,7 @@ On the website, if you scroll down, you should be able to see another "How to pl
 
 On the game canvas, there is a tutorial, once you press "Start game", "Tutorial", and then select a map (Map2 recommended). There is also another advanced tutorial which goes more in depth (less on basics), into the game functions.
 
-For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode story mode, and scav mode. Note: "5 wave" came from Week 1 and the rest is from other weeks, and "sandbox" is to test everything out without much enemies
+For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode, endless mode, story mode, and scav mode. Note: "5 wave" came from Week 1 and the rest is from other weeks, and "sandbox" is to test everything out without much enemies
 
 Note: after completing 5 Wave mode or other gamemodes, you will need to restart in order to play again, do this by pressing 'esc' or 'p' then pressing "quit game" (Endless as an exception).
 
@@ -30,7 +30,7 @@ For player movement, use WASD to move in 4 directions, "Ctrl" to dash forward, a
 
 For interactables, press E to interact with objects (such as doors, batteries, bags, terminals, mystery box, etc.)
 
-For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and '1' '2' '3' '4' or '5' to swap.
+For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and '1' '2' '3' '4' or '5' to swap. For rations and drinking, press '6' or '7' to consume. For medkits/bandages, press f when holding.
 
 There are also environment interactables, where a ball goes over it and get debuffs/buffs. (Hazards, mud, etc)
 
@@ -49,7 +49,7 @@ On settings, you can change the background (only if its black/white), toggle or 
 
 There is also a button on settings called "keybinds" which opens a keybinds menu, that you can change different keybinds.
 
-As of week 5, there is now a save system that can be accessed through settings, which the three buttons can save, load, or clear manually.
+As of week 5, there is now a save system that can be accessed through settings, which the three buttons can save, load, clear manually, and toggling autosave.
 
 Move ball, Stop Ball, and Add moving ball are part of the sandbox, and debugging.
 
@@ -77,12 +77,14 @@ In the gun section, there are different unique guns you can try out
 
 In the skins section, there is many items that costs money, you can obtain these by killing enemies (the red balls), which you can now equip the item once buying it and owning it. Utilities are not one time purchase, which you can buy multiple times, costing you money each time.
 
-Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded.
+Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded (War Coins is used as currency).
 
 #### Enemies
 So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and a bounty amount based on the difficulty of the enemy. (refer to the index/web bounty tab for further info) 
 
 There are special enemies I added (week 2) which are: the medic enemy, which heals its surroundings, the shielder which has bullet resistance (30% damage taken), (week 4): mutant, bomber, (week 5): Tank (vehicle), Summoner, Flamethrower, Minigun (with speech bubbles), (week 6): Outpost Commander
+
+Scav mode uses a variant of enemies, which are scavs, that is aggroed within range or when shot, with Ration and Water as drops.
 
 Tip: for shielder, it is vulnerable to melee attacks, so it is easier to break its shield using a melee (press 'g' to melee)
 
@@ -104,7 +106,7 @@ As of now, there are multiple modes, I am currently working on the Story modes (
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 
-Right here should be within a week-6 folder, so it should be separate from the main as of now which is was used for week 2
+Right here should be within a week-7 folder, so it should be separate from the main as of now which is was used for week 2
 
 <!-- This game is intended for PC though I am trying to make it so mobile can play it too, which as of now its partially playable. -->
 
