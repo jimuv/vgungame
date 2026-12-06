@@ -1638,6 +1638,8 @@ const weaponDescriptions = {
     "Uzi": "Fast firerate, wide spread",
     "AA12": "Full auto shotgun",
     "Frost Blade": "Freezes enemies on hit",
+    "Vampire Dagger": "Heals per kill",
+    "Spear": "Thrust on hold"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -1694,7 +1696,8 @@ const weaponImages= {
     "AA12": new Image(),
     "Frost Blade": new Image(),
     "Spear": new Image(),
-    "Fist": new Image()
+    "Fist": new Image(),
+    "Vampire Dagger": new Image(),
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -1720,6 +1723,7 @@ weaponImages["AA12"].src = "assets/aa12.png";
 weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/katana.png"; //placeholder
 weaponImages["Fist"].src = "assets/FrostBlade.png"; //placeholder
+weaponImages["Vampire Dagger"].src = "assets/katana.png"; //placeholder
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -4572,7 +4576,10 @@ function drawModeSelect() {
         }
     }
 }
-
+let loadoutPage = 0;
+const loadoutPageCount = 15;
+const loadoutPrev = new Button(100, 535, 190, 50, "Prev", "lightblue", 0.5);
+const loadoutNext = new Button(505, 535, 190, 50, "Next", "lightblue", 0.5);
 const loadoutBack = new Button(305, 535, 190, 50, "Back", "lightblue", 0.5);
 function drawLoadout() {
     ctx.save();
@@ -4581,9 +4588,15 @@ function drawLoadout() {
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText("Loadout Shop", canvas.width / 2, 50);
+    const totalPages = Math.ceil(loadoutItems.length / loadoutPageCount);
+    loadoutPage = Math.max(0, Math.min(loadoutPage, totalPages - 1));
     ctx.font = "16px Arial";
+    ctx.fillText(`Page ${loadoutPage + 1} of ${totalPages}`, canvas.width / 2, 80);
     ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 20);
-    loadoutItems.forEach((item, index) => {
+    // loadoutItems.forEach((item, index) => {
+
+        const pageItems = loadoutItems.slice(loadoutPage * loadoutPageCount, (loadoutPage + 1) * loadoutPageCount);
+        pageItems.forEach((item, index) => {
         const owned = unlockedLoadouts.includes(item.name);
         const equipped = equippedGun === item.name || equippedMelee === item.name;
         const label = equipped ? `${item.name} (Equipped)` : owned ? item.name : `${item.name} (${item.cost} WC)`
@@ -4607,8 +4620,16 @@ function drawLoadout() {
                 applyLoadout();
         }
 
-});
+ });
 loadoutBack.draw(ctx);
+loadoutPrev.draw(ctx);
+loadoutNext.draw(ctx);
+if (justClicked && loadoutPrev.isPressed()) {
+    loadoutPage = Math.max(0, loadoutPage - 1);
+}
+if (justClicked && loadoutNext.isPressed()) {
+    loadoutPage = Math.min(loadoutPage + 1, totalPages - 1);
+}
 if (justClicked && loadoutBack.isPressed()) {
     gameScreen = "modeSelect";
 }
@@ -5347,6 +5368,9 @@ class melee {
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
                     checkShieldBreak(enemy);
                     if(enemy.health <= 0){
+                        if (this.name === "Vampire Dagger" && player && !player.isDead){
+                            player.health = Math.min(player.maxHealth, player.health + 8);
+                        }
                         addCombo();
                         enemy.isDead = true;
                         enemy.transparency = 0.95;
@@ -5615,6 +5639,7 @@ const dragonslayer = new melee("Dragon Slayer", 75, 150);
 const frostblade = new melee("Frost Blade", 35, 75);
 const spear = new melee("Spear", 30, 60);
 const fist = new melee("Fist", 10, 35);
+const vampiredagger = new melee("Vampire Dagger", 25, 40);
 let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
@@ -7435,6 +7460,7 @@ const loadoutItems = [
     {name: "AA12", cost: 60, action: () => currentWeapon = weapons.AA12},
     {name: "Frost Blade", cost: 35, isMelee : true, action: () => currentMelee = frostblade},
     {name: "Spear", cost: 15, isMelee : true, action: () => currentMelee = spear},
+    {name: "Vampire Dagger", cost: 40, isMelee : true, action: () => currentMelee = vampiredagger},
     
 ];
 
@@ -7498,6 +7524,7 @@ const shopItems = {
         { name: "AA12", price: 60, oneTime: true, action: () => currentWeapon = weapons.AA12},
         { name: "Frost Blade", price: 45, oneTime: true, action: () => currentMelee = frostblade},
         { name: "Spear", price: 15, oneTime: true, action: () => currentMelee = spear},
+        { name: "Vampire Dagger", price: 45, oneTime: true, action: () => currentMelee = vampiredagger},
     ],
 
     Utility: [
@@ -8192,7 +8219,7 @@ function drawShopTooltip() {
     const item = hoveredShopItem;
     const name = item.name;
     const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear].find(w => w.name === name);
+    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger].find(w => w.name === name);
     const x = shopmenu.x + 225;
     const y = shopmenu.y + 55;
     const width = 115;
