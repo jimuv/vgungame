@@ -1,0 +1,597 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Game</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background-color: #f0f0f0;
+        }
+    
+    
+    canvas{
+        border: 1px solid #ccc;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .tabs {
+        display: none;
+    }
+    .tabs.active {
+        display: block;
+    }
+    .tab-button.active {
+    background-color: #333;
+    color: white;
+    }
+    summary { list-style: none; cursor: pointer; }
+    summary::after { 
+        content: " >"; 
+        display: inline-block;
+        margin-left: 8px;
+        transition: transform 0.2s;
+    }
+    details[open] summary::after {
+        transform: rotate(90deg);
+    }
+    details {
+    margin: 8px 0;
+    }
+    details p {
+        margin: 4px 0 4px 20px;
+    }
+    .tab-button {
+        margin: 0 4px 12px;
+        padding: 6px 12px;
+    }
+    details {
+        background-color: white;
+        border: 1px solid #433e3e;
+        margin: 8px auto;
+        padding: 10px 15 px;
+        max-width: 500px;
+        text-align: left;
+        box-shadow: 0 2px 4px rgba(0,0,0, 0.05);
+    }
+    details img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 8px auto 4px;
+    border-radius: 6px;
+    }
+    .githubLink {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+        color: #333;
+        margin-top: 10px;
+        border: 2px solid #333;
+        padding: 4px 8px;
+        background-color: #f0f0f0;
+    }
+    details ul {
+        margin: 8px 0 4px 0;
+        padding-left: 25px;
+    }
+    details li {
+        margin: 6px 0;
+    }
+    .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    .header img {
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+    }
+    .header h1 {
+        margin: 0;
+        font-size: 2em;
+    }
+    table {
+        margin: 10px auto;
+        border-collapse: collapse;
+        background-color: white;
+        font-size: 14px;
+    }
+    th, td {
+        border: 1px solid #ccc;
+        padding: 8px 12px;
+    }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <img src="assets/leftlogo.png" alt="Left image">
+        <h1>VGunGame Week 8</h1>
+        <img src="assets/rightlogo.png" alt="Right image">
+        <h3>Welcome to My Game</h3>
+    </div>
+</body>
+<canvas id="myCanvas"></canvas>
+ <div class="info">
+      <div class="tab-header">
+        <button class="tab-button active" onclick="openTab('overview', this)">Overview</button>
+        <button class="tab-button" onclick="openTab('controls', this)">Basic Controls</button>
+        <button class="tab-button" onclick="openTab('ui', this)">UI</button>
+        <button class="tab-button" onclick="openTab('notes', this)">Notes</button>
+        <button class="tab-button" onclick="openTab('classes', this)">Classes</button>
+        <button class="tab-button" onclick="openTab('bounty', this)">Bounties</button>
+     </div>
+</div>
+<script>
+    function openTab(id, button) {
+    document.querySelectorAll('.tabs').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    button.classList.add('active');
+    }
+</script>
+<body>
+    <p>Press these tabs for information on the game</p>
+    <div id="overview" class="tabs active">
+    <h2>Overview</h2>
+    <p>Welcome to the game! You can play in different modes, first you will need to click "Start Game", select the mode, and now you can play. (tutorial highly recommended)</p>
+    <!-- <p>As of now there are 9 main modes: 5 Wave, Normal Mode, Hard Mode, Endless, Story, Sandbox, the tutorial, the advanced tutorial, and scav mode. Note: after completing any wave modes, you will need to press quit game from esc or pause menu in order to play again.</p> -->
+     <p>There are 9 main modes, click below to learn about modes</p>
+    <details>
+        <summary>Modes</summary>
+        <!-- <ul>
+            <li>5 Wave</li>
+            <li>Normal Mode</li>
+            <li>Hard Mode</li>
+            <li>Endless</li>
+            <li>Story</li>
+            <li>Sandbox</li>
+            <li>Tutorial</li>
+            <li>Advanced Tutorial</li>
+            <li>Scav Mode</li>
+        </ul> -->
+        <p>As of now there are 9 main modes: 5 Wave, Normal Mode, Hard Mode, Endless, Story, Sandbox, the tutorial, the advanced tutorial, and scav mode. Note: after completing any wave modes, you will need to press quit game from esc or pause menu in order to play again.</p>
+        <p>Click a mode to learn more about it</p>
+        <details>
+            <summary>5 Wave</summary>
+            <ul>
+                <li>Easy mode: survive 5 waves</li>
+                <li>Wave 5 has a boss wave (Dragon slayer)</li>
+                <li>Has basic enemies</li>
+            </ul>
+        </details>
+        <details>
+            <summary>Normal Mode</summary>
+            <ul>
+                <li>More waves than easy mode</li>
+                <li>Introduces more advanced enemies</li>
+                <li>Medics, Shielders, Dragon Slayers, AK47</li>
+            </ul>
+        </details>
+        <details>
+            <summary>Hard Mode</summary>
+            <ul>
+                <li>Even more waves than normal mode</li>
+                <li>Alot more enemies spawn at once</li>            </ul>
+        </details>
+        <details>
+            <summary>Endless</summary>
+            <ul>
+                <li>Play until you die</li>
+                <li>Progressively harder waves</li>
+                <li>Random enemy spawns</li>
+            </ul>
+        </details>
+        <details>
+            <summary>Story</summary>
+            <ul>
+                <li>Play through a story</li>
+                <li>Dialogues + objectives</li>
+                <li>Chapter 7 has a pre-shop</li>
+                <li>War coins can be earned</li>
+            </ul>
+        </details>
+        <details>
+            <summary>Sandbox</summary>
+            <ul>
+                <li>Unlimited money and free shop</li>
+                <li>Good for testing weapons, classes, maps, and abilities</li>
+                <li>Spawner Map can spawn enemies</li>
+            </ul>
+            </details>
+            <details>
+            <summary>Tutorial</summary>
+            <ul>
+                <li>Basic gameplay mechanics</li>
+                </ul>
+            </details>
+            <details>
+            <summary>Advanced Tutorial</summary>
+            <ul>
+            <li>Covers more advanced gameplay mechanics</li>
+            <li>Has a "Skip stage" option</li>
+            </ul>
+            </details>
+            <details>
+            <summary>Scav Mode</summary>
+            <ul>
+                <li>10 waves, with 2 phases: scavenge and storm + wave</li>
+                <li>During scavenge, loot lockers and supply</li>
+                <li>During storm phase, the storm shrinks into safe zone</li>
+                <li>During scavenge, turrets are online and protects you in safe zone</li>
+                <li>Manage hunger and thirst (6) and (7) slots</li>
+                <li>Inventory slots accessed by 1-5 and X to drop, backpack increases slot size (only for special classes, default already has one)</li>
+                </ul>
+            </details>
+    </details>
+    </div>
+    <div id="controls" class="tabs">
+    <h2>Basic Controls</h2>
+    <details>
+    <summary>WASD - Move ball</summary>
+    <p>Use the WASD keys to move the ball.</p>
+    <img src="assets/walk.gif" alt="Walking demo" loading="lazy">
+    </details>
+    <!-- , and as of now (removed now), there is a mobile control panel, though it is very limited to play. -->
+    <details>
+    <summary>F - Shoot</summary>
+    <p>Press 'F' to shoot a projectile from the center of the player ball.</p>
+    <img src="assets/shoot.gif" alt="Shooting demo" loading="lazy">
+    </details>
+    <details>
+    <summary>G - Melee Attack</summary>
+    <p>Press 'G' to melee attack.</p>
+    <img src="assets/melee.gif" alt="Melee demo" loading="lazy">
+    </details>
+    <details>
+    <summary>T + 1-7 - Use Abilities</summary>
+    <p>Hold 'T' and press '1', '2', '3', '4', '5', '6', '7' to use abilities.</p>
+    <p>Note: Build, Demolish, and Turret are only available to the Engineer class. Other classes also have ability on slot 4</p>
+    <img src="assets/ability.gif" alt="Ability demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Shift - Sprint</summary>
+    <p>Hold 'Shift' to sprint.</p>
+    <img src="assets/sprint.gif" alt="Sprint demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Q - Dash</summary>
+    <p>Press 'Q' to dash.</p>
+    <img src="assets/dash.gif" alt="Dash demo" loading="lazy">
+    </details>
+    <details>
+    <summary>E - Interact</summary>
+    <p>Press 'E' to interact with objects.</p>
+    <img src="assets/interact.gif" alt="Interact demo" loading="lazy">
+    </details>
+    <details>
+    <summary>X - Drop Item</summary>
+    <p>Press 'X' to drop an item (only used in scav mode)</p>
+    <img src="assets/480b320dbef83631d19e643f7ea0e766.gif" alt="Drop demo" loading="lazy">
+    </details>
+    </div>
+    <div id="ui" class="tabs">
+    <h2>UI</h2>
+    <details>
+    <summary>Menu</summary>
+    <p>Use the "Menu" button to open the menu and control the ball.</p>
+    <img src="assets/menu.gif" alt="Menu demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Shop</summary>
+    <p>There will be a shop where you can buy new weapons and items. Some items are free while some cost money, which you can obtain these by getting bounty from 1 enemy</p>
+    <p>Each enemies give different bounties/rewards, the tougher the enemy, the bigger the bounty, same goes for waves</p>
+    <img src="assets/shop.gif" alt="Shop demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Frames</summary>
+    <p>The "frames" will be draggable through holding the topbar and dragging it around.</p>
+    <img src="assets/frames.gif" alt="Frames demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Settings</summary>
+    <p>In settings, you can toggle dark mode for the background, as well as walls that bullets can interact with, and you can toggle sound or adjust the volume. There are manual save/load/and clear buttons that can store data. For autosave, there is a 4th button where you can toggle on and off (off for default).</p>
+    <img src="assets/settings.gif" alt="Settings demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Keybinding</summary>
+    <p>You could also rebind the keys in the keybinds menu. You can get here by clicking the "Keybinds" button in the settings menu.</p>
+    <img src="assets/keybinds.gif" alt="Keybinding demo" loading="lazy">
+    </details>
+    <details>
+    <summary>Achievements</summary>
+    <p>You can view achievements on the Mode Select screen</p>
+    </details>
+    <details>
+    <summary>UI Shortcuts</summary>
+    <p>More notes: beware that there will be ALOT of ui clutter if you do not exit certain frames.</p>
+    <p>Press 'M' to open the menu and 'N' to open the shop.</p>
+    <p>Press 'H' to toggle enemy health bars.</p>
+    <p>Press 'Esc' or 'P' to pause the game or resume.</p>
+    <img src="assets/shortcut.gif" alt="Shortcuts demo" loading="lazy">
+    <img src="assets/pause.gif" alt="Pause demo" loading="lazy">
+    </details>
+    </div>
+    <div id="bounty" class="tabs">
+    <h2>Bounties</h2>
+    <p>Killing an enemy will earn you a bounty, which can be high or low depending on the difficulty of the enemy.</p>
+    <table>
+        <tr><th>Enemy</th><th>Bounty</th></tr>
+        <tr><td>Outpost Commander (boss)</td><td>$60</td></tr>
+        <tr><td>Mutant (boss)</td><td>$50</td></tr>
+        <tr><td>Tank</td><td>$40</td></tr>
+        <tr><td>Dragon Slayer (boss)</td><td>$30</td></tr>
+        <tr><td>Shielder</td><td>$25</td></tr>
+        <tr><td>Minigun</td><td>$20</td></tr>
+        <tr><td>Summoner</td><td>$20</td></tr>
+        <tr><td>Sniper</td><td>$12</td></tr>
+        <tr><td>Explosive Sniper</td><td>$12</td></tr>
+        <tr><td>Medic</td><td>$12</td></tr>
+        <tr><td>Flamethrower</td><td>$12</td></tr>
+        <tr><td>AK47</td><td>$10</td></tr>
+        <tr><td>Nodachi</td><td>$10</td></tr>
+        <tr><td>Shotgun</td><td>$8</td></tr>
+        <tr><td>Katana</td><td>$6</td></tr>
+        <tr><td>Pistol</td><td>$6</td></tr>
+        <tr><td>Bomber</td><td>$5</td></tr>
+        <tr><td>Researcher</td><td>$0</td></tr>
+    </table>
+    </div>
+    <div id="notes" class="tabs">
+    <h2>Notes</h2>
+    <p>I will be working on this game through multiple weeks probably, so this wont be a full game yet.</p>
+    <p>For debugging or testing purposes, you can use toggling walls in the settings menu if you ever encounter issues with being stuck.</p>
+    <p>Note: some features may be hidden, due to it not being fully implemented/ready for use.</p>
+    </div>
+    <div id="classes" class="tabs">
+    <h2>Classes</h2>
+    <p>There are 6 classes in the game which can be selected during mode select screen</p>
+    <table>
+        <tr><th>Class</th><th>Weapon</th><th>Description</th></tr>
+        <tr><td>Default</td><td>Pistol</td><td>Standard class with balanced stats.</td></tr>
+        <tr><td>Scout</td><td>Dual Wield</td><td>Faster movement speed, but lower health.</td></tr>
+        <tr><td>Heavy</td><td>Shotgun</td><td>Slower movement speed, but higher health and damage.</td></tr>
+        <tr><td>Engineer</td><td>Pistol</td><td>Can build/demolish walls and spawn turrets, but has lower health.</td></tr>
+        <tr><td>Medic</td><td>Pistol</td><td>Passive healing ability.</td></tr>
+        <tr><td>Sniper</td><td>Sniper</td><td>Long range, high damage.</td></tr>
+    </table>
+    <h3>Special Class Abilities</h3>
+    <details>
+        <summary>Engineer</summary>
+        <p>The Engineer class can build walls to block enemies and demolish them when needed. They could also spawn turrets</p>
+        <img src="assets/engi.png" alt="Engineer class demo" loading="lazy">
+        <img src="assets/a7f53bf0dc43ea6fb5a07e9f2e738d37.gif" alt="Engineer class turret demo" loading="lazy">
+    </details>
+        <details>
+        <summary>Scout</summary>
+        <p>The Scout class can grapple into walls to travel faster.</p>
+        <img src="assets/b219be2657ec70fab462f2e42b2c1eb6.gif" alt="Scout class demo" loading="lazy">
+    </details>
+    <details>
+        <summary>Heavy</summary>
+        <p>The Heavy class can slam and cause knockback.</p>
+        <img src="assets/3f78c8e505da6cccb7646e730d4d7318.gif" alt="Heavy class demo" loading="lazy">
+    </details>
+    <details>
+        <summary>Sniper</summary>
+        <p>The Sniper class can cloak to be invisible</p>
+        <img src="assets/7f2e1109ef399811ce922367082c0ddc.gif" alt="Sniper class demo" loading="lazy">
+    </details>
+    <details>
+        <summary>Medic</summary>
+        <p>The Medic class has a passive healing ability that slowly regenerates health over time.</p>
+        <img src="assets/cade8830ab852c5ce6a526146c4b785e.gif" alt="Medic class demo" loading="lazy">
+</details>
+</div>
+</body>
+<img src="assets/9913ae2a6d0c38196c511a216b1ad6ea.gif"
+         alt="Demonstration of player movement"
+         width="400">
+
+    <details>
+        <summary>Shop items available</summary>
+        <p>Weapons: Pistol, Shotgun, Sniper, Dual Wield, Explosive Sniper, AK47, Katana, Nodachi, Dragon Slayer, Minigun, Burst Rifle,Flamethrower, Grenade Launcher, Stun Gun, Railgun, Laser Rifle, Freeze Ray, Acid Gun, Desert Eagle, Uzi, AA12, Frost Blade, Spear, Vampire Dagger</p>
+        <p>Items: Heal, Rock, Speed Boost, Mine, Refill Ammo, Ammo Pack, Med Station, Sandevistan</p>
+        <p>Armor: Leather Armor, Iron Armor, Gold Armor, Cool Armor</p>
+        <p>Accessories: Crown, Glasses, Monocle, Top hat, Shield (visual only)</p>
+    </details>
+    
+    <h2>Features to look over for specific weeks</h2>
+    <details>
+        <summary>Week 1</summary>
+        <ul class="features">
+        <li>Enemy weapons</li>
+        <li>Mode selection, map selection, main menu</li>
+        <li>5 wave mode</li>
+        <li>Maps</li>
+        <li>Enemy Movement/pathfinding</li>
+        <li>Shop pages</li>
+        <li>Tutorial</li>
+        <li>Ak47</li>
+        </ul>
+    </details>
+    <details>
+        <summary>Week 2</summary>
+        <ul class="features">
+        <li>Shop mouseover descriptions</li>
+        <li>Gamemodes: Hard mode, Normal Mode, Endless</li>
+        <li>Ammo drop from enemies</li>
+        <li>Healthbars for enemies</li>
+        <li>Dashing</li>
+        <li>Game pausing</li>
+        <li>Keybinding</li>
+        <li>Abilities</li>
+        <li>Sounds/Volume control</li>
+        <li>Game economy/prices</li>
+        <li>Combo system</li>
+        <li>Medic enemy</li>
+        <li>Shielder enemy</li>
+        </ul>
+    </details>
+    <details>
+        <summary>Week 3</summary>
+        <ul class="features">
+        <li>Dialogue system</li>
+        <li>Story progression (Chapter 1,2,3)</li>
+        <li>Story objectives (access card, holdout)</li>
+        <li>Props and different materials (metal, fence, concrete, etc.)</li>
+        <li>Enemy/Player spawn locations</li>
+        <li>Index tabs and details interactions</li>
+        <li>Player HUD corner</li>
+        <li>UI improvements</li>
+        <li>Player crosshair</li>
+        <li>Skins inventory outline</li>
+        <li>Enemy melee attack animation</li>
+        </ul>
+    </details>
+    <details>
+        <summary>Week 4</summary>
+        <ul class="features">
+            <li>Chapter 4</li>
+            <li>Chapter 5</li>
+            <li>Cutscene</li>
+            <li>Researcher enemy</li>
+            <li>Airstrike</li>
+            <li>Mutant enemy boss</li>
+            <li>Html title visuals</li>
+            <li>Interactable objects (doors, buttons, etc.)</li>
+            <li>Door rotation</li>
+            <li>Door locking/unlocking</li>
+            <li>Grabable bags/items</li>
+            <li>Battery + Generator</li>
+            <li>Player classes (default, scout, heavy, engineer, medic, sniper)</li>
+            <li>Bomber and AK47 enemy (can be spawned in first InteractiveMap)</li>
+            <li>Invincibility ability</li>
+            <li>Building system (build walls, destroy walls)</li>
+            <li>Engineer class (special)</li>
+            <li>Medic class (special)</li>
+            <li>HTML changes (classes tab and modes)</li>
+        </ul>
+    </details>
+    <details>
+        <summary>Week 5</summary>
+        <ul class="features">
+            <li>Ally units</li>
+            <li>Enemy targetting allies</li>
+            <li>Enemy Tank Vehicle</li>
+            <li>Chapter 6</li>
+            <li>Advanced Tutorial</li>
+            <li>Weapon scaling (size)</li>
+            <li>Small: duration to dialogue</li>
+            <li>Skipping in advanced tutorial</li>
+            <li>Minigun</li>
+            <li>Flamethrower</li>
+            <li>Flamethrower burn effect + pierce</li>
+            <li>Explosive Barrel</li>
+            <li>Mystery Box</li>
+            <li>Achievements</li>
+            <li>Save System</li>
+            <li>Small bug fixes</li>
+            <li>Foolproofing for basic tutorial version</li>
+            <li>Optimized pathfinding using cache</li>
+            <li>Ammo refill in shop</li>
+            <li>Summoner enemy</li>
+            <li>Flamethrower enemy</li>
+            <li>Grenade Launcher</li>
+            <li>Stun Gun</li>
+            <li>Minigun enemy + enemy speech</li>
+            <li>Burst Rifle</li>
+            <li>Slow zones</li>
+            <li>Glass walls</li>
+            <li>Interactive Map 3</li>
+            <li>Scout grapple</li>
+        </ul>
+    </details>
+        <details>
+        <summary>Week 6</summary>
+        <ul class="features">
+            <li>Chapter 7</li>
+            <li>Pre shop (chapter 7)</li>
+            <li>Outpost Commander</li>
+            <li>Sniper Class Cloak Ability</li>
+            <li>Heavy Class Slam Ability</li>
+            <li>Med Station</li>
+            <li>Railgun</li>
+            <li>Freeze Ray</li>
+            <li>UI overhaul</li>
+            <li>War coins</li>
+            <li>Loadout system</li>
+            <li>Loadout shop</li>
+            <li>Turret</li>
+            <li>Chapter 8</li>
+            <li>Hazards (laser, acid)</li>
+            <li>Acid Gun</li>
+            <li>Economy/game rebalancing</li>
+            <li>Enemy bounty system</li>
+            <li>Fixed coin drops</li>
+            <li>Auto save</li>
+            <li>Laser Rifle</li>
+            <li>Class cards</li>
+            <li>Conveyors</li>
+            <li>Ammo Crates</li>
+            <li>Modifiers</li>
+            <li>Random Game Events</li>
+            <li>Desert Eagle</li>
+            <li>Uzi</li>
+            <li>AA12</li>
+            <li>Frost Blade</li>
+            <li>Weapon Assets</li>
+            <li>Bounce Pads</li>
+        </ul>
+    </details>
+           <details>
+        <summary>Week 7</summary>
+        <ul class="features">
+            <li>Spear</li>
+            <li>Spear lunge (charged attack)</li>
+            <li>Vampire Dagger</li>
+            <li>Fists</li>
+            <li>Scav mode</li>
+            <li>Scav inventory system</li>
+            <li>Map extension</li>
+            <li>Camera follow</li>
+            <li>Map border</li>
+            <li>Chapter 9</li>
+            <li>Looting system</li>
+            <li>Crate/locker looting</li>
+            <li>Item dropping</li>
+            <li>Weapon interactables (dropped weapons)</li>
+            <li>Fixed interaction message appearance</li>
+            <li>Storm (scav mode)</li>
+            <li>Grabbable medkit</li>
+            <li>Ammo crate (interactable)</li>
+            <li>Enemy aggro behavior (scavs)</li>
+            <li>Base turrets (scav mode)</li>
+            <li>Loadout Pages</li>
+            <li>scav mode Hunger/Thirst</li>
+            <li>Water + Ration drops</li>
+            <li>Mini slots</li>
+            <li>Medic box</li>
+            <li>Bandage</li>
+            <li>Backpack</li>
+            <li>UI polishing/changes</li>
+            <li>Dashing afterimage</li>
+            <li>save/load/clear indicator</li>
+            <li>Sandevistan (fun)</li>
+            <li>Enemy aim + swing rework</li>
+            <li>Weapon assets (vamp dagger, spear, fist)</li>
+            <li>Ration + Drinking visuals</li>
+            <li>Rebinded dodge to Q</li>
+        </ul>
+    </details>
+    <details>
+        <ul>
+            <li>placeholder</li>
+        </ul>
+    </details>
+    <p>Made by jimuv</p>
+    <a class = "githubLink" href="https://github.com/jimuv" target="_blank">My GitHub</a>
+    <img src="assets/github.png" alt="GitHub Logo" width="20" height="20">
+<script src="app.js"></script>
+</body>
+</html>
