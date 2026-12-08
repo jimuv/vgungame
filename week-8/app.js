@@ -1538,6 +1538,75 @@ const storyChapters = {
             dialogue: [["Commander", "Okay... let's get this done."],],
             map: "map13p6"
         }]
+    },
+
+    10: {
+        title: "Chapter 10: Placeholder",
+        map: "map13p1",
+        stages: [{
+            map: "map13p1",
+            dialogue: [
+                ["Commander", "Placeholder"],
+                ["Commander", "Placeholder"],
+                ["Commander", "Placeholder"]
+            ],
+            enemies: [],
+            reward: 0
+        },
+    {
+            map: "map13p2",
+            dialogue: [
+                ["Commander", "Placeholder"],
+                ["Commander", "Placeholder"]
+            ],
+            enemies: [],
+            reward: 0,
+            objective: {
+                type: "airstrike",
+                duration: 6
+            }
+        },
+        {
+            map: "map13p3",
+            dialogue: [["Placeholder"],
+        ["Commander", "Placeholder"]],
+            
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map13p4",
+            dialogue: [["Placeholder"]],
+            enemies: ["Katana", "Katana", "Pistol", "Pistol", "Shotgun", "Shotgun"],
+            reward: 0
+        },
+        {
+            map: "map13p5",
+            dialogue: [["Commander", "Placeholder"],
+        ["Commander", "Placeholder"]],
+            objective: {
+                type: "collect",
+                duration: 10
+            },
+            enemies: [],
+            reward: 0
+        },
+        {
+            map: "map13p6",
+            dialogue: [["Commander", "Placeholder"],
+            ["Commander", "Placeholder"],
+            ["Commander", "Placeholder"],
+        ["Unknown", "..."],
+    ["Commander", "Placeholder"],
+    ["Unknown", "Placeholder"]],
+            enemies: ["Sniper", "Sniper", "Flamethrower", "Flamethrower", "Katana", "Katana"],
+            reward: 0
+        },
+    ],
+        outro: [{
+            dialogue: [["Commander", "Placeholder"],],
+            map: "map13p6"
+        }]
     }
 }
 
@@ -1581,7 +1650,7 @@ function updateAirstrike() {
     }
     const jet = airstrike.jet;
     if (jet) {
-        jet.x += jet.dir * jet.speed;
+        jet.x += jet.dir * jet.speed * dt;
 
         if(jet.x > 0 && jet.x < canvas.width && now>= airstrike.nextBomb) {
             airstrike.bombs.push({x: jet.x, y: jet.y + 20, explodeAt: now + 1000});
@@ -2530,10 +2599,10 @@ function updateAbilities(player){
     ctx.globalAlpha = 1;
 
     for (const g of grenades) {
-        g.x += g.dx;
-        g.y += g.dy;
-        g.dx *= 0.92;
-        g.dy *= 0.92;
+        g.x += g.dx * dt;
+        g.y += g.dy * dt;
+        g.dx *= Math.pow(0.92, dt);
+        g.dy *= Math.pow(0.92, dt);
         if (Date.now() > g.explodeAt) {
             createExplosion(g.x, g.y,100,80);
             g.done = true;
@@ -2871,6 +2940,12 @@ window.addEventListener("keydown", (e) => {
         else pauseGame();
     }
 });
+window.addEventListener("keydown", (e) => {
+    if (e.shiftKey && e.key.toLowerCase() === "b" && !e.repeat) {
+        e.preventDefault();
+        showFPS = !showFPS;
+    }
+})
 function setTutorialStep(step) {
     if (tutorialStep === step && tutorialStep != 0) return;
 
@@ -3724,7 +3799,7 @@ const allyStats = {
 function updateMedicPassive(player){
     if (selectedClass !== "medic") return;
     if (player.health < player.maxHealth) {
-        player.health = Math.min(player.maxHealth, player.health + 0.015);
+        player.health = Math.min(player.maxHealth, player.health + 0.015 * dt);
     }
 }
 function drawClassSelect(){ //not in use, but could be used for a class select screen
@@ -3787,7 +3862,7 @@ function healEnemies(medic){
         const dy = enemy.y - medic.y;
         const distance = Math.sqrt(dx * dx + dy * dy);
         if (distance < 125 && enemy.health < enemy.maxHealth) {
-            enemy.health = Math.min(enemy.maxHealth, enemy.health + 0.15);
+            enemy.health = Math.min(enemy.maxHealth, enemy.health + 0.15 * dt);
         }
     }
 }
@@ -4303,8 +4378,8 @@ function startScavWave(w) {
 }
 function updateScav() {
     if (gameMode !== "scav") return;
-    scavHunger = Math.max(0, scavHunger - 0.001);
-    scavThirst = Math.max(0, scavThirst - 0.002);
+    scavHunger = Math.max(0, scavHunger - 0.001 * dt);
+    scavThirst = Math.max(0, scavThirst - 0.002 * dt);
 
 
     const slot = scavSlots[scavActiveSlot];
@@ -4374,9 +4449,9 @@ function updateScav() {
     }
 
     if (scavStormRadius > scavStormTarget) {
-        scavStormRadius = Math.max(scavStormTarget, scavStormRadius - 1.5);
+        scavStormRadius = Math.max(scavStormTarget, scavStormRadius - 1.5 * dt);
     } else if (scavStormRadius < scavStormTarget) {
-        scavStormRadius = Math.min(scavStormTarget, scavStormRadius + 1.5);
+        scavStormRadius = Math.min(scavStormTarget, scavStormRadius + 1.5 * dt);
     }
 
     const player = balls.find(ball => ball.isPlayer);
@@ -5066,10 +5141,10 @@ class Object {
         const eased = 1 - Math.pow(1 - progress, 3);
         if (this.type === "ammo" || this.type ==="coin") {
             this.scale = 0.2 + eased * 0.8;
-            this.x += this.dx;
-            this.y += this.dy;
-            this.dx *= 0.9;
-            this.dy *= 0.9;
+            this.x += this.dx * dt;
+            this.y += this.dy * dt;
+            this.dx *= Math.pow(0.9, dt);
+            this.dy *= Math.pow(0.9, dt);
             this.x = Math.max(10, Math.min(worldW - 10 - this.width, this.x));
             this.y = Math.max(10, Math.min(worldH - 10 - this.height, this.y));
         } else {
@@ -5798,7 +5873,7 @@ function drawMutantIndicator(enemy){
                 playSliceSound();
             }
             if (enemy.swingProgress) {
-                enemy.swingProgress += (Date.now() < sandevistanUntil ? 0.003 : 0.055);
+                enemy.swingProgress += (Date.now() < sandevistanUntil ? 0.003 : 0.055) * dt;
                 if (enemy.swingProgress < 1) {
                     ctx.rotate((Math.PI / 3) * (1 - enemy.swingProgress * 2));
                 } else if (enemy.swingProgress > 2) {
@@ -6096,7 +6171,7 @@ class Wall {
         }
         if (this.image.complete && this.image.naturalWidth > 0) {
             if (this.hinged) {
-                this.angle += (this.targetAngle - this.angle) * 0.1;
+                this.angle += (this.targetAngle - this.angle) * (1 - Math.pow(0.9, dt));
                 ctx.save();
                 ctx.translate(this.closed.x, this.closed.y);
                 ctx.rotate(this.angle);
@@ -6419,8 +6494,8 @@ function updateConveyors(){
         for (const ball of balls) {
             if (ball.isProjectile || ball.isDead || ball.remove) continue;
             if (ball.x > conveyor.x && ball.x < conveyor.x + conveyor.width && ball.y > conveyor.y && ball.y < conveyor.y + conveyor.height) {
-                ball.x += conveyor.dx;
-                ball.y += conveyor.dy;
+                ball.x += conveyor.dx * dt;
+                ball.y += conveyor.dy * dt;
             }
         }
     }
@@ -6504,7 +6579,7 @@ function updateHazards(player) {
     const cy = Math.max(hazard.y, Math.min(player.y, hazard.y + hazard.height));
     const r = player.radius * player.size;
     if ((player.x - cx) ** 2 + (player.y - cy) ** 2 < r * r) {
-        player.health = Math.max(0, player.health - hazard.damage);
+        player.health = Math.max(0, player.health - hazard.damage * dt);
         if (player.health <= 0 && !player.isDead){
             combo=0;
             player.isDead = true;
@@ -7591,10 +7666,10 @@ function updateInteractables() {
 
         // }
         if (prop.type === "bag" || prop.type === "battery" || prop.type === "pickup"){
-            prop.x += prop.dx;
-            prop.y += prop.dy;
-            prop.dx *= 0.9;
-            prop.dy *= 0.9;
+            prop.x += prop.dx * dt;
+            prop.y += prop.dy * dt;
+            prop.dx *= Math.pow(0.9, dt);
+            prop.dy *= Math.pow(0.9, dt);
             prop.x = Math.max(0, Math.min(worldW - prop.width, prop.x));
             prop.y = Math.max(0, Math.min(worldH - prop.height, prop.y));
         }
@@ -8588,7 +8663,7 @@ function drawFrame(frame) {
     if (frame === shopmenu && shopmenu.visible) {
         for (const entry of itemButtons) {
             entry.button.draw(ctx);
-            showCategory(currentCategory);
+            // showCategory(currentCategory);
         }
     }
 
@@ -8614,8 +8689,22 @@ function drawFrame(frame) {
     }
 }
 
+let lastTime = performance.now();
+let dt = 0.42;
+let fpsFrames = 0;
+let fpsLast = performance.now();
+let fpsShown = 0;
+let showFPS = false;
 
-function animate(){
+function animate(now = performance.now()) {
+    fpsFrames++;
+    if (now - fpsLast >= 1000) {
+        fpsShown = fpsFrames;
+        fpsFrames = 0;
+        fpsLast = now;
+    };
+    dt = Math.min((now - lastTime) / (1000 / 100), 2.5);
+    lastTime = now;
     if (paused) {
         ctx.putImageData(pausedImage, 0, 0);
         pauseMenu.draw(ctx);
@@ -8625,7 +8714,8 @@ function animate(){
         else if (pauseMenuButton2.isPressed()) quitGame();
 
         justClicked = false;
-        requestAnimationFrame(animate);
+        // requestAnimationFrame(animate);
+        setTimeout(animate, 0);
         return;
     }
     ctx.clearRect(0,0,canvas.width, canvas.height);
@@ -8858,7 +8948,7 @@ function animate(){
         ctx.fill();
         ctx.restore();
         if (!g.holdUntil || Date.now() >= g.holdUntil) {
-            g.alpha -= (g.decay || 0.04);
+            g.alpha -= (g.decay || 0.04) * dt;
         }
         if (g.alpha <= 0) {
             dashGhosts.splice(i, 1);
@@ -8868,9 +8958,9 @@ for (const ball of balls) {
     if(!ball.isPlayer || storyPhase !== "airstrike"){
     if (ball.isFlame){
     const age = Math.min((Date.now() - ball.createdAt) / ball.life, 1);
-    ball.radius += 0.1;
-    ball.dx *= 0.96;
-    ball.dy *= 0.96;
+    ball.radius += 0.1 * dt;
+    ball.dx *= Math.pow(0.96, dt);
+    ball.dy *= Math.pow(0.96, dt);
     ball.color = age < 0.3 ? "yellow" : age < 0.7 ? "orange" : "orangered";
     ctx.globalAlpha = Math.max(0, 1-age);} else {
         ctx.globalAlpha = ball.isDead ? 0.25 : (ball.isPlayer && Date.now() < (ball.cloakUntil || 0) ? 0.3 : 1);
@@ -8903,7 +8993,7 @@ for (const ball of balls) {
                     ball.aimAngle = targetAngle;
                 } else {
                     const diff = Math.atan2(Math.sin(targetAngle - ball.aimAngle), Math.cos(targetAngle - ball.aimAngle));
-                    ball.aimAngle += diff * 0.008;
+                    ball.aimAngle += diff * (1 - Math.pow(1 - 0.008, dt));
                 }
             }
         }
@@ -8968,9 +9058,9 @@ for (const ball of balls) {
         enemyAttackWalls(ball);
         }
     }
-        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1));
+        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1) * dt);
         if (ball.burnUntil && Date.now() < ball.burnUntil && !ball.isDead) {
-            ball.health -=0.15;
+            ball.health -=0.15 * dt;
             ball.color = "orangered";
             if (ball.health <= 0){
                 addCombo();
@@ -8992,7 +9082,7 @@ for (const ball of balls) {
     }
     if (ball.isAlly){
         allyShoot(ball);
-        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1));
+        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1) * dt);
     }
 
     if (ball === balls[0]) {
@@ -9015,7 +9105,8 @@ for (const ball of balls) {
                     ball.hit = false;
                 }, 150);
             }
-            if (ball.dodgeCooldown > 20){
+            if (ball.dodgeCooldown > 20 && (!ball.lastDashGhost || performance.now() - ball.lastDashGhost >= 16)) {
+                ball.lastDashGhost = performance.now();
                 dashGhosts.push({x: ball.x, y: ball.y, r: ball.radius * ball.size, color: baseColorOf(ball), alpha: 0.45});
             }
             if (Date.now() < sandevistanUntil && (keys[binds.up] || keys[binds.down] || keys[binds.left] || keys[binds.right] || Math.hypot(ball.dx, ball.dy) > 0.5)) {
@@ -9026,33 +9117,33 @@ for (const ball of balls) {
                     dashGhosts.push({x: ball.x, y: ball.y, r: ball.radius * ball.size, hue: hue, alpha: 0.55, decay: 0.03, holdUntil: sandevistanUntil});
                 }
             }
-            ball.dodgeCooldown = Math.max(0, ball.dodgeCooldown - 1);
+            ball.dodgeCooldown = Math.max(0, ball.dodgeCooldown - (1 * dt));
 
-            ball.dx *= 0.75;
-            ball.dy *= 0.75;
+            ball.dx *= Math.pow(0.75, dt);
+            ball.dy *= Math.pow(0.75, dt);
         
         const sprint = keys[binds.speed] ? 1.5 : 1;        
         const boost = Date.now() < speedBoost ? 2 : 1;
         const minigunSlow = (keys[binds.shoot] && currentWeapon.name === "Minigun") ? 0.55 : 1;
         const run = sprint * boost * minigunSlow * getSlowFactor(ball) * getScavMods().speed;
         if (keys[binds.up] || (mobileW.visible && mobileW.update())) {
-        ball.y -= 2 * stats.speed * run;
+        ball.y -= 2 * stats.speed * run * dt;
     }
         if (keys[binds.down] || (mobileS.visible && mobileS.update())) {
-        ball.y += 2*stats.speed * run;
+        ball.y += 2*stats.speed * run * dt;
     }
         if (keys[binds.left] || (mobileA.visible && mobileA.update())) {
-        ball.x -= 2*stats.speed * run;
+        ball.x -= 2*stats.speed * run * dt;
     }
         if (keys[binds.right] || (mobileD.visible && mobileD.update())) {
-        ball.x += 2*stats.speed * run;
+        ball.x += 2*stats.speed * run * dt;
     }
     }
     const slow = ball.isProjectile ? 1 : getSlowFactor(ball);
     const freeze = (ball.isEnemy && ball.freezeUntil && Date.now() < ball.freezeUntil) ? 0.25 : 1;
     const timeScale = (Date.now() < sandevistanUntil && (ball.isEnemy || ball.isEnemyBullet)) ? 0.05 : 1;
-    ball.x += ball.dx * slow * freeze * timeScale;
-    ball.y += ball.dy * slow * freeze * timeScale;
+    ball.x += ball.dx * slow * freeze * timeScale * dt;
+    ball.y += ball.dy * slow * freeze * timeScale * dt;
     const player = balls.find(b => b.isPlayer);
     if (ball.following===true&&ball.isEnemy&&!ball.isDead&&ball.target && !(ball.stunUntil && Date.now() < ball.stunUntil) && !(ball.knockbackUntil && Date.now() < ball.knockbackUntil)) {
                 startFollowing(ball, ball.target);
@@ -9986,14 +10077,14 @@ function startFollowing(ball, target = null) {
     const dy = player.y - ball.y;
     const distance = Math.sqrt(dx * dx + dy * dy);
 
-    if (distance >= ball.lastDistance - 0.2) {
-        ball.stuckTimer++;
+    if (distance >= ball.lastDistance - 0.2 * dt) {
+        ball.stuckTimer+= dt;
     } else {
         ball.stuckTimer = 0;
     }
     ball.lastDistance = distance;
 
-    if (Math.random() < 0.02) {
+    if (Math.random() < 0.02 * dt) {
         ball.StrafeDir *= -1;
     }
 
@@ -10068,8 +10159,8 @@ function startFollowing(ball, target = null) {
             const ody = other.y - ball.y;
             const odist = Math.sqrt(odx * odx + ody * ody);
             if (odist < ball.radius * ball.size + other.radius * other.size + 10) {
-                ball.dx -= odx / odist * 0.5;
-                ball.dy -= ody / odist * 0.5;
+                ball.dx -= odx / odist * 0.5 * dt;
+                ball.dy -= ody / odist * 0.5 * dt;
             }
         }
     }
@@ -10204,8 +10295,21 @@ canvas.style.cursor = "default"
         drawUpgradePrompt();
         canvas.style.cursor = "default"
     }
+    if (showFPS){
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = isDarkMode ? "white" : "black";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "top";
+    ctx.fillText(`FPS: ${fpsShown}`, canvas.width - 10, 10);
+    ctx.restore();
+    }
     justClicked=false;
-    requestAnimationFrame(animate);
+    
+    // requestAnimationFrame(animate);
+    setTimeout(animate, 0);
 }
 
 const asScreen = fn => (... a) => screenSpace(() => fn(...a));
