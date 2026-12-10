@@ -1568,7 +1568,7 @@ const storyChapters = {
         },
         {
             map: "map13p3",
-            dialogue: [["Placeholder"],
+            dialogue: [["Placeholder", "Placeholder"],
         ["Commander", "Placeholder"]],
             
             enemies: [],
@@ -1753,7 +1753,7 @@ const UtilityDescriptions = {
     "Refill Ammo": "Fully refills current gun",
     "Ammo Pack": "Partial refill of current gun",
     "Med Station": "Places a heal station",
-    "Sandevistan": "Slows 5 seconds, while player is normal speed (Unlocks ability T+#"
+    "Sandevistan": "Slows 5 seconds, while player is normal speed (Unlocks ability T+#)"
 }
 const AccessoryDescriptions = {
     "Glasses": "Cool factor, aura",
@@ -3388,7 +3388,7 @@ class Frame {
             ctx.globalAlpha = .2;
             ctx.strokeStyle = 'black';
             ctx.lineWidth = 2;
-+           ctx.strokeRect(this.x, this.y, this.width, this.height);
+            ctx.strokeRect(this.x, this.y, this.width, this.height);
             ctx.globalAlpha = 1;
             ctx.fillStyle = 'black';
             if (this.hasTitleBar) {
@@ -8703,7 +8703,7 @@ function animate(now = performance.now()) {
         fpsFrames = 0;
         fpsLast = now;
     };
-    dt = Math.min((now - lastTime) / (1000 / 100), 2.5);
+    dt = Math.min((now - lastTime) / (1000 / 144), 2.5);
     lastTime = now;
     if (paused) {
         ctx.putImageData(pausedImage, 0, 0);
