@@ -1829,6 +1829,19 @@ weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/spear.png";
 weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
+
+const itemImages = {
+    "Medkit": new Image(),
+    "Bandage": new Image(),
+    "Backpack": new Image(),
+    "Ammo Box": new Image(),
+}
+
+itemImages["Medkit"].src = "assets/medkit.png";
+itemImages["Bandage"].src = "assets/bandage.png";
+itemImages["Backpack"].src = "assets/backpack.png";
+itemImages["Ammo Box"].src = "assets/ammo box.png";
+
 const floorImage = new Image();
 floorImage.src = "assets/floor.png";
 const sandFloorImage = new Image();
@@ -3934,6 +3947,7 @@ function spawnEnemy(weapon, pos=null) {
         speed: stats.speed,
         damage: stats.damage,
         shootDelay: stats.shootDelay,
+        shootCooldown: (weapon === "Sniper" || weapon === "Explosive Sniper") ? 300 : 0,
         size: stats.size,
         maxHealth: stats.health,
         hit: false,
@@ -5461,8 +5475,8 @@ railBeams.push({
 });
 }
 
-function fireLaserRifle(player, angle, dmg) {
-    const maxDist = 550;
+function fireLaserRifle(player, angle, dmg, color = "magenta", duration = 250, width = 4, maxDist = 550) {
+    // const maxDist = 550;
     let endX = player.x + Math.cos(angle) * maxDist;
     let endY = player.y + Math.sin(angle) * maxDist;
 
@@ -5487,7 +5501,7 @@ function fireLaserRifle(player, angle, dmg) {
                 }
             }
         }
-
+        if (dmg > 0) {
         const enemy = balls.find(enemy => enemy.isEnemy && !enemy.isDead && !enemy.remove && Math.hypot(enemy.x - px, enemy.y - py) <= enemy.radius * enemy.size);
         if (enemy) {
             aggroScav(enemy);
@@ -5525,9 +5539,12 @@ function fireLaserRifle(player, angle, dmg) {
             endX = px;
             endY = py;
             break;
-                
+        }
             
         }
+    }
+    if (dmg === 0) {
+        railBeams = railBeams.filter(beam => beam.owner !== "player");
     }
     railBeams.push({
         x1: player.x,
@@ -5535,9 +5552,10 @@ function fireLaserRifle(player, angle, dmg) {
         x2: endX,
         y2: endY,
         createdAt: Date.now(),
-        duration: 250,
-        color: "magenta",
-        width: 4
+        duration,
+        color,
+        width,
+        owner: dmg === 0 ? "player" : null
     });
 }
 
@@ -7611,6 +7629,46 @@ class interactable {
         } else if (this.type === "generator" && generatorImage.complete && generatorImage.naturalWidth > 0) {
             ctx.drawImage(generatorImage, this.x, this.y, this.width, this.height);
         }
+        else if (this.type === "medbox"){
+            ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            ctx.fillStyle = "black";
+            ctx.fillRect(this.x + 12, this.y + 5, 10, 24);
+            ctx.fillRect(this.x + 5, this.y + 12, 24, 10);
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+        } else if (this.type === "locker"){
+            ctx.fillStyle = "rgba(97, 97, 102, 0.91)";
+            ctx.fillRect(this.x, this.y-10, this.width, this.height+20);
+            ctx.fillStyle = "black";
+            ctx.fillRect(this.x + 5, this.y - 5, 24, 24);
+            ctx.fillRect(this.x + 5, this.y + 30, 24, 14);
+            ctx.fillRect(this.x + 30, this.y, 4, 44);
+        } else if (this.type === "pickup"){
+            const img = weaponImages[this.message];
+            if (img && img.complete && img.naturalWidth > 0) {
+                ctx.drawImage(img, this.x, this.y, this.width, this.height);
+            }
+
+            const img2 = itemImages[this.message];
+            if (img2 && img2.complete && img2.naturalWidth > 0) {
+                ctx.drawImage(img2, this.x, this.y, this.width, this.height);
+            }
+
+
+            if (this.message === "Ration") {
+                ctx.fillStyle = "#d2b48c";
+                ctx.fillRect(this.x, this.y + 10, 16, 6);
+                ctx.fillStyle = "#8b4513";
+                ctx.fillRect(this.x, this.y + 10, 16, 2);
+            }
+            if (this.message === "Water") {
+                ctx.fillStyle = "#1e90ff";
+                ctx.fillRect(this.x + 6, this.y + 10, 4, 16);
+            }
+        }
         ctx.fillStyle = this.type === "pickup" ? "rgba(255, 215, 0, 0.75)" : this.active ? "rgba(0, 255, 0, 0.5)" : "rgba(255, 0, 0, 0.5)";
         ctx.fillRect(this.x, this.y, this.width, this.height);
 
@@ -9050,6 +9108,9 @@ for (const ball of balls) {
         if (ball.weapon === "Medic") {
             healEnemies(ball);
         }else{
+        if ((ball.weapon === "Sniper" || ball.weapon === "Explosive Sniper") && ball.target && ball.shootCooldown > 0 && ball.shootCooldown <= 500) {
+            fireLaserRifle(ball, (ball.aimAngle ?? Math.atan2(ball.target.y - ball.y, ball.target.x - ball.x)), 0, "red", 80, 3, 1000);
+        }
         enemyShoot(ball);
         mutantSlam(ball);
         enemyMelee(ball);
@@ -9058,7 +9119,7 @@ for (const ball of balls) {
         enemyAttackWalls(ball);
         }
     }
-        ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1) * dt);
+        if (ball.target) ball.shootCooldown = Math.max(0, ball.shootCooldown - (Date.now() < sandevistanUntil ? 0.05 : 1) * dt);
         if (ball.burnUntil && Date.now() < ball.burnUntil && !ball.isDead) {
             ball.health -=0.15 * dt;
             ball.color = "orangered";
