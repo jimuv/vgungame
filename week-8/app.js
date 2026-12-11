@@ -1541,71 +1541,77 @@ const storyChapters = {
     },
 
     10: {
-        title: "Chapter 10: Placeholder",
-        map: "map13p1",
+        title: "Chapter 10: The Woods",
+        map: "map14p1",
         stages: [{
-            map: "map13p1",
+            map: "map14p1",
             dialogue: [
-                ["Commander", "Placeholder"],
-                ["Commander", "Placeholder"],
-                ["Commander", "Placeholder"]
+                ["Commander", "Okay, we are now in the woods, visiblity is looking low"],
+                ["Unknown", "I've warned you"],
+                ["Commander", "Looks like we got an ambush!"]
             ],
-            enemies: [],
-            reward: 0
+            enemies: ["Sniper", "Sniper", "Katana", "Katana", "Pistol", "Pistol"],
+            reward: 20
         },
     {
-            map: "map13p2",
+            map: "map14p2",
             dialogue: [
-                ["Commander", "Placeholder"],
-                ["Commander", "Placeholder"]
+                ["Commander", "Watch out, the mud will slow you down"],
+                ["Commander", "They have flamethrowers, keep distance!"]
             ],
-            enemies: [],
-            reward: 0,
+            enemies: ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Shotgun", "Shotgun"],
+            reward: 25,
+        },
+        {
+            map: "map14p3",
+            dialogue: [["Unknown", "I've cut you off from reinforcements... its too late for you now..."],
+        ["Commander", "ahh crap, our signal is cut off, let me try to reestablish the connection"]],
+            
+            enemies: ["AK47", "AK47", "Sniper", "Katana", "Katana", "Katana"],
+            reward: 30,
             objective: {
-                type: "airstrike",
-                duration: 6
+                type: "capture",
+                x: 400,
+                y: 300,
+                radius: 65,
+                duration: 8
             }
         },
         {
-            map: "map13p3",
-            dialogue: [["Placeholder", "Placeholder"],
-        ["Commander", "Placeholder"]],
-            
-            enemies: [],
-            reward: 0
-        },
-        {
-            map: "map13p4",
-            dialogue: [["Placeholder"]],
-            enemies: ["Katana", "Katana", "Pistol", "Pistol", "Shotgun", "Shotgun"],
-            reward: 0
-        },
-        {
-            map: "map13p5",
-            dialogue: [["Commander", "Placeholder"],
-        ["Commander", "Placeholder"]],
+            map: "map14p4",
+            dialogue: [["Commander", "Looks like we are here, the hq is right there, there is a perimeter though..."],
+        ["Commander", "We should be able to open this gate, get a battery to power up the generator"]],
+            enemies: ["Bomber", "Bomber", "Flamethrower", "Pistol", "Pistol"],
+            reward: 30,
             objective: {
-                type: "collect",
-                duration: 10
-            },
-            enemies: [],
-            reward: 0
+                type: "power",
+                bx: 140,
+                by: 460,
+                gx: 650,
+                gy: 260
+            }
         },
         {
-            map: "map13p6",
-            dialogue: [["Commander", "Placeholder"],
-            ["Commander", "Placeholder"],
-            ["Commander", "Placeholder"],
-        ["Unknown", "..."],
-    ["Commander", "Placeholder"],
-    ["Unknown", "Placeholder"]],
-            enemies: ["Sniper", "Sniper", "Flamethrower", "Flamethrower", "Katana", "Katana"],
-            reward: 0
+            map: "map14p5",
+            dialogue: [["Commander", "Okay, we are now inside the perimeter"],
+        ["Commander", "I've established connection with reinforcements, they've got your back"]],
+            allies: ["Pistol", "Shotgun"],
+            enemies: ["Tank", "Shielder", "Medic", "AK47", "AK47"],
+            reward: 45
+        },
+        {
+            map: "map14p6",
+            dialogue: [["Unknown", "hmmm, you are smarter than I thought"],
+            ["Unknown", "But we are stronger than you think"],
+            ["Commander", "Looks like they have heavy units surrounding the HQ"]],
+            enemies: ["Outpost Commander", "Minigun", "Sniper", "Sniper", "Medic"],
+            reward: 75,
+            alarm: true
         },
     ],
         outro: [{
-            dialogue: [["Commander", "Placeholder"],],
-            map: "map13p6"
+            dialogue: [["Commander", "Okay, we will breach the HQ, lets regroup"],],
+            map: "map14p6"
         }]
     }
 }
@@ -3579,6 +3585,8 @@ function drawChapterSelect() {
             startStoryChapter(8);
         } else if (chapterSelectButtons[9].isPressed()) {
             startStoryChapter(9);
+        } else if (chapterSelectButtons[10].isPressed()) {
+            startStoryChapter(10);
         }
         justClicked = false;
     }
@@ -3646,6 +3654,7 @@ const chapterSelectButtons = [
     new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
     new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
     new Button(550, 400, 200, 50, "Chapter 9", "lightblue", 0.5),
+    new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5)
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -7562,6 +7571,49 @@ function Map() {
             isBaseTurret: true,
             range: 420
         })
+    }
+    if (selectedMap === "map14p1") {
+        wallsVisible = true;
+        BackgroundImage.src = "assets/map2.png";
+        trees.push(new Tree(80, 90),
+        new Tree(640, 90),
+        new Tree(120, 380),
+        new Tree(620, 360)
+    );
+    bushes.push(new Bush(220, 180),
+    new Bush(520, 180),
+    new Bush(360, 360)
+        );
+        addProp(crate, 250, 300, 50, 50);
+        addProp(crate, 500, 300, 50, 50);
+        addAmmoCrate(400, 460);
+    }
+    if (selectedMap === "map14p2") {
+        wallsVisible = true;
+        BackgroundImage.src = "assets/map2.png";
+        addSlowZone(80, 180, 220, 220, 0.5, "rgba(139, 90, 43, 0.55)");
+        addSlowZone(500, 180, 220, 220, 0.5, "rgba(139, 90, 43, 0.55)");
+        trees.push(new Tree(80, 90),
+        new Tree(680, 40),
+        new Tree(370, 80)
+    );
+    bushes.push(new Bush(360, 420));
+    addBarrel(300, 260);
+    addBarrel(470, 260);
+    addAmmoCrate(380, 360);
+    sandbags.push(new Sandbag(360, 460, 80, 35));
+    }
+    if (selectedMap === "map14p3") {
+        wallsVisible = true;
+    }
+    if (selectedMap === "map14p4") {
+        wallsVisible = true;
+    }
+    if (selectedMap === "map14p5") {
+        wallsVisible = true;
+    }
+    if (selectedMap === "map14p6") {
+        wallsVisible = true;
     }
 }
 const interactables = [];
