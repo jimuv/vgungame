@@ -4283,6 +4283,7 @@ function spawnRoamingScavs(count = 6){
     for (let i = 0; i < count; i++) {
         let x;
         let y;
+        let blocked;
 
         do {
             x = 80 + Math.random() * (worldW - 160);
@@ -6411,16 +6412,24 @@ class Tree {
     }
 }
 class Floor {
-    constructor(x, y, width = 100, height = 100, image = floorImage) {
+    constructor(x, y, width = 100, height = 100, image = floorImage, rotate = false) {
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
         this.image = image;
+        this.rotate = rotate;
     }
 
     draw(ctx) {
         if (this.image.complete && floorImage.naturalWidth > 0) {
+            if (this.rotate) {
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                ctx.rotate(Math.PI / 2);
+                ctx.drawImage(this.image, -this.height / 2, -this.width / 2, this.height, this.width);
+                ctx.restore();
+            } else{
             ctx.drawImage(
                 this.image,
                 this.x,
@@ -6428,6 +6437,7 @@ class Floor {
                 this.width,
                 this.height
             );
+        }
         }
     }
 }
@@ -7542,6 +7552,21 @@ function Map() {
         worldW = 2000;
         worldH = 2000;
         wallsVisible = true;
+        floors.push(new Floor(940, 0, 120, worldH, road));
+        floors.push(new Floor(0, 940, worldW, 120, road, true));
+
+        floors.push(new Floor(140, 140, 340, 300, metal));
+        addWall(concrete, 140, 140, 340, 20);
+        addWall(concrete, 140, 140, 20, 300);
+        addWall(concrete, 460, 140, 20, 120);
+        addWall(concrete, 460, 340, 20, 100);
+        addWall(concrete, 460, 340, 20, 100);
+        addWall(concrete, 140, 420, 130, 20);
+        addWall(concrete, 370, 420, 110, 20);
+        addDoor(270, 420, 100, 20, false);
+        addProp(crate, 190, 190, 50, 50);
+        addProp(crate, 380, 190, 50, 50);
+        addAmmoCrate(380, 340);
 
         floors.push(new Floor(800, 800, 400, 400, metal));
         addWall(concrete, 800, 800, 140, 20);
@@ -7605,15 +7630,58 @@ function Map() {
     }
     if (selectedMap === "map14p3") {
         wallsVisible = true;
-    }
+        BackgroundImage.src = "assets/map2.png";
+        trees.push(new Tree(70, 70),
+        new Tree(660, 70),
+        new Tree(70, 420),
+        new Tree(660, 420));
+        bushes.push(new Bush(180, 270),
+        new Bush(560, 270));
+        addWall(fence, 220, 180, 120, 20, "penetrate");
+        addWall(fence, 460, 180, 120, 20, "penetrate");
+        addProp(crate, 260, 380, 50, 50);
+        addProp(crate, 490, 380, 50, 50);
+        addBarrel(385, 190);
+        }
     if (selectedMap === "map14p4") {
         wallsVisible = true;
+        BackgroundImage.src = "assets/map2.png";
+        addWall(concrete, 0, 140, 350, 20);
+        addWall(concrete, 450, 140, 350, 20);
+        addDoor(350, 140, 100, 20, true);
+        addSlowZone(280, 280, 240, 120, 0.5, "rgba(139, 90, 43, 0.55)");
+        trees.push(new Tree(60,240),
+        new Tree(680, 360));
+        addProp(crate, 200, 340, 50, 50);
+        addProp(crate, 550, 340, 50, 50);
     }
     if (selectedMap === "map14p5") {
         wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        trees.push(new Tree(60, 380),
+        new Tree(670, 380));
+        addWall(concrete, 140, 200, 140, 20);
+        addWall(concrete, 520, 200, 140, 20);
+        sandbags.push(new Sandbag(260, 360, 80, 35),
+        new Sandbag(460, 360, 80, 35));
+        addBarrel(385, 285);
+        addAmmoCrate(120, 480);
     }
     if (selectedMap === "map14p6") {
         wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addWall(concrete, 0, 140, 350, 30);
+        addWall(concrete, 470, 140, 330, 30);
+        addProp(door, 330, 120, 140, 50, "deflect");
+        addWall(fence, 120, 280, 120, 20, "penetrate");
+        addWall(fence, 560, 280, 120, 20, "penetrate");
+        addProp(crate, 200, 340, 50, 50);
+        addProp(crate, 550, 340, 50, 50);
+        addBarrel(280, 220);
+        addBarrel(490, 220);
+        addAmmoCrate(380, 460);
     }
 }
 const interactables = [];
@@ -7852,6 +7920,12 @@ const mapSpawns = {
     map13p4: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map13p5: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
     map13p6: { player: [400, 540], enemies: [[150, 80], [400, 80], [650, 80]]},
+    map14p1: { player: [400, 540], enemies: [[140, 100], [400, 80], [660, 100]]},
+    map14p2: { player: [400, 540], enemies: [[140, 100], [400, 120], [660, 100]]},
+    map14p3: { player: [400, 540], enemies: [[100, 100], [400, 80], [ 700, 100], [100, 500], [700, 500]]},
+    map14p4: { player: [400, 540], enemies: [[150, 220], [400, 220], [650, 220]]},
+    map14p5: { player: [400, 540], enemies: [[160, 100], [400, 90], [640, 100]]},
+    map14p6: { player: [400, 540], enemies: [[160, 200], [400, 210], [640, 200]]},
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
