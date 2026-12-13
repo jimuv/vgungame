@@ -1911,15 +1911,35 @@ const wallOnImage = new Image();
 wallOnImage.src = "assets/wallOn.png";
 const wallOffImage = new Image();
 wallOffImage.src = "assets/wallOff.png";
-
+const easyImage = new Image();
+easyImage.src = "assets/easy.png";
+const normalImage = new Image();
+normalImage.src = "assets/normal.png";
+const hardImage = new Image();
+hardImage.src = "assets/hard.png";
+const endlessImage = new Image();
+endlessImage.src = "assets/endless.png";
+const tutorialImage = new Image();
+tutorialImage.src = "assets/tutorial.png";
+const sandboxImage = new Image();
+sandboxImage.src = "assets/sandbox.png";
+const advancedtutorialImage = new Image();
+advancedtutorialImage.src = "assets/advancedtutorial.png";
+const storyImage = new Image();
+storyImage.src = "assets/story.png";
+const scavImage = new Image();
+scavImage.src = "assets/scav.png";
 
 const commanderImage = new Image();
 commanderImage.src = "assets/commander.png";
 const researcherImage = new Image();
 researcherImage.src = "assets/researcher.png";
+const unknownImage = new Image();
+unknownImage.src = "assets/unknown.png";
 const speakerImages = {
     "Commander": commanderImage,
-    "Researcher": researcherImage
+    "Researcher": researcherImage,
+    "Unknown": unknownImage
 };
 function updateAndDrawSpeech(enemy){
     if(enemy.weapon!== "Minigun" || enemy.isDead || enemy.remove) return;
@@ -3394,7 +3414,9 @@ class Button {
 
         if (this.image && this.image.complete && this.image.naturalWidth !== 0) {
             const iconSize = Math.min(this.height - 10, 32);
+            ctx.globalAlpha = 1;
             ctx.drawImage(this.image, this.x + 5, this.y + (this.height - iconSize) / 2, iconSize, iconSize);
+            ctx.globalAlpha = this.transparency;
             ctx.fillText(this.text, this.x + 10 + iconSize + (this.width - 10 - iconSize) / 2, this.y + this.height / 2);
         } else {
             ctx.fillText(this.text, this.x + this.width / 2, this.y + this.height / 2);
@@ -3698,6 +3720,15 @@ const modeSelectButtons = [
     new Button(555, 390, 190, 50, "Advanced Tutorial", "purple", 0.5),
     new Button(555, 450, 190, 50, "Scav Mode", "lightblue", 0.5),
 ]
+modeSelectButtons[1].image = easyImage;
+modeSelectButtons[2].image = normalImage;
+modeSelectButtons[3].image = hardImage;
+modeSelectButtons[4].image = endlessImage;
+modeSelectButtons[6].image = tutorialImage;
+modeSelectButtons[0].image = sandboxImage;
+modeSelectButtons[8].image = advancedtutorialImage;
+modeSelectButtons[7].image = storyImage;
+modeSelectButtons[9].image = scavImage;
 const chapterSelectButtons = [
     new Button(300,150, 200, 50, "Chapter 1", "lightblue", 0.5),
     new Button(300, 200, 200, 50, "Chapter 2", "lightblue", 0.5),
@@ -3728,6 +3759,10 @@ let upgradeButtons = [
     new Button( 325,300, 150, 100, "Increase Speed", "lightgreen", 0.75),
     new Button( 500,300, 150, 100, "Increase Damage", "lightgreen", 0.75)
 ];
+
+const playAgain = new Button(220, 360, 110, 45, "Play Again", "lightgreen", 0.75);
+const nextDiff = new Button(390, 360, 130, 45, "Next Difficulty", "lightgreen", 0.75);
+const modeSelect = new Button(305, 420, 190, 45, "Mode Select", "lightgreen", 0.75);
 const enemyStats = {
     "Katana": {
         health: 50,
@@ -4106,41 +4141,39 @@ const waveConfigs = {
         ["Katana", "Katana"],
         ["Pistol", "Katana", "Katana", "Katana"],
         ["Pistol", "Pistol", "Pistol", "Katana", "Katana"],
-        ["Shotgun", "Sniper", "Pistol", "Katana", "Katana", "Katana", "Katana", "Katana", "Katana", "Katana", "Shielder"],
+        ["Shotgun", "Sniper", "Pistol", ...repeat("Katana", 5), "Shielder"],
         ["Dragon Slayer", "Sniper", "Sniper", "Medic"]
     ],
     normal: [
-        [...repeat("Katana", 2)],
         [...repeat("Katana", 3)],
-        ["Pistol", "Katana"],
-        [...repeat("Pistol", 2), ...repeat("Katana", 2)],
-        ["Shotgun", "Nodachi", "Shielder"],
-        ["Sniper", ...repeat("Katana", 5)],
-        ["Sniper", "Shotgun", "Pistol", "Katana", "Nodachi"],
-        [...repeat("Sniper", 2), ...repeat("Shotgun", 2), ...repeat("Pistol", 2)],
-        ["Dragon Slayer", ...repeat("Nodachi", 5)],
-        ["Medic", ...repeat("Sniper", 5), ...repeat("Pistol", 2), "Shielder"],
-        ["Medic", ...repeat("Katana", 15), ...repeat("Pistol", 5), "Shielder"],
-        [...repeat("Medic", 2),...repeat("Shielder", 2), "Dragon Slayer", ...repeat("Sniper", 2), ...repeat("Shotgun", 2), ...repeat("Pistol", 2)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Dragon Slayer", 2)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Dragon Slayer", 3), ...repeat("Sniper", 5), ...repeat("Shotgun", 5), ...repeat("Pistol", 5), ...repeat("Katana", 9), ...repeat("AK47", 3)],
+        ["Pistol", "Pistol", ...repeat("Katana", 3)],
+        ["Shotgun", "Pistol", "Bomber", "Katana", "Katana"],
+        [...repeat("AK47", 2), "Shotgun", "Katana", "Katana"],
+        ["Dragon Slayer", "Medic", "Pistol", "Pistol"],
+        ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Nodachi"],
+        ["Summoner", "Medic", ...repeat("Shotgun", 3), "Katana", "Katana"],
+        ["Minigun", "Shielder", "Flamethrower", "Bomber", "Bomber"],
+        ["Tank", "Medic", "AK47", "AK47", "Sniper"],
+        ["Summoner", "Summoner", "Flamethrower", "Flamethrower", "Shielder"],
+        ["Minigun", "Minigun", "Medic", "Sniper", "Sniper", "Bomber", "Bomber"],
+        ["Tank", "Dragon Slayer", "Medic", "Shielder", "AK47", "AK47"],
+        ["Mutant", "Medic", "Medic", "Shielder", "Flamethrower", "Sniper", "Sniper"],
     ],
     hard: [
-        [...repeat("Katana", 5)],
-        [...repeat("Katana", 2), ...repeat("Pistol", 2)],
-        [...repeat("Shotgun", 2), ...repeat("Pistol", 2)],
-        [...repeat("Sniper", 2), ...repeat("Shotgun", 2), ...repeat("Pistol", 2)],
-        [...repeat("Sniper", 2), "Dragon Slayer", ...repeat("Nodachi", 2), "Shielder"],
-        [...repeat("Sniper", 5), ...repeat("Nodachi", 5)],
-        [...repeat("Shotgun", 10)],
-        ["Medic", ...repeat("Dragon Slayer", 3)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),"Dragon Slayer", ...repeat("Pistol", 5), ...repeat("Shotgun", 5), "Sniper"],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Dragon Slayer", 2), ...repeat("Sniper", 5), ...repeat("Shotgun", 5)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Dragon Slayer", 5)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Dragon Slayer", 3), ...repeat("Sniper", 5), ...repeat("Shotgun", 5), ...repeat("Pistol", 5), ...repeat("Nodachi", 5), ...repeat("Katana", 5)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Sniper", 10)],
-        [...repeat("Medic", 2),...repeat("Shielder", 2),...repeat("Sniper", 10), ...repeat("Shotgun", 10)],
-        [...repeat("Medic", 3),...repeat("Shielder", 3), ...repeat("Dragon Slayer", 10), ...repeat("Sniper", 10)]
+        [...repeat("Katana", 5), "Bomber", "Bomber"],
+        ["AK47", "AK47", "Shotgun", "Shotgun", "Bomber"],
+        ["Flamethrower", "Flamethrower", "Sniper", "Sniper", "Shielder"],
+        ["Minigun", "Medic", "AK47", "AK47", "Bomber", "Bomber"],
+        ["Dragon Slayer", "Tank", "Medic", "Shielder"],
+        [...repeat("Shotgun", 6), ...repeat("Bomber", 4), "Medic"],
+        ["Minigun", "Minigun", "Shielder", "Shielder", "Medic", "Sniper", "Sniper"],
+        ["Tank", "Summoner", "Flamethrower", "Flamethrower", "AK47", "AK47", "AK47"],
+        ["Mutant", "Dragon Slayer", "Medic", "Medic", "Shielder"],
+        ["Tank", "Tank", "Minigun", "Minigun", "Bomber", "Bomber", "Bomber"],
+        ["Summoner", "Summoner", "Summoner", "Medic", "Medic", "Flamethrower", "Flamethrower"],
+        ["Mutant", "Tank", "Minigun", "Sniper", "Sniper", "Sniper", "Medic"],
+        ["Dragon Slayer", "Dragon Slayer", "Tank", "Minigun", "Minigun", "Shielder", "Shielder", "Medic", "Medic"],
+        ["Outpost Commander", "Tank", "Medic", "Medic", "Shielder", "Shielder", "Minigun", "Sniper", "Sniper"],
     ]
 };
 
@@ -4168,8 +4201,8 @@ function startWave(waveNumber) {
 
     enemyCounter = 0;
     enemyCountMax = config.length;
-    bossFightActive = (waveNumber === 5 || config.includes("Dragon Slayer"));
-
+    // bossFightActive = (waveNumber === 5 || config.includes("Dragon Slayer"));
+    bossFightActive = config.some(w => ["Dragon Slayer", "Tank", "Mutant", "Outpost Commander"].includes(w));
     for (const weapon of config) {
         spawnEnemy(weapon);
     }
@@ -4178,16 +4211,19 @@ function startWave(waveNumber) {
 
 function generateEndlessWave(waveNumber) {
     const enemies = [];
-    const count = 3 + Math.floor(waveNumber * 1.1);
-    const types = ["Katana", "Pistol", "Shotgun", "Nodachi", "Sniper", "Dragon Slayer"];
+    const count = 3 + Math.floor(waveNumber * 1.2);
+    const types = ["Katana", "Pistol", "Shotgun", "Nodachi", "Sniper", "Dragon Slayer",
+        "Bomber", "Flamethrower", "Summoner", "Shielder", "Medic", "Minigun", "Tank"
+    ];
 
     for (let i = 0; i < count; i++) {
-        let max = Math.min(types.length - 1, Math.floor(waveNumber / 3));
+        const max = Math.min(types.length - 1, Math.floor(waveNumber / 2) + 1);
         enemies.push(types[Math.floor(Math.random() * (max + 1))]);
     }
 
     if (waveNumber % 5 === 0) {
-        enemies.push("Dragon Slayer");
+        const bosses = ["Dragon Slayer", "Tank", "Mutant", "Outpost Commander"];
+        enemies.push(bosses[(Math.floor(waveNumber / 5) - 1) % bosses.length]);
     }
 
     return enemies;
@@ -4938,55 +4974,43 @@ function drawModeSelect() {
             wave = 1;
             waveDifficulty = "easy";
             shopFree = false;
-            startWave(1);
+            // startWave(1);
             gameScreen = "mapSelect";
             gameMode = "wave";
-            const p = balls.find(ball => ball.isPlayer);
-            if (p) {
-                p.maxHealth = getMaxHealth();
-                p.health = p.maxHealth;
-            }
+            // const p = balls.find(ball => ball.isPlayer);
+            // if (p) {
+            //     p.maxHealth = getMaxHealth();
+            //     p.health = p.maxHealth;
+            // }
         } 
         else if (modeSelectButtons[2].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
             wave = 1;
             waveDifficulty = "normal";
             shopFree = false;
-            startWave(1);
-            const p = balls.find(ball => ball.isPlayer);
+
             gameScreen = "mapSelect";
             gameMode = "wave";
-             if (p) {
-                p.maxHealth = getMaxHealth();
-                p.health = p.maxHealth;
-            }
+
             
         } else if (modeSelectButtons[3].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
             wave = 1;
             waveDifficulty = "hard";
             shopFree = false;
-            startWave(1);
+
             gameScreen = "mapSelect";
             gameMode = "wave";
-            const p = balls.find(ball => ball.isPlayer);
-            if (p) {
-                p.maxHealth = getMaxHealth();
-                p.health = p.maxHealth;
-            }
+
         }
         else if (modeSelectButtons[4].isPressed()) {
             balls = balls.filter(ball => ball.isPlayer);
             shopFree = false;
             wave = 1;
-            startEndlessWave(1);
+
             gameScreen = "mapSelect";
             gameMode = "endless";
-            const p = balls.find(ball => ball.isPlayer);
-            if (p) {
-                p.maxHealth = getMaxHealth();
-                p.health = p.maxHealth;
-            }
+
         }
         else if (modeSelectButtons[5].isPressed()) {
             gameScreen = "mainMenu";
@@ -5069,7 +5093,8 @@ if (!hoveredLoadoutItem) {
     ctx.fillStyle = isDarkMode ? "#aaa" : "#2b2828";
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("Hover over an item to see details", 595 + 185 / 2, 105 + 355 / 2);
+    ctx.fillText("Hover over an item", 595 + 185 / 2, 105 + 355 / 2);
+    ctx.fillText("to see details", 595 + 185 / 2, 105 + 355 / 2 + 25);
 } else {
 
 const name = hoveredLoadoutItem.name;
@@ -5145,6 +5170,22 @@ if (justClicked && loadoutBack.isPressed()) {
 }
 ctx.restore();
 }
+function startMap(mapName) {
+    selectedMap = mapName;
+    gameScreen = "game";
+    Map();
+    const p = balls.find(ball => ball.isPlayer);
+    if (p) {
+        p.maxHealth = getMaxHealth();
+        p.health = p.maxHealth;
+        p.x = worldW / 2;
+        p.y = worldH / 2;
+        p.dx = 0;
+        p.dy = 0;
+}
+if (gameMode === "wave") startWave(1);
+else if (gameMode === "endless") startEndlessWave(1);
+}
 function drawMapSelect() {
     ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
     ctx.font = "24px Arial";
@@ -5157,50 +5198,35 @@ function drawMapSelect() {
 
     if(justClicked){
         if (mapSelectButtons[0].isPressed()) {
-            selectedMap = "default";
-            gameScreen = "game";
-            Map();
+            // selectedMap = "default";
+            // gameScreen = "game";
+            // Map();
+            startMap("default");
         } 
         else if (mapSelectButtons[1].isPressed()) {
-            selectedMap = "map1";
-            gameScreen = "game";
-            Map();
+            startMap("map1");
         }
         else if (mapSelectButtons[2].isPressed()) {
-            selectedMap = "map2";
-            gameScreen = "game";
-            Map();
+            startMap("map2");
         }
         else if (mapSelectButtons[3].isPressed()) {
-            selectedMap = "map3";
-            gameScreen = "game";
-            Map();
+            startMap("map3");
         }
         else if (mapSelectButtons[4].isPressed()) {
             gameScreen = "mainMenu";
         }
         else if (mapSelectButtons[5].isPressed()) {
-            selectedMap = "InteractiveMap";
-            gameScreen = "game";
-            Map();
+            startMap("InteractiveMap");
         }
         else if (mapSelectButtons[6].isPressed()) {
-            selectedMap = "InteractiveMap2";
-            gameScreen = "game";
-            Map();
+            startMap("InteractiveMap2");
         }
         else if (mapSelectButtons[7].isPressed()) {
-            selectedMap = "SpawnerMap";
-            gameScreen = "game";
-            Map();
+            startMap("SpawnerMap");
         }else if (mapSelectButtons[8].isPressed()) {
-            selectedMap = "InteractiveMap3";
-            gameScreen = "game";
-            Map();
+            startMap("InteractiveMap3");
         }else if (mapSelectButtons[9].isPressed()) {
-            selectedMap = "testMap101";
-            gameScreen = "game";
-            Map();
+            startMap("testMap101");
         }
     }
 }
@@ -6392,15 +6418,21 @@ class Wall {
                 ctx.restore();
                 return;
             }
-            if (this.tile) drawTiled(ctx, this.image, this.x, this.y, this.width, this.height);
-            else {}
-            ctx.drawImage(
-                this.image,
-                this.x,
-                this.y,
-                this.width,
-                this.height
-            );
+            // if (this.tile) drawTiled(ctx, this.image, this.x, this.y, this.width, this.height);
+            // else {}
+            // ctx.drawImage(
+            //     this.image,
+            //     this.x,
+            //     this.y,
+            //     this.width,
+            //     this.height
+            // );
+
+            if (this.tile) {
+                drawTiled(ctx, this.image, this.x, this.y, this.width, this.height);
+            } else {
+                ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+            }
         }
         }
     }
@@ -9360,7 +9392,7 @@ function animate(now = performance.now()) {
         warcoins += (modifiers.glassCannon ? 10 : 5);
         waveIndicator = {
             wave: wave,
-            reward: rewards[wave - 1] || 0,
+            reward: rewards[wave - 1] ?? (50 + 50 * (wave - 5)),
             endsAt: Date.now() + 5000
         };
         wave++;
@@ -9386,16 +9418,64 @@ function animate(now = performance.now()) {
             }
         }, 5000);
     } else if (!waveStart && enemyCounter <= 0 && gameMode === "wave" && wave>= maxWaves){
-        ctx.save()
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        // ctx.save()
+        // ctx.setTransform(1, 0, 0, 1, 0, 0);
+        // ctx.fillStyle = "gold";
+        // ctx.font = "bold 36px Arial";
+        // ctx.textAlign = "center";
+        // ctx.fillText("You Won All Waves!", canvas.width / 2, canvas.height / 2);
+        // ctx.fillStyle = "black";
+        // ctx.font = "20px Arial";
+        // ctx.fillText("Press esc or p to exit to main menu", canvas.width / 2, canvas.height / 2 + 50);
+        // ctx.restore();
+
+        screenSpace(() => {
         ctx.fillStyle = "gold";
         ctx.font = "bold 36px Arial";
         ctx.textAlign = "center";
         ctx.fillText("You Won All Waves!", canvas.width / 2, canvas.height / 2);
-        ctx.fillStyle = "black";
+
+        ctx.fillStyle = "white";
         ctx.font = "20px Arial";
-        ctx.fillText("Press esc or p to exit to main menu", canvas.width / 2, canvas.height / 2 + 50);
-        ctx.restore();
+        ctx.fillText(`Deaths: ${deaths} | War Coins: ${warcoins}`, canvas.width / 2, canvas.height / 2 + 40);
+        });
+
+        playAgain.draw(ctx);
+        nextDiff.draw(ctx);
+        modeSelect.draw(ctx);
+
+        if (justClicked) {
+            if (playAgain.isPressed()) {
+                balls = balls.filter(ball => ball.isPlayer);
+                objects = [];
+                wave = 1;
+                money = 0;
+                deaths = 0;
+                startMap(selectedMap);
+            } else if (nextDiff.isPressed()) {
+                balls = balls.filter(ball => ball.isPlayer);
+                objects = [];
+                wave = 1;
+                money = 0;
+                deaths = 0;
+                if (waveDifficulty === "easy") {
+                    waveDifficulty = "normal";
+                    startMap(selectedMap);
+                } else if (waveDifficulty === "normal") {
+                    waveDifficulty = "hard";
+                    startMap(selectedMap);
+                } else if (waveDifficulty === "hard") {
+                    gameMode = "endless";
+                    startMap(selectedMap);
+                
+                }
+            } else if (modeSelect.isPressed()) {
+                quitGame();
+                gameScreen = "modeSelect";
+            }
+            justClicked = false;
+            
+        }
     }
     }
 
@@ -10082,6 +10162,7 @@ if (keys[binds.menu] && !mWasPressed && gameScreen === "game") {
 }
 if (keys[binds.shop] && !nWasPressed && gameScreen === "game" && gameMode !== "scav") {
     shopmenu.visible = !shopmenu.visible;
+    if (shopmenu.visible) showCategory(currentCategory);
 }
 if (keys[binds.health] && !hWasPressed && gameScreen === "game") {
     showEnemyHealthbars = !showEnemyHealthbars;
@@ -10107,6 +10188,7 @@ if (clickedFrame === menu && button4.isPressed()) {
 }
 if (clickedFrame === menu && buttonshop.isPressed() && gameMode !== "scav") {
     shopmenu.visible = !shopmenu.visible;
+    if (shopmenu.visible) showCategory(currentCategory);
     if (shopmenu.visible && storyChapter === "training") {
         menu.visible = false;
     }
