@@ -1741,7 +1741,7 @@ const weaponDescriptions = {
     "AK47": "Automatic gun",
     "Minigun": "BRRRRRRRRRRRRRR",
     "Flamethrower": "Burns enemies",
-    "GrenadeLauncher": "Explosive gun",
+    "Grenade Launcher": "Explosive gun",
     "Stun Gun": "Locks enemies in place",
     "Burst Rifle": "3 round burst gun",
     "Railgun": "High damage long range gun",
@@ -5022,7 +5022,7 @@ function drawLoadout() {
     ctx.fillText(`Page ${loadoutPage + 1} of ${totalPages}`, canvas.width / 2, 80);
     ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 20);
     // loadoutItems.forEach((item, index) => {
-
+        let hoveredLoadoutItem = null;
         const pageItems = loadoutItems.slice(loadoutPage * loadoutPageCount, (loadoutPage + 1) * loadoutPageCount);
         pageItems.forEach((item, index) => {
         const owned = unlockedLoadouts.includes(item.name);
@@ -5030,9 +5030,12 @@ function drawLoadout() {
         const label = equipped ? `${item.name} (Equipped)` : owned ? item.name : `${item.name} (${item.cost} WC)`
         const color = equipped ? "green" : owned ? "lightblue" : "orange";
 
-        const button = new Button(100 + (index % 3) * 200, 95 + Math.floor(index / 3) * 75, 180, 55, label, color, 0.5);
+        const button = new Button((30 + (index % 3) * 185), (105 + Math.floor(index / 3) * 75), 175, 55, label, color, 0.5);
         button.draw(ctx);
-
+        
+        if (mouseX >= button.x && mouseX <= button.x + button.width && mouseY >= button.y && mouseY <= button.y + button.height) {
+            hoveredLoadoutItem = item;
+        }
         if (justClicked && button.isPressed()) {
             if (!owned){
                 if (warcoins >= item.cost) {
@@ -5049,6 +5052,80 @@ function drawLoadout() {
         }
 
  });
+
+ctx.save();
+ctx.fillStyle = isDarkMode ? "rgba(37, 37, 37, 0.85)" : "rgba(240, 240, 240, 0.85)";
+ctx.fillRect(595, 105, 185, 355);
+ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
+ctx.lineWidth = 2;
+ctx.strokeRect(595, 105, 185, 355);
+
+if (!hoveredLoadoutItem) {
+    ctx.fillStyle = isDarkMode ? "#aaa" : "#2b2828";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("Hover over an item to see details", 595 + 185 / 2, 105 + 355 / 2);
+} else {
+
+const name = hoveredLoadoutItem.name;
+const gun = globalThis.Object.values(weapons).find(w => w.name === name);
+const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger].find(w => w.name === name);
+
+ctx.fillStyle = isDarkMode ? "white" : "black";
+ctx.font = "16px Arial";
+ctx.fillText(name, 595 + 185 / 2, 120);
+
+if (weaponImages[name] && weaponImages[name].complete && weaponImages[name].naturalWidth > 0) {
+    const scale = Math.min((185 - 20) / weaponImages[name].naturalWidth, 80 / weaponImages[name].naturalHeight);
+    const imgWidth = weaponImages[name].naturalWidth * scale;
+    const imgHeight = weaponImages[name].naturalHeight * scale;
+    ctx.drawImage(weaponImages[name], 595 + (185 - imgWidth) / 2, 140 + (80 - imgHeight) / 2, imgWidth, imgHeight);
+ }
+
+ctx.font = "14px Arial";
+ctx.textAlign = "left";
+const description = weaponDescriptions[name] || "";
+const words = description.split(" ");
+let line = "";
+let descY = 235;
+for (const word of words) {
+    const testLine = line ? line + " " + word : word;
+    if (ctx.measureText(testLine).width > 185 - 20 && line) {
+        ctx.fillText(line, 595 + 10, descY);
+        line = word;
+        descY = descY + 16;
+    } else {
+        line = testLine;
+    }
+}
+if (line) {
+    ctx.fillText(line, 595 + 10, descY);
+    descY = descY + 26;
+}
+
+ctx.font = "14px Arial";
+if (gun) {
+    ctx.fillText(`Damage: ${gun.damage}`, 595 + 10, descY);
+    descY += 18;
+    ctx.fillText(`Fire Rate: ${gun.fireRate}`, 595 + 10, descY);
+    descY += 18;
+    ctx.fillText(`Ammo: ${gun.maxammo}`, 595 + 10, descY);
+    descY += 18;
+
+    if (gun.projectileSpeed !== undefined) {
+        ctx.fillText(`Speed: ${gun.projectileSpeed}`, 595 + 10, descY);
+        descY += 18;
+    }
+    if (gun.bulletCount !== undefined) {
+        ctx.fillText(`Bullets: ${gun.bulletCount}`, 595 + 10, descY);
+    }
+    
+} else if (meleeWeapon) {
+        ctx.fillText(`Damage: ${meleeWeapon.damage}`, 595 + 10, descY); descY += 18;
+        ctx.fillText(`Range: ${meleeWeapon.range}`, 595 + 10, descY);
+    }
+}
+ctx.restore();
 loadoutBack.draw(ctx);
 loadoutPrev.draw(ctx);
 loadoutNext.draw(ctx);
