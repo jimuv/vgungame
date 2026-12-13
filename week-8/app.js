@@ -1929,6 +1929,8 @@ const storyImage = new Image();
 storyImage.src = "assets/story.png";
 const scavImage = new Image();
 scavImage.src = "assets/scav.png";
+const story2Image = new Image();
+story2Image.src = "assets/story2.png";
 
 const commanderImage = new Image();
 commanderImage.src = "assets/commander.png";
@@ -2929,6 +2931,7 @@ let binds = {
     ability6: "6",
     ability7: "7",
 }
+const defaultBinds = {...binds};
 
 const bindNames = [
     ["up","Move up"],
@@ -3635,13 +3638,27 @@ function drawHUD(player) {
     ctx.restore();
 }
 function drawChapterSelect() {
+    if (story2Image.complete && story2Image.naturalWidth > 0) {
+        ctx.drawImage(story2Image, 0, canvas.height - 300, 300, 300);
+    }
     ctx.fillStyle = isDarkMode ? "white" :"#2b2828";
     ctx.font = "24px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillText("Story Mode", canvas.width / 2, 80);
     for (const b of chapterSelectButtons) b.draw(ctx);
-
+    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10];
+    for (let i = 0; i < chapterSelectButtons.length; i++) {
+        const b = chapterSelectButtons[i];
+        const chapterNum = chapterMap[i];
+        if (chapterNum && mouseX >= b.x && mouseX <= b.x + b.width && mouseY >= b.y && mouseY <= b.y + b.height) {
+            ctx.fillStyle = isDarkMode ? "white" : "black";
+            ctx.font = "16px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(storyChapters[chapterNum]?.title || "", canvas.width / 2, 115);
+            break;
+        }
+    }
     if (justClicked) {
         if (chapterSelectButtons[0].isPressed()) {
             startStoryChapter(1);
@@ -4776,6 +4793,28 @@ ctx.font = "12px Arial";
 ctx.textAlign = "left";
 ctx.fillText(foodText, 10, 148);
 ctx.fillText(waterText, 10, 168);
+if (scavPhase === "won") {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    ctx.fillRect(canvas.width / 2 - 155, 60, 300, 60);
+    ctx.fillStyle = "gold";
+    ctx.font = "16px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(`You survived all waves!`, canvas.width / 2, 80);
+    ctx.font = "12px Arial";
+    ctx.fillText(`War Coins Earned: 50`, canvas.width / 2, 100);
+    playAgain.draw(ctx);
+    modeSelect.draw(ctx);
+    if (justClicked && !clickedFrame) {
+        if (playAgain.isPressed()) {
+            startScav();
+            justClicked = false;
+        } else if (modeSelect.isPressed()) {
+            quitGame();
+            gameScreen = "modeSelect";
+            justClicked = false;
+        }
+    }
+}
 ctx.restore();
 }
 function startScav() {
@@ -5554,13 +5593,15 @@ class Gun {
         const dy= targetY - player.y;
         const angle=Math.atan2(dy, dx);
         const projectiles = [];
+        const cloaked = (player.isPlayer && Date.now() < (player.cloakUntil || 0)) ? 1.5 : 1;
+        if (cloaked > 1) player.cloakUntil = 0;
         if (this.name === "Railgun") {
-            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) * getScavMods().dmgDealt : 1);
+            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) * getScavMods().dmgDealt * cloaked: 1);
             fireRailgun(player, angle, dmg);
             return [];
         }
         if (this.name === "Laser Rifle") {
-            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) : 1);
+            const dmg = this.damage * (player.isPlayer ? (stats.damage / 10) * cloaked : 1);
             fireLaserRifle(player, angle, dmg);
             return [];
         }
@@ -5580,7 +5621,7 @@ class Gun {
                 size: 1,
                 isProjectile: true,
                 createdAt: Date.now(),
-                damage: this.damage * (player.isPlayer ? (stats.damage / 10) : 1),
+                damage: this.damage * (player.isPlayer ? (stats.damage / 10) * cloaked : 1),
                 pierce: this.name === "Desert Eagle" ? 1 : 0,
 
                 isStun: this.name === "Stun Gun",
@@ -5591,7 +5632,7 @@ class Gun {
                 isExplosive: this.explosive,
                 explodeOnEnd: this.name === "Grenade Launcher",
                 explosionRadius: this.explosionRadius,
-                explosionDamage: this.explosionDamage * (player.isPlayer ? (stats.damage / 10) : 1),
+                explosionDamage: this.explosionDamage * (player.isPlayer ? (stats.damage / 10) * cloaked : 1),
             })
         }
 
@@ -8756,8 +8797,10 @@ const volText = new Text(
 );
 
 const keybindsmenu = new Frame(
-    200, 120, 400, 340, "lightgray", 0.5, null, true, "Keybinds"
+    200, 120, 400, 450, "lightgray", 0.5, null, true, "Keybinds"
 );
+
+
 for (let i=0; i<bindNames.length; i++) {
     const [key, name] = bindNames[i];
     const button = new Button(
@@ -8768,6 +8811,11 @@ for (let i=0; i<bindNames.length; i++) {
     keybindsmenu.addButton(button);
     bindButtons[key] = button;
 }
+const resetBindsButton = new Button(
+    keybindsmenu.x + 100, keybindsmenu.y + 400,
+    200, 30, "Reset to Default", "lightcoral", 0.75
+);
+keybindsmenu.addButton(resetBindsButton);
 updateBindText();
 
 
@@ -8848,10 +8896,10 @@ const workbenchMenu = new Frame(
     250, 160, 300, 265, "lightgray", 0.85, null, true, "Workbench"
 );
 const workbenchScrapText = new Text(265, 200, "Scrap: 0", "black", 14);
-const craftAmmoButton = new Button(265, 230, 270, 40, "Craft Ammo", "lightblue", 0.5);
-const craftMedkitButton = new Button(265, 280, 270, 40, "Craft Medkit", "lightgreen", 0.5);
-const craftGunButton = new Button(265, 330, 270, 40, "Craft Gun", "lightyellow", 0.5);
-const craftArmorButton = new Button(265, 380, 270, 40, "Craft Armor", "lightcoral", 0.5);
+const craftAmmoButton = new Button(265, 230, 270, 40, "Craft Ammo (5 Scrap)", "lightblue", 0.5);
+const craftMedkitButton = new Button(265, 280, 270, 40, "Craft Medkit (10 Scrap)", "lightgreen", 0.5);
+const craftGunButton = new Button(265, 330, 270, 40, "Craft Gun (20 Scrap)", "lightyellow", 0.5);
+const craftArmorButton = new Button(265, 380, 270, 40, "Craft Armor (15 Scrap)", "lightcoral", 0.5);
 workbenchMenu.addText(workbenchScrapText);
 workbenchMenu.addButton(craftAmmoButton);
 workbenchMenu.addButton(craftMedkitButton);
@@ -10527,6 +10575,11 @@ if(settings.visible&&clickedFrame===settings){
 }
 
 if (keybindsmenu.visible && clickedFrame === keybindsmenu) {
+    if (resetBindsButton.isPressed()) {
+        binds = {...defaultBinds};
+        rebinding = null;
+        updateBindText();
+    }
     for (const [key] of bindNames) {
         if (bindButtons[key].isPressed()) {
             rebinding = key;
@@ -11078,7 +11131,7 @@ function drawControlsHint() {
     screenSpace(() => {
         ctx.save();
         ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
-        ctx.fillRect(10, canvas.height - 60, 450, 50);
+        ctx.fillRect(10, (gameMode === "scav" ? canvas.height - 140 : canvas.height - 60), 450, 50);
         ctx.fillStyle = "white";
         ctx.font = "16px Arial";
         ctx.textAlign = "left";
@@ -11086,7 +11139,7 @@ function drawControlsHint() {
         const k = (key) => key ? key.toUpperCase() : "";
         const move = `(${k(binds.up)}${k(binds.left)}${k(binds.down)}${k(binds.right)})`;
         ctx.fillText(`Controls: ${move} to move, ${k(binds.shoot)} - Shoot, ${k(binds.melee)} - Melee`,
-            20, canvas.height - 35);
+            20, (gameMode === "scav" ? canvas.height - 115 : canvas.height - 35));
 
         ctx.restore();
     })
