@@ -61,8 +61,8 @@ let scavPhase = "scavenge";
 let scavTimerEnd = 0;
 let scavSlots = [null, null, null, null, null];
 let scavActiveSlot = 0;
-let scavStormRadius = 1500;
-let scavStormTarget = 1500;
+let scavStormRadius = 1800;
+let scavStormTarget = 1800;
 let lastStormTick = 0;
 let scavWaveStart = 0;
 let scavHunger = 80;
@@ -1875,7 +1875,28 @@ greenWallImage.src = "assets/greenwall.png";
 const batteryImage = new Image();
 batteryImage.src = "assets/battery.png"; //placeholder img
 const generatorImage = new Image();
-generatorImage.src = "assets/server.png";
+generatorImage.src = "assets/generator.png";
+const ammocrateImage = new Image();
+ammocrateImage.src = "assets/ammo_crate.png";
+const tileImage = new Image();
+tileImage.src = "assets/tile.png";
+const woodImage = new Image();
+woodImage.src = "assets/wood.png";
+const barrelImage = new Image();
+barrelImage.src = "assets/barrel.png";
+// const generator = new Image();
+// generator.src = "assets/generator.png";
+const barrierImage = new Image();
+barrierImage.src = "assets/barrier.png";
+const shelfImage = new Image();
+shelfImage.src = "assets/shelf.png";
+const tableImage = new Image();
+tableImage.src = "assets/table.png";
+const deskImage = new Image();
+deskImage.src = "assets/desk.png";
+const dumpster = new Image();
+dumpster.src = "assets/dumpster.png";
+
 
 const commanderImage = new Image();
 commanderImage.src = "assets/commander.png";
@@ -4290,8 +4311,8 @@ function spawnRoamingScavs(count = 6){
             x = 80 + Math.random() * (worldW - 160);
             y = 80 + Math.random() * (worldH - 160);
 
-        } while (x > 350 && x < 1650 && y > 350 && y < 1650
-            || ((x < 500 || x > 1500) && (y < 460 || y > 1540))
+        } while (x > 550 && x < 1950 && y > 550 && y < 1950
+            || ((x < 500 || x > 2000) && (y < 460 || y > 2040))
             || walls.some(wall => wall.solid && x + 30 > wall.x && x- 30 < wall.x + wall.width && y + 30 > wall.y && y - 30 < wall.y + wall.height)
         );
 
@@ -4322,13 +4343,13 @@ function spawnScavLoot() {
     }
     const spots = [
         [260, 260],
-        [1700, 260],
-        [260, 1700],
-        [1700, 1700],
+        [2200, 260],
+        [260, 2200],
+        [2200, 2200],
     ]
     const medSpots = [
-        [1000, 300],
-        [1700, 1000]
+        [1250, 300],
+        [2200, 1250]
     ]
     const gunPool = ["Pistol", "Shotgun", "Sniper", "DualWield", "AK47", "Minigun", "Flamethrower", "BurstRifle", "FreezeRay", "AcidGun", "LaserRifle"];
     const meleePool = [katana, nodachi, frostblade, spear];
@@ -4471,7 +4492,7 @@ function updateScav() {
         scavWave++;
         scavPhase = "scavenge";
         scavTimerEnd = Date.now() + 45000;
-        scavStormTarget = 1500;
+        scavStormTarget = 1800;
         spawnScavLoot();
         spawnRoamingScavs(6);
     }
@@ -4590,7 +4611,7 @@ function drawScavHotBar() {
     ctx.restore();
 }
 function drawScavStorm() {
-    if (gameMode !== "scav" || scavStormRadius >= 1490) return;
+    if (gameMode !== "scav" || scavStormRadius >= 1790) return;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, worldW, worldH);
@@ -4647,7 +4668,7 @@ function startScav() {
     equipScavSlot(0);
     scavWave = 1;
     scavPhase = "scavenge";
-    scavTimerEnd = Date.now() + 35000;
+    scavTimerEnd = Date.now() + 45000;
     balls = balls.filter(ball => ball.isPlayer);
     objects = [];
     explosions = [];
@@ -4666,8 +4687,8 @@ function startScav() {
     enemyCounter = 0;
     enemyCountMax = 0;
     gameScreen = "game";
-    scavStormRadius = 1500;
-    scavStormTarget = 1500;
+    scavStormRadius = 1800;
+    scavStormTarget = 1800;
     Map();
     currentWeapon = weapons.None;
     currentMelee = fist;
@@ -7562,48 +7583,64 @@ function Map() {
         sandbags.push(new Sandbag(400, 300, 80, 35));
     }
     if (selectedMap === "scav1") {
-        worldW = 2000;
-        worldH = 2000;
+        worldW = 2500;
+        worldH = 2500;
         wallsVisible = true;
-        floors.push(new Floor(940, 0, 120, worldH, road));
-        floors.push(new Floor(0, 940, worldW, 120, road, true));
+        floors.push(new Floor(1190, 0, 120, worldH, road));
+        floors.push(new Floor(0, 1190, worldW, 120, road, true));
 
         floors.push(new Floor(140, 140, 340, 300, metal));
         addWall(concrete, 140, 140, 340, 20);
         addWall(concrete, 140, 140, 20, 300);
         addWall(concrete, 460, 140, 20, 120);
         addWall(concrete, 460, 340, 20, 100);
-        addWall(concrete, 460, 340, 20, 100);
         addWall(concrete, 140, 420, 130, 20);
         addWall(concrete, 370, 420, 110, 20);
         addDoor(270, 420, 100, 20, false);
         addProp(crate, 190, 190, 50, 50);
         addProp(crate, 380, 190, 50, 50);
-        addAmmoCrate(380, 340);
+        addAmmoCrate(350, 310);
 
-        floors.push(new Floor(800, 800, 400, 400, metal));
-        addWall(concrete, 800, 800, 140, 20);
-        addWall(concrete, 1060, 800, 140, 20);
-        addWall(concrete, 800, 1180, 140, 20);
-        addWall(concrete, 1060, 1180, 140, 20);
-        addWall(concrete, 800, 800, 20, 140);
-        addWall(concrete, 800, 1060, 20, 140);
-        addWall(concrete, 1180, 800, 20, 140);
-        addWall(concrete, 1180, 1060, 20, 140);
-        addProp(sandbagImage, 900, 900, 80, 35);
-        addProp(sandbagImage, 1000, 900, 80, 35);
+        floors.push(new Floor(1050, 1050, 400, 400, metal));
+        addWall(concrete, 1050, 1050, 140, 20);
+        addWall(concrete, 1310, 1050, 140, 20);
+        addWall(concrete, 1050, 1430, 140, 20);
+        addWall(concrete, 1310, 1430, 140, 20);
+        addWall(concrete, 1050, 1050, 20, 140);
+        addWall(concrete, 1050, 1310, 20, 140);
+        addWall(concrete, 1430, 1050, 20, 140);
+        addWall(concrete, 1430, 1310, 20, 140);
+        addProp(sandbagImage, 1150, 1150, 80, 35);
+        addProp(sandbagImage, 1250, 1150, 80, 35);
+
+        floors.push(new Floor(2020, 140, 340, 300, metal));
+        addWall(concrete, 2020, 140, 340, 20);
+        addWall(concrete, 2340, 140, 20, 300);
+        addWall(concrete, 2020, 140, 20, 120);
+        addWall(concrete, 2020, 340, 20, 100);
+        addWall(concrete, 2020, 420, 110, 20);
+        addWall(concrete, 2230, 420, 130, 20);
+        addDoor(2130, 420, 100, 20, false);
+        addProp(server, 2070, 185, 60, 60);
+        addProp(server, 2260, 185, 60, 60);
+        addBarrel(2080, 350);
+
+        floors.push(new Floor(140, 2060, 340, 300, metal));
+
+        floors.push(new Floor(2020, 2060, 340, 300, sandFloorImage)); // placeholder replace soon
+
 
         turrets.push({
-            x:800,
-            y:780,
+            x:1050,
+            y:1030,
             angle: -Math.PI/2,
             lastShot: 0,
             isBaseTurret: true,
             range: 420
         })
         turrets.push({
-            x:1200,
-            y:1220,
+            x:1450,
+            y:1470,
             angle: -Math.PI/2,
             lastShot: 0,
             isBaseTurret: true,
