@@ -19,7 +19,7 @@ On the game canvas, there is a tutorial, once you press "Start game", "Tutorial"
 
 For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode, endless mode, story mode, and scav mode. Note: "5 wave" came from Week 1 and the rest is from other weeks, and "sandbox" is to test everything out without much enemies
 
-Note: after completing 5 Wave mode or other gamemodes, you will need to restart in order to play again, do this by pressing 'esc' or 'p' then pressing "quit game" (Endless as an exception).
+Note: after completing 5 Wave mode or other gamemodes, There are 3 buttons, which allows you to retry, go to next difficulty, and mode selection.
 
 ### Keybinds
 The basics of this game is that you press 'f' to shoot, 'g' to melee, and shortcuts are 'm' for menu, 'n' for shop, 'h' for toggling enemy healthbars, and 'esc' or 'p' to pause/resume the game
@@ -50,6 +50,8 @@ Other buttons on the menu includes the Settings and Skins, which as of now are b
 On settings, you can change the background (only if its black/white), toggle or adjust sound, and toggle walls (for testing)
 
 There is also a button on settings called "keybinds" which opens a keybinds menu, that you can change different keybinds.
+
+For sandbox mode, theres a hidden 8th button, which is clear all enemies.
 
 As of week 5, there is now a save system that can be accessed through settings, which the three buttons can save, load, clear manually, and toggling autosave.
 

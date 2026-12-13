@@ -10266,6 +10266,18 @@ if (player) {
     // currentMelee.draw(ctx, player, mouseX, mouseY);
     currentMelee.update(player, aimX, aimY);
     currentMelee.draw(ctx, player, aimX, aimY);
+    if (currentMelee.name === "Spear" && spearCharge > 0 && !player.isDead) {
+        const charge = Math.min((Date.now() - spearCharge) / spearMax, 1);
+        ctx.save();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.fillRect(player.x - 20, player.y - 40, 40, 5);
+        ctx.strokeStyle = "black";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(player.x - 20, player.y - 40, 40, 5);
+        ctx.fillStyle = "blue";
+        ctx.fillRect(player.x - 20, player.y - 40, 40 * charge, 5);
+        ctx.restore();
+    }
         if (
         currentWeapon.name === "Dual Wield" &&
         glassesImage.complete &&
@@ -11071,8 +11083,11 @@ function drawControlsHint() {
         ctx.font = "16px Arial";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText("Controls: WASD to move, F - Shoot, G - Melee",
+        const k = (key) => key ? key.toUpperCase() : "";
+        const move = `(${k(binds.up)}${k(binds.left)}${k(binds.down)}${k(binds.right)})`;
+        ctx.fillText(`Controls: ${move} to move, ${k(binds.shoot)} - Shoot, ${k(binds.melee)} - Melee`,
             20, canvas.height - 35);
+
         ctx.restore();
     })
 }
