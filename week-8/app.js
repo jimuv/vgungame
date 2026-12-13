@@ -2091,6 +2091,7 @@ function beginStoryStage() {
         settings.visible = false;
         keybindsmenu.visible = false;
         skinsmenu.visible = false;
+        workbenchMenu.visible = false;
     }
     captureProgress = 0;
     storyObjectiveComplete = false;
@@ -4192,19 +4193,34 @@ function applyWaveModifiers(config, waveNumber){
     }
     return config;
 }
+let waveSpawnTimers = [];
+let pendingWaveSpawns = 0;
 function startWave(waveNumber) {
     const modeWaves = waveConfigs[waveDifficulty];
     if (!modeWaves) return;
     let config = modeWaves[waveNumber - 1];
     if (!config) return;
+    waveSpawnTimers.forEach(clearTimeout);
+    waveSpawnTimers = [];
+    pendingWaveSpawns = 0;
     config = applyWaveModifiers(config, waveNumber);
 
     enemyCounter = 0;
     enemyCountMax = config.length;
     // bossFightActive = (waveNumber === 5 || config.includes("Dragon Slayer"));
     bossFightActive = config.some(w => ["Dragon Slayer", "Tank", "Mutant", "Outpost Commander"].includes(w));
-    for (const weapon of config) {
-        spawnEnemy(weapon);
+    // for (const weapon of config) {
+    //     spawnEnemy(weapon);
+    // }
+
+    pendingWaveSpawns = config.length;
+    for (let i = 0; i < config.length; i++) {
+        const spawnTimer = setTimeout(() => {
+            if (gameMode !== "wave" || gameScreen !== "game") return;
+            spawnEnemy(config[i]);
+            pendingWaveSpawns = Math.max(0, pendingWaveSpawns - 1);
+        }, i * 200);
+        waveSpawnTimers.push(spawnTimer);
     }
     waveStart = false;
 }
@@ -7790,7 +7806,11 @@ function Map() {
         addProp(sandbagImage, 1150, 1150, 80, 35, "penetrate", false);
         addProp(sandbagImage, 1250, 1150, 80, 35, "penetrate", false);
         interactables.push(new interactable(1120, 1460, "workbench", "Workbench", () => {
-            interactionMessage = `Workbench: (Scrap: ${scavScrap}) - Nothing craftable`;
+            // interactionMessage = `Workbench: (Scrap: ${scavScrap}) - Nothing craftable`;
+            workbenchMenu.visible = !workbenchMenu.visible;
+            if (workbenchMenu.visible) {
+                bringFrameToFront(workbenchMenu);
+            }
         }));
         interactables.push(new interactable(1350, 1460, "scrapper", "Scrapper", () => {
             scrapScavItem();
@@ -8607,6 +8627,7 @@ function quitGame() {
     skinsmenu.visible = false;
     settings.visible = false;
     keybindsmenu.visible = false;
+    workbenchMenu.visible = false;
 
     worldW = canvas.width;
     worldH = canvas.height;
@@ -8764,6 +8785,9 @@ const button3 = new Button(
 const button4 = new Button(
     265, 395, 130, 40, "Skins inventory", "lightyellow", 0.5
 );
+const clearEnemiesButton = new Button(
+    265, 495, 270, 40, "Clear Enemies", "crimson", 0.5
+);
 
 const buttonshop = new Button(
     405, 395, 130, 40, "Shop", "lightgreen", 0.5
@@ -8819,6 +8843,20 @@ const shopmenu = new Frame(
     400, 200, 350, 250, "lightgreen", 0.5, null, true, "Shop Menu"
 
 );
+
+const workbenchMenu = new Frame(
+    250, 160, 300, 265, "lightgray", 0.85, null, true, "Workbench"
+);
+const workbenchScrapText = new Text(265, 200, "Scrap: 0", "black", 14);
+const craftAmmoButton = new Button(265, 230, 270, 40, "Craft Ammo", "lightblue", 0.5);
+const craftMedkitButton = new Button(265, 280, 270, 40, "Craft Medkit", "lightgreen", 0.5);
+const craftGunButton = new Button(265, 330, 270, 40, "Craft Gun", "lightyellow", 0.5);
+const craftArmorButton = new Button(265, 380, 270, 40, "Craft Armor", "lightcoral", 0.5);
+workbenchMenu.addText(workbenchScrapText);
+workbenchMenu.addButton(craftAmmoButton);
+workbenchMenu.addButton(craftMedkitButton);
+workbenchMenu.addButton(craftGunButton);
+workbenchMenu.addButton(craftArmorButton);
 mainmenu.addButton(mainmenuButton1);
 mainmenu.visible=true;
 
@@ -9107,7 +9145,7 @@ showCategory(currentCategory);
 
 
 let ballFrames = [];
-let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu];
+let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu, workbenchMenu];
 let clickedFrame = null;
 
 function isInsideFrame(frame, x, y) {
@@ -9137,9 +9175,17 @@ function bringFrameToFront(frame) {
 }
 
 function drawFrame(frame) {
+    if (frame === menu) {
+        menu.height = gameMode === "sandbox" ? 300 : 250;
+    }
     frame.update();
     frame.draw(ctx);
 
+    if (frame === menu && menu.visible && gameMode === "sandbox") {
+        clearEnemiesButton.x = menu.x + 15;
+        clearEnemiesButton.y = menu.y + 250;
+        clearEnemiesButton.draw(ctx);
+    }
     if (frame === shopmenu && shopmenu.visible) {
         for (const entry of itemButtons) {
             entry.button.draw(ctx);
@@ -9386,7 +9432,7 @@ function animate(now = performance.now()) {
 
 
     const maxWaves = waveConfigs[waveDifficulty] ? waveConfigs[waveDifficulty].length : 5;
-    if (!waveStart && enemyCounter <= 0 && (gameMode === "endless" || wave < maxWaves)) {        
+    if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 &&(gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
         money += rewards[wave - 1] ?? (50 + 50 * (wave - 5));
         warcoins += (modifiers.glassCannon ? 10 : 5);
@@ -9417,7 +9463,7 @@ function animate(now = performance.now()) {
                 startEndlessWave(nextWave);
             }
         }, 5000);
-    } else if (!waveStart && enemyCounter <= 0 && gameMode === "wave" && wave>= maxWaves){
+    } else if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 && gameMode === "wave" && wave >= maxWaves){
         // ctx.save()
         // ctx.setTransform(1, 0, 0, 1, 0, 0);
         // ctx.fillStyle = "gold";
@@ -9444,7 +9490,7 @@ function animate(now = performance.now()) {
         nextDiff.draw(ctx);
         modeSelect.draw(ctx);
 
-        if (justClicked) {
+        if (justClicked && !clickedFrame) {
             if (playAgain.isPressed()) {
                 balls = balls.filter(ball => ball.isPlayer);
                 objects = [];
@@ -9452,12 +9498,14 @@ function animate(now = performance.now()) {
                 money = 0;
                 deaths = 0;
                 startMap(selectedMap);
+                justClicked = false;
             } else if (nextDiff.isPressed()) {
                 balls = balls.filter(ball => ball.isPlayer);
                 objects = [];
                 wave = 1;
                 money = 0;
                 deaths = 0;
+                
                 if (waveDifficulty === "easy") {
                     waveDifficulty = "normal";
                     startMap(selectedMap);
@@ -9469,11 +9517,13 @@ function animate(now = performance.now()) {
                     startMap(selectedMap);
                 
                 }
+                justClicked = false;
             } else if (modeSelect.isPressed()) {
                 quitGame();
                 gameScreen = "modeSelect";
+                justClicked = false;
             }
-            justClicked = false;
+            
             
         }
     }
@@ -10372,6 +10422,56 @@ if (shopmenu.visible) {
     }
 
 }
+if (workbenchMenu.visible) {
+    workbenchScrapText.text = `Scrap: ${scavScrap}`;
+    if (clickedFrame === workbenchMenu) {
+        const p = balls.find(b => b.isPlayer);
+        const craftMessage = (txt) => {
+            interactionMessage = txt;
+            clearTimeout(msgTimer);
+            msgTimer = setTimeout(() => {
+                interactionMessage = "";
+            }, 2000);
+        };
+            if (craftAmmoButton.isPressed()) {
+                if (scavScrap >= 5 && p) {
+                    scavScrap -= 5;
+                    spawnScavAmmo(p.x, p.y);
+                    craftMessage("Crafted Ammo Box!");
+                } else {
+                    craftMessage("Not enough scrap!");
+                }
+            }
+                else if (craftMedkitButton.isPressed()) {
+                    if (scavScrap >= 10 && p) {
+                        scavScrap -= 10;
+                        spawnScavPickup("medkit", {name: "Medkit"}, p.x, p.y);
+                        craftMessage("Crafted Medkit!");
+                    } else {
+                        craftMessage("Not enough scrap!");
+                    }
+                
+            } else if (craftGunButton.isPressed()) {
+                if (scavScrap >= 20 && p) {
+                    scavScrap -= 20;
+                    const gunPool = ["Pistol", "Shotgun", "Sniper", "AK47", "Minigun", "Flamethrower", "FreezeRay", "AcidGun", "LaserRifle", "Uzi", "AA12"];
+                    spawnScavPickup("gun", weapons[gunPool[Math.floor(Math.random() * gunPool.length)]], p.x, p.y);
+                    craftMessage("Crafted Random Gun!");
+                } else {
+                    craftMessage("Not enough scrap!");
+                }
+            } else if (craftArmorButton.isPressed()) {
+                if (scavScrap >= 15 && p) {
+                    scavScrap -= 15;
+                    equipArmor(10, "Iron Armor");
+                    craftMessage("Crafted Iron Armor!");
+                } else {
+                    craftMessage("Not enough scrap!");
+                }
+            }
+        }
+    
+}
 if(settings.visible&&clickedFrame===settings){
     if(saveButton.isPressed()) saveGame();
     if(loadButton.isPressed()) loadGame();
@@ -10443,6 +10543,15 @@ if (menu.visible && clickedFrame === menu) {
         for (const ball of balls) {
             ball.following = false;
         }
+    }
+    if (gameMode === "sandbox" && clearEnemiesButton.isPressed()) {
+        balls = balls.filter(b => !b.isEnemy && !b.isEnemyBullet);
+        enemyCounter = 0;
+        interactionMessage = "Cleared all enemies!";
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => {
+            interactionMessage = "";
+        }, 2000);
     }
 
     if (button3.isPressed()) {
