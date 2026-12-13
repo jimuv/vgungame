@@ -1902,6 +1902,14 @@ const dumpster = new Image();
 dumpster.src = "assets/dumpster.png";
 const jetImage = new Image();
 jetImage.src = "assets/jet.png";
+const soundOnImage = new Image();
+soundOnImage.src = "assets/sound1.png";
+const soundOffImage = new Image();
+soundOffImage.src = "assets/sound2.png";
+const wallOnImage = new Image();
+wallOnImage.src = "assets/wallOn.png";
+const wallOffImage = new Image();
+wallOffImage.src = "assets/wallOff.png";
 
 
 const commanderImage = new Image();
@@ -3372,7 +3380,20 @@ class Button {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.globalAlpha = this.transparency;
-        ctx.fillText(this.text, this.x + this.width / 2, this.y + this.height / 2);
+        // ctx.fillText(this.text, this.x + this.width / 2, this.y + this.height / 2);
+
+        // if (this.image && this.image.complete && this.image.naturalWidth !== 0) {
+        //     const iconSize = Math.min(this.height - 10, 32);
+        //     ctx.drawImage(this.image, this.x + 5, this.y + (this.height - iconSize) / 2, iconSize, iconSize);
+        // }
+
+        if (this.image && this.image.complete && this.image.naturalWidth !== 0) {
+            const iconSize = Math.min(this.height - 10, 32);
+            ctx.drawImage(this.image, this.x + 5, this.y + (this.height - iconSize) / 2, iconSize, iconSize);
+            ctx.fillText(this.text, this.x + 10 + iconSize + (this.width - 10 - iconSize) / 2, this.y + this.height / 2);
+        } else {
+            ctx.fillText(this.text, this.x + this.width / 2, this.y + this.height / 2);
+        }
         ctx.strokeStyle = 'black';
         ctx.lineWidth = .5;
         ctx.strokeRect(this.x, this.y, this.width, this.height);
@@ -7831,6 +7852,7 @@ function Map() {
         addBarrel(490, 220);
         addAmmoCrate(380, 460);
     }
+    toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
 let nearbyInteractable = null;
@@ -8422,6 +8444,7 @@ function pauseGame() {
     tutorialAction("pause");
     pausedImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
     pauseMenu.visible = true;
+    keybindsButton.text = "N/A during pause";
     keys = {};
 }
 
@@ -8429,6 +8452,8 @@ function resumeGame() {
     paused = false;
     pausedImage = null;
     pauseMenu.visible = false;
+    settings.visible = false;
+    keybindsButton.text = "Keybinds";
     keys = {};
     clickedFrame = null;
 }
@@ -8517,8 +8542,12 @@ const pauseMenuButton1 = new Button(
 const pauseMenuButton2 = new Button(
     300, 360, 200, 50, "Quit Game", "lightcoral", 0.5
 );
+const pauseMenuButton3 = new Button(
+    300, 420, 200, 50, "Settings", "lightblue", 0.5
+);
 pauseMenu.addButton(pauseMenuButton2);
 pauseMenu.addButton(pauseMenuButton1);
+pauseMenu.addButton(pauseMenuButton3);
 const mainmenu = new Frame(
     250, 250, 300, 250, "lightgray", 0.5, null, false, "Main Menu"
 );
@@ -8576,9 +8605,11 @@ const bgButton = new Button(
 const toggleWall = new Button(
     450, 300, 150, 50, "Toggle Wall", "lightgray", 0.5
 );
+toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 const toggleSound = new Button(
     450, 350, 150, 50, "Toggle Sound", "lightgray", 0.5
 );
+toggleSound.image = soundOnImage;
 const volDown = new Button(
     610, 300, 40, 50, "-", "lightgray", 0.5
 );
@@ -9043,11 +9074,52 @@ function animate(now = performance.now()) {
     if (paused) {
         ctx.putImageData(pausedImage, 0, 0);
         pauseMenu.draw(ctx);
+        if (settings.visible) {
+            settings.update();
+            settings.draw(ctx);
+            if (clickedFrame === settings) {
+                if (saveButton.isPressed()) saveGame();
+                if (loadButton.isPressed()) loadGame();
+                if (clearButton.isPressed()) clearGame();
+                if (autoSaveButton.isPressed()) {
+                    autoSave = !autoSave;
+                    autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
+            }
+            if (bgButton.isPressed() && !bgCooldown) {
+                isDarkMode = !isDarkMode;
+                bgCooldown = true;
+                setTimeout(() => bgCooldown = false, BG_COOLDOWN_MS);
+        }
+        if (toggleWall.isPressed()) {
+            wallsVisible = !wallsVisible;
+            toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
+        }
+        if (toggleSound.isPressed()) {
+            toggleSound.image = soundEnabled ? soundOffImage : soundOnImage;
+            soundEnabled = !soundEnabled;
+        }
+        if (volDown.isPressed()) {
+            masterVolume = Math.max(0, masterVolume - 0.1);
+            volText.text = `Vol: ${Math.round(masterVolume * 100)}%`;
+        }
+        if (volUp.isPressed()) {
+            masterVolume = Math.min(1, masterVolume + 0.1);
+            volText.text = `Vol: ${Math.round(masterVolume * 100)}%`;
+        }
+    }
+}
         ctx.globalAlpha = 1;
 
-        if (pauseMenuButton1.isPressed()) resumeGame();
-        else if (pauseMenuButton2.isPressed()) quitGame();
-
+        // if (pauseMenuButton1.isPressed()) resumeGame();
+        // else if (pauseMenuButton2.isPressed()) quitGame();
+        if (!settings.visible || clickedFrame !== settings) {
+            if (pauseMenuButton1.isPressed()) resumeGame();
+            else if (pauseMenuButton2.isPressed()) quitGame();
+            else if (pauseMenuButton3.isPressed()) {
+                settings.visible = true;
+                bringFrameToFront(settings);
+            }
+        }
         justClicked = false;
         // requestAnimationFrame(animate);
         setTimeout(animate, 0);
@@ -10154,9 +10226,11 @@ if(settings.visible&&clickedFrame===settings){
 
     if(toggleWall.isPressed()){
         wallsVisible = !wallsVisible;
+        toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
     }
     if(toggleSound.isPressed()){
         soundEnabled = !soundEnabled;
+        toggleSound.image = soundEnabled ? soundOnImage : soundOffImage;
     }
     if(volDown.isPressed()){
         masterVolume = Math.max(0, masterVolume - 0.1);
