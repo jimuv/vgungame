@@ -69,6 +69,7 @@ let scavHunger = 80;
 let scavThirst = 80;
 let scavRations = 0;
 let scavWater = 0;
+let scavScrap = 0;
 let hasBackpack = false;
 function getScavMods(){
     if (gameMode !== "scav") return {speed: 1, dmgDealt: 1, dmgTaken: 1};
@@ -1692,11 +1693,14 @@ function drawAirstrike() {
 
     const jet = airstrike.jet;
     if (jet) {
-        const img = new Image();
-        img.src = "assets/jet.png";
+        // const img = new Image();
+        // img.src = "assets/jet.png";
         ctx.translate(jet.x, jet.y);
         ctx.scale(jet.dir, 1);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        // ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        if (jetImage.complete && jetImage.naturalWidth !== 0) {
+            ctx.drawImage(jetImage, -jetImage.width / 2, -jetImage.height / 2);
+        }
     }
     ctx.restore();
 }
@@ -1896,6 +1900,8 @@ const deskImage = new Image();
 deskImage.src = "assets/desk.png";
 const dumpster = new Image();
 dumpster.src = "assets/dumpster.png";
+const jetImage = new Image();
+jetImage.src = "assets/jet.png";
 
 
 const commanderImage = new Image();
@@ -4243,6 +4249,26 @@ function dropScavItem(){
         interactionMessage = "";
     }, 2000);
 }
+function scrapScavItem() {
+    if (gameMode !== "scav") return;
+    const item = scavSlots[scavActiveSlot];
+    if (!item || (item.type !== "gun" && item.type !== "melee")) {
+        interactionMessage = "You can only scrap guns or melee weapons.";
+        clearTimeout(msgTimer);
+        msgTimer = setTimeout(() => {
+            interactionMessage = "";
+        }, 2000);
+        return;
+    }
+    scavScrap += 5;
+    scavSlots[scavActiveSlot] = null;
+    equipScavSlot(scavActiveSlot);
+    interactionMessage = `You scrapped your ${item.weapon.name} for 5 scrap.`;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
+}
 function spawnScavPickup(type, weapon, x, y, angle = Math.random() * Math.PI * 2) {
     const pickup = new interactable(x, y, "pickup", weapon.name, prop => {
         if (type === "ration"){
@@ -4255,6 +4281,12 @@ function spawnScavPickup(type, weapon, x, y, angle = Math.random() * Math.PI * 2
             scavWater++;
             prop.used = true;
             interactionMessage = `Water picked up (x${scavWater})`;
+            return;
+        }
+        if (type === "armor") {
+            equipArmor(weapon.armor, weapon.name);
+            prop.used = true;
+            interactionMessage = `Equipped ${weapon.name} armor!`;
             return;
         }
         if (type === "backpack"){
@@ -4391,10 +4423,19 @@ function spawnScavLoot() {
                 spawnScavPickup("backpack", {name: "Backpack"}, prop.x, prop.y);
                 interactionMessage = `You found a Backpack! (pickup to increase inventory size)`;
             }
-            else if (r < 0.50){
+            else if (r < 0.45) {
+                const armors = [
+                    {name : "Leather Armor", armor: 5},
+                    {name: "Iron Armor", armor: 10},
+                    {name: "Gold Armor", armor: 15}
+                ];
+                spawnScavPickup("armor", armors[Math.floor(Math.random() * armors.length)], prop.x, prop.y);
+                interactionMessage = `You found some Armor! (pickup to equip)`;
+            }
+            else if (r < 0.65){
                 spawnScavPickup("medkit", {name: "Medkit"}, prop.x, prop.y);
                 interactionMessage = `You found a Medkit! (pickup and press f to use)`;
-            } else if (r < 0.75) {
+            } else if (r < 0.82) {
                 spawnScavPickup("ration", {name: "Ration"}, prop.x, prop.y);
                 interactionMessage = `You found a Ration! (pickup and press f to use)`;
             } else {
@@ -4421,7 +4462,7 @@ function startScavWave(w) {
                          spawnEnemy(pool[Math.floor(Math.random() * (maxTier + 1))], position);
     }
     if (w === scavMaxWave) {
-        spawnEnemy("Minigun", [worldW / 2, worldH / 2]);
+        spawnEnemy("Minigun", [worldW / 2, 100]);
         enemyCountMax++;
     }
 }
@@ -4603,7 +4644,7 @@ function drawScavHotBar() {
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText(`1-${scavSlots.length}: Equip Slot | X: Drop Item`, canvas.width / 2, y - 20);
+    ctx.fillText(`1-${scavSlots.length}: Equip Slot | X: Drop Item | Scrap: ${scavScrap}`, canvas.width / 2, y - 20);
     if (["medkit", "bandage"].includes(scavSlots[scavActiveSlot]?.type)) {
         ctx.fillStyle = "limegreen";
         ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
@@ -4677,6 +4718,7 @@ function startScav() {
     grappleHook = null;
     scavRations = 0;
     scavWater = 0;
+    scavScrap = 0;
     scavHunger = 75;
     scavThirst = 75;
     
@@ -6188,9 +6230,9 @@ function addWall(img, x, y, width, height, bullets = "deflect") {
         bulletBehavior: bullets, solid: true, image: img, tile: true
     }));
 }
-function addProp(img, x, y, w, h, bullets = "destroy") {
+function addProp(img, x, y, w, h, bullets = "destroy", solid = true) {
     walls.push(new Wall(x, y, w, h, {
-        bulletBehavior: bullets, solid: true, image: img, tile: false, isProp: true
+        bulletBehavior: bullets, solid: solid, image: img, tile: false, isProp: true
     }));
 }
 class Wall {
@@ -6476,7 +6518,7 @@ class Floor {
     }
 }
 function addBarrel(x, y){
-    const b = new Wall(x, y, 30, 30, {bulletBehavior: "destroy", solid: true, image: crate, tile: false});
+    const b = new Wall(x, y, 30, 30, {bulletBehavior: "destroy", solid: true, image: barrelImage, tile: false});
     b.hp = 30;
     b.maxHp = 30;
     b.isBarrel = true;
@@ -6490,7 +6532,7 @@ function addGlass(x, y, w, h){
     walls.push(g);
 }   
 function addAmmoCrate(x, y){
-    const c = new Wall(x, y, 40, 40, {bulletBehavior: "destroy", solid: true, image: crate, tile: false});
+    const c = new Wall(x, y, 40, 40, {bulletBehavior: "destroy", solid: true, image: ammocrateImage, tile: false});
     c.hp = 25;
     c.maxHp = 25;
     c.isAmmoCrate = true;
@@ -7610,8 +7652,14 @@ function Map() {
         addWall(concrete, 1050, 1310, 20, 140);
         addWall(concrete, 1430, 1050, 20, 140);
         addWall(concrete, 1430, 1310, 20, 140);
-        addProp(sandbagImage, 1150, 1150, 80, 35);
-        addProp(sandbagImage, 1250, 1150, 80, 35);
+        addProp(sandbagImage, 1150, 1150, 80, 35, "penetrate", false);
+        addProp(sandbagImage, 1250, 1150, 80, 35, "penetrate", false);
+        interactables.push(new interactable(1120, 1460, "workbench", "Workbench", () => {
+            interactionMessage = `Workbench: (Scrap: ${scavScrap}) - Nothing craftable`;
+        }));
+        interactables.push(new interactable(1350, 1460, "scrapper", "Scrapper", () => {
+            scrapScavItem();
+        }))
 
         floors.push(new Floor(2020, 140, 340, 300, metal));
         addWall(concrete, 2020, 140, 340, 20);
@@ -7623,12 +7671,62 @@ function Map() {
         addDoor(2130, 420, 100, 20, false);
         addProp(server, 2070, 185, 60, 60);
         addProp(server, 2260, 185, 60, 60);
+        addProp(deskImage, 2250, 330, 70, 50, "penetrate", false);
         addBarrel(2080, 350);
+        addProp(dumpster, 1940, 180, 60, 60);
 
-        floors.push(new Floor(140, 2060, 340, 300, metal));
+        floors.push(new Floor(140, 2060, 340, 300, woodImage));
+        addWall(concrete, 140, 2340, 320, 20);
+        addWall(concrete, 140, 2060, 20, 300);
+        addWall(concrete, 460, 2060, 20, 100);
+        addWall(concrete, 460, 2240, 20, 120);
+        addWall(concrete, 140, 2060, 130, 20);
+        addWall(concrete, 370, 2060, 110, 20);
+        addDoor(270, 2060, 100, 20, false);
+        addProp(shelfImage, 180, 2270, 80, 45, "penetrate", false);
+        addProp(shelfImage, 340, 2270, 80, 45, "penetrate", false);
+        addProp(tableImage, 360, 2110, 65, 50, "penetrate", false);
+        addAmmoCrate(190, 2110);
+        addBarrel(365, 2180);
+        addProp(dumpster, 500, 2260, 60, 60);
 
-        floors.push(new Floor(2020, 2060, 340, 300, sandFloorImage)); // placeholder replace soon
+        floors.push(new Floor(2020, 2060, 340, 300, tileImage));
+        addWall(concrete, 2020, 2340, 340, 20);
+        addWall(concrete, 2340, 2060, 20, 300);
+        addWall(fence, 2020, 2060, 110, 20, "penetrate");
+        addWall(fence, 2230, 2060, 130, 20, "penetrate");
+        addWall(concrete, 2020, 2060, 20, 100);
+        addWall(concrete, 2020, 2240, 20, 120);
+        addProp(deskImage, 2070, 2120, 70, 50, "penetrate", false);
+        addProp(tableImage, 2070, 2250, 65, 50, "penetrate", false);
+        addAmmoCrate(2270, 2270);
+        addSlowZone(1950, 2080, 50, 75, 0.5, "rgba(139, 90, 43, 0.55)");
 
+        addProp(barrierImage, 1110, 260, 70, 45);
+        addProp(barrierImage, 1320, 260, 70, 45);
+        addBarrel(1130, 360);
+        addProp(barrierImage, 2160, 1120, 70, 45);
+        addProp(barrierImage, 2160, 1325, 70, 45);
+        addProp(dumpster, 2040, 1110, 60, 60);
+
+        trees.push(
+            new Tree(700, 350),
+            new Tree(650, 750),
+            new Tree(1750, 380),
+            new Tree(1800, 780),
+            new Tree(680, 1700),
+            new Tree(750, 2100),
+            new Tree(1750, 1750),
+            new Tree(1650, 2150)
+        )
+        bushes.push(
+            new Bush(820, 520),
+            new Bush(1620, 550),
+            new Bush(520, 1550),
+            new Bush(1600, 1580),
+            new Bush(350, 1050),
+            new Bush(2050, 1450)
+        )
 
         turrets.push({
             x:1050,
@@ -9028,14 +9126,14 @@ function animate(now = performance.now()) {
         walls.forEach(wall => {
             if (bossFightActive && wall.bosswall) return;
             wall.draw(ctx);
-            if (wall.isBarrel) {
-                ctx.fillStyle = "rgba(255,0,0,0.45)";
-                ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
-            }
-            if (wall.isAmmoCrate){
-                ctx.fillStyle = "rgba(0,0,255,0.45)";
-                ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
-            }
+            // if (wall.isBarrel) {
+            //     ctx.fillStyle = "rgba(255,0,0,0.45)";
+            //     ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+            // }
+            // if (wall.isAmmoCrate){
+            //     ctx.fillStyle = "rgba(0,0,255,0.45)";
+            //     ctx.fillRect(wall.x, wall.y, wall.width, wall.height);
+            // }
             if (wall.hp !== undefined && !wall.isGlass) {
                 drawWallBar(wall);
             }
