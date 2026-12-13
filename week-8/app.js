@@ -41,6 +41,7 @@ let gameScreen = "mainMenu";
 let gameMode = null;
 let waveDifficulty = "easy";
 let selectedMap = "default";
+let controlsHint = false;
 const maps = ["default", "map1", "map2"];
 // Placeholders
 let enemyCountMax=2;
@@ -2988,6 +2989,10 @@ document.addEventListener("keydown", (event) => {
 window.addEventListener("keydown", (e) => {
     if (e.repeat || gameScreen !== "game" || rebinding) return;
     const k = e.key.toLowerCase();
+    if (k === "k") {
+        controlsHint = !controlsHint;
+        return;
+    }
     if (k === "escape" || k === "p") {
         canvas.style.cursor = "default"
         if (paused) resumeGame();
@@ -10820,6 +10825,7 @@ canvas.style.cursor = "default"
         drawTrainingArrow();
         drawScavHUD();
         drawScavHotBar();
+        drawControlsHint();
         if (Date.now() < sandevistanUntil) {
             ctx.save();
             ctx.fillStyle = "rgba(0, 245, 212, 0.05)";
@@ -10864,7 +10870,21 @@ canvas.style.cursor = "default"
     // requestAnimationFrame(animate);
     setTimeout(animate, 0);
 }
-
+function drawControlsHint() {
+    if (!controlsHint) return;
+    screenSpace(() => {
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+        ctx.fillRect(10, canvas.height - 60, 450, 50);
+        ctx.fillStyle = "white";
+        ctx.font = "16px Arial";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Controls: WASD to move, F - Shoot, G - Melee",
+            20, canvas.height - 35);
+        ctx.restore();
+    })
+}
 const asScreen = fn => (... a) => screenSpace(() => fn(...a));
 drawHUD = asScreen(drawHUD);
 drawAbilityBar = asScreen(drawAbilityBar);
