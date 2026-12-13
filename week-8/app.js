@@ -9312,6 +9312,42 @@ for (const ball of balls) {
     if (ball.isEnemy && !ball.isDead){
         let best = null;
         let bestDist = Infinity;
+        if (ball.weapon === "Medic") {
+            let lowest = 1;
+            for (const b of balls) {
+                if (!b.isEnemy || b === ball || b.isDead || b.remove || b.weapon === "Researcher") continue;
+                const ratio = b.health / b.maxHealth;
+                if (ratio < lowest) {
+                    lowest = ratio;
+                    best = b;
+                }
+            }
+            if (!best) {
+                for (const b of balls) {
+                    if (!b.isEnemy || b === ball || b.isDead || b.remove || b.weapon === "Researcher") continue;
+                    const d = Math.hypot(b.x - ball.x, b.y - ball.y);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        best = b;
+                    }
+                }
+            }
+
+            if (!best) {
+                for (const b of balls) {
+            if (!(b.isPlayer || b.isAlly) || b.isDead || b.remove) continue;
+            if (b.isPlayer && Date.now() < (b.cloakUntil || 0)) continue;
+            if (ball.weapon === "Researcher" && !b.isPlayer) continue;
+            const d = Math.hypot(b.x - ball.x, b.y - ball.y) * (b.isPlayer ? 0.8 : 1);
+            if (d < bestDist) {
+                bestDist = d;
+                best = b;
+            }
+        }
+        
+            }
+
+        } else {
         for (const b of balls) {
             if (!(b.isPlayer || b.isAlly) || b.isDead || b.remove) continue;
             if (b.isPlayer && Date.now() < (b.cloakUntil || 0)) continue;
@@ -9321,6 +9357,7 @@ for (const ball of balls) {
                 bestDist = d;
                 best = b;
             }
+        }
         }
         ball.target = best;
         if (best) {
