@@ -32,6 +32,8 @@ For interactables, press E to interact with objects (such as doors, batteries, b
 
 For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and '1' '2' '3' '4' or '5' to swap. For rations and drinking, press '6' or '7' to consume. For medkits/bandages, press f when holding.
 
+For others/misc, Press K for controls hint and Shift + B for FPS counter
+
 There are also environment interactables, where a ball goes over it and get debuffs/buffs. (Hazards, mud, etc)
 
 You could rebind keys on the keybinds menu, which you can get to by going to settings then clicking keybinds (refer to Game ui section)
@@ -60,7 +62,7 @@ There are 6 classes: Default, Heavy, Scout, Sniper, Medic and Engineer
 
 The engineer is one of the special classes, and only they have access to the abilities t+4, t+5, t+6 which is building, demolishing, and turret, other classes cannot use these
 
-The rest uses t+4 only, which the heavy has slam, scout has grapple, and sniper has cloak
+The rest uses t+4 only, which the heavy has slam, scout has grapple, and sniper has cloak (the sandevistan, bought in shop uses up t+4, which moves others up 1)
 
 The medic is also a special class, with passive healing
 
@@ -75,12 +77,12 @@ You could purchase in each category, and go through multiple pages if there is a
 
 In the gun section, there are different unique guns you can try out
 
-In the skins section, there is many items that costs money, you can obtain these by killing enemies (the red balls), which you can now equip the item once buying it and owning it. Utilities are not one time purchase, which you can buy multiple times, costing you money each time.
+In the skins section, there is many items that costs money, you can obtain these by killing enemies (the red balls), which you can now equip the item once buying it and owning it. Utilities are not one time purchase (with exceptions), which you can buy multiple times, costing you money each time.
 
 Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded (War Coins is used as currency).
 
 #### Enemies
-So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo (+10 as of now), and a bounty amount based on the difficulty of the enemy. (refer to the index/web bounty tab for further info) 
+So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo, war coins, and a bounty amount based on the difficulty of the enemy. (refer to the index/web bounty tab for further info) 
 
 There are special enemies I added (week 2) which are: the medic enemy, which heals its surroundings, the shielder which has bullet resistance (30% damage taken), (week 4): mutant, bomber, (week 5): Tank (vehicle), Summoner, Flamethrower, Minigun (with speech bubbles), (week 6): Outpost Commander
 
@@ -102,11 +104,11 @@ For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 On the mode selection screen, there are also achievements that can be viewed on the top right corner. Same for the modifiers, which can increase the game difficulty but gives more rewards.
 
 # Notes
-As of now, there are multiple modes, I am currently working on the Story modes (now at 9 chapters). This is a game updated on top of multiple weeks.
+As of now, there are multiple modes, I am currently working on the Story modes (now at 10 chapters). This is a game updated on top of multiple weeks.
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 
-Right here should be within a week-7 folder, so it should be separate from the main as of now which is was used for week 2
+Right here should be within a week-8 folder, so it should be separate from the main as of now which is was used for week 2
 
 <!-- This game is intended for PC though I am trying to make it so mobile can play it too, which as of now its partially playable. -->
 
