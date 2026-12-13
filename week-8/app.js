@@ -3272,6 +3272,8 @@ window.addEventListener("keydown", (event)=>{
         }
     }
     if (event.key.toLowerCase() === "e" && !event.repeat) {
+        const player = balls.find(ball => ball.isPlayer);
+        if (!player || player.isDead) return;
         if (carriedItem) {
             dropCarriedItem();
             }
@@ -4283,13 +4285,15 @@ function spawnRoamingScavs(count = 6){
     for (let i = 0; i < count; i++) {
         let x;
         let y;
-        let blocked;
 
         do {
             x = 80 + Math.random() * (worldW - 160);
             y = 80 + Math.random() * (worldH - 160);
 
-        } while (x > 350 && x < 1650 && y > 350 && y < 1650);
+        } while (x > 350 && x < 1650 && y > 350 && y < 1650
+            || ((x < 500 || x > 1500) && (y < 460 || y > 1540))
+            || walls.some(wall => wall.solid && x + 30 > wall.x && x- 30 < wall.x + wall.width && y + 30 > wall.y && y - 30 < wall.y + wall.height)
+        );
 
         const weapon = pool[Math.floor(Math.random() * pool.length)];
         spawnEnemy(weapon, [x, y]);
@@ -4643,7 +4647,7 @@ function startScav() {
     equipScavSlot(0);
     scavWave = 1;
     scavPhase = "scavenge";
-    scavTimerEnd = Date.now() + 30000;
+    scavTimerEnd = Date.now() + 35000;
     balls = balls.filter(ball => ball.isPlayer);
     objects = [];
     explosions = [];
@@ -5742,6 +5746,15 @@ class melee {
                     }
                 }
                 
+            }
+            for (const wall of walls) {
+                if (wall.hp !== undefined && wall.solid && !this.hitEnemies.has(wall)) {
+                    const dist = Math.hypot(wall.x + wall.width / 2 - player.x, wall.y + wall.height / 2 - player.y);
+                    if (dist <= this.range + Math.max(wall.width, wall.height) / 2) {
+                        this.hitEnemies.add(wall);
+                        wall.hp -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
+                    }
+                }
             }
             if (progress >= 1) {
                     this.swinging = false;
@@ -7791,10 +7804,13 @@ class interactable {
         }
         ctx.fillStyle = this.type === "pickup" ? "rgba(255, 215, 0, 0.75)" : this.active ? "rgba(0, 255, 0, 0.5)" : "rgba(255, 0, 0, 0.5)";
         ctx.fillRect(this.x, this.y, this.width, this.height);
-
+        
         ctx.fillStyle = isDarkMode ? "white" : "black";
         ctx.font = "12px Arial";
         ctx.textAlign = "center";
+        ctx.strokeStyle = isDarkMode ? "black" : "white";
+        ctx.lineWidth = 1;
+        ctx.strokeText((this.type === "pickup" ? this.message : this.type.toUpperCase()), this.x + 17, this.y + 48);
         ctx.fillText(this.type === "pickup" ? this.message : this.type.toUpperCase(), this.x + 17, this.y + 48);
 
     }
@@ -9015,6 +9031,9 @@ function animate(now = performance.now()) {
         ctx.fillStyle = isDarkMode ? "#ffffff" : "#000000";
         ctx.font = "16px Arial";
         ctx.textAlign = "center";
+        ctx.strokeStyle = isDarkMode ? "#000000" : "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.strokeText("Press E to interact", nearbyInteractable.x, nearbyInteractable.y - 20);
         ctx.fillText("Press E to interact", nearbyInteractable.x, nearbyInteractable.y - 20);
 
         // screenSpace(() => {
@@ -10132,26 +10151,44 @@ function getWallWaypoint(ball, player) {
     const cellSize = 10;
     const cols = Math.floor(worldW / cellSize);
     const rows = Math.floor(worldH / cellSize);
-    const isCellWalkable = (col, row) => {
-        const x = col * cellSize + cellSize / 2;
-        const y = row * cellSize + cellSize / 2;
-        if (x < radius || x > worldW - radius || y < radius || y > worldH - radius) {
-            return false;
-        }
-        for (const wall of walls) {
-            if (!wall.solid || (bossFightActive && wall.bosswall)) continue;
-            if (big && wall.isProp) continue;
-            const closestX = Math.max(wall.x, Math.min(x, wall.x + wall.width));
-            const closestY = Math.max(wall.y, Math.min(y, wall.y + wall.height));
-            const dx = x - closestX;
-            const dy = y - closestY;
-            if (dx * dx + dy * dy < (radius + 1) * (radius + 1)) {
-                return false;
+    // const isCellWalkable = (col, row) => {
+    //     const x = col * cellSize + cellSize / 2;
+    //     const y = row * cellSize + cellSize / 2;
+    //     if (x < radius || x > worldW - radius || y < radius || y > worldH - radius) {
+    //         return false;
+    //     }
+    //     for (const wall of walls) {
+    //         if (!wall.solid || (bossFightActive && wall.bosswall)) continue;
+    //         if (big && wall.isProp) continue;
+    //         const closestX = Math.max(wall.x, Math.min(x, wall.x + wall.width));
+    //         const closestY = Math.max(wall.y, Math.min(y, wall.y + wall.height));
+    //         const dx = x - closestX;
+    //         const dy = y - closestY;
+    //         if (dx * dx + dy * dy < (radius + 1) * (radius + 1)) {
+    //             return false;
+    //         }
+    //     }
+    //     return true;
+    // };
+    const walkable = new Array(cols * rows).fill(true);
+    const padding = radius - 2;
+    for (const wall of walls) {
+        if (!wall.solid || (bossFightActive && wall.bosswall)) continue;
+        if (big && wall.isProp) continue;
+        const startCol = Math.max(0, Math.floor((wall.x - padding) / cellSize));
+        const endCol = Math.min(cols - 1, Math.floor((wall.x + wall.width + padding) / cellSize));
+        const startRow = Math.max(0, Math.floor((wall.y - padding) / cellSize));
+        const endRow = Math.min(rows - 1, Math.floor((wall.y + wall.height + padding) / cellSize));
+        for (let row = startRow; row <= endRow; row++) {
+            for (let col = startCol; col <= endCol; col++) {
+                walkable[row * cols + col] = false;
             }
         }
-        return true;
-    };
-
+    }
+    const border = Math.floor(padding / cellSize);
+    const isCellWalkable = (col, row) =>
+        col >= border && col < cols - border && row >= border && row < rows - border && walkable[row * cols + col];
+    
     const findNearestWalkableCell = (startCol, startRow) => {
         const cx = Math.max(0, Math.min(cols - 1, Math.floor(startCol / cellSize)));
         const cy = Math.max(0, Math.min(rows - 1, Math.floor(startRow / cellSize)));
@@ -10183,7 +10220,7 @@ function getWallWaypoint(ball, player) {
     if (start === goal) return null;
 
     const parent = new Array(cols * rows).fill(-1);
-    const visited = new Set([start]);
+    // const visited = new Set([start]);
     const queue = [];
     let head = 0;
     let tail = 0;
@@ -10194,7 +10231,12 @@ function getWallWaypoint(ball, player) {
         { dx: -1, dy: 0 },
         { dx: 1, dy: 0 },
         { dx: 0, dy: -1 },
-        { dx: 0, dy: 1 }
+        // { dx: 0, dy: 1 }
+        { dx: 0, dy: 1 },
+        { dx: -1, dy: -1 },
+        { dx: 1, dy: -1 },
+        { dx: -1, dy: 1 },
+        { dx: 1, dy: 1 }
     ];
 
     let found = false;
@@ -10212,8 +10254,9 @@ function getWallWaypoint(ball, player) {
             const newRow = currentRow + dir.dy;
             if (newCol >= 0 && newCol < cols && newRow >= 0 && newRow < rows) {
                 const newIndex = newRow * cols + newCol;
-                if (!visited.has(newIndex) && isCellWalkable(newCol, newRow)) {
-                    visited.add(newIndex);
+                // if (!visited.has(newIndex) && isCellWalkable(newCol, newRow)) {
+                //     visited.add(newIndex);
+                if (parent[newIndex] === -1 && isCellWalkable(newCol, newRow)) {
                     queue[tail++] = newIndex;
                     parent[newIndex] = current;
                 }
@@ -10221,7 +10264,7 @@ function getWallWaypoint(ball, player) {
         }
     }
 
-    if (!found) return null;
+    if (!found) return ball.pathCache ? ball.pathCache.points[Math.min(ball.pathCache.idx + 2, ball.pathCache.points.length - 1)] : null;
 
     const path = [];
     let current = goal;
