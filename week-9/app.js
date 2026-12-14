@@ -1615,6 +1615,85 @@ const storyChapters = {
             dialogue: [["Commander", "Okay, we will breach the HQ, lets regroup"],],
             map: "map14p6"
         }]
+    },
+    
+
+    11: {
+        title: "Chapter 11: The Placeholder",
+        map: "map14p1",
+        stages: [{
+            map: "map14p1",
+            dialogue: [
+                ["Commander", "Placeholder"],
+                ["Unknown", "Placeholder"],
+                ["Commander", "Placeholder"]
+            ],
+            enemies: ["Pistol"],
+            reward: 20,
+            objective: {
+                type: "blackout",
+            }
+        },
+    {
+            map: "map14p2",
+            dialogue: [
+                ["Commander", "Placeholder"],
+                ["Commander", "Placeholder"]
+            ],
+            enemies: ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Shotgun", "Shotgun"],
+            reward: 25,
+        },
+        {
+            map: "map14p3",
+            dialogue: [["Unknown", "Placeholder"],
+        ["Commander", "Placeholder"]],
+            
+            enemies: ["AK47", "AK47", "Sniper", "Katana", "Katana", "Katana"],
+            reward: 30,
+            objective: {
+                type: "capture",
+                x: 400,
+                y: 300,
+                radius: 65,
+                duration: 8
+            }
+        },
+        {
+            map: "map14p4",
+            dialogue: [["Commander", "Placeholder"],
+        ["Commander", "Placeholder"]],
+            enemies: ["Bomber", "Bomber", "Flamethrower", "Pistol", "Pistol"],
+            reward: 30,
+            objective: {
+                type: "power",
+                bx: 140,
+                by: 460,
+                gx: 650,
+                gy: 260
+            }
+        },
+        {
+            map: "map14p5",
+            dialogue: [["Commander", "Placeholder"],
+        ["Commander", "Placeholder"]],
+            allies: ["Pistol", "Shotgun"],
+            enemies: ["Tank", "Shielder", "Medic", "AK47", "AK47"],
+            reward: 45
+        },
+        {
+            map: "map14p6",
+            dialogue: [["Unknown", "Placeholder"],
+            ["Unknown", "Placeholder"],
+            ["Commander", "Placeholder"]],
+            enemies: ["Outpost Commander", "Minigun", "Sniper", "Sniper", "Medic"],
+            reward: 75,
+            alarm: true
+        },
+    ],
+        outro: [{
+            dialogue: [["Commander", "Placeholder"],],
+            map: "map14p6"
+        }]
     }
 }
 
@@ -2193,6 +2272,9 @@ function updateStory(){
                 storyObjectiveComplete = true;
             });
             storyPhase = "collect";
+        } else if (stage.objective?.type === "blackout") {
+            blackoutActive = true;
+            storyPhase = "collect";
         } else if (stage.objective?.type === "do") {
             storyObjectiveComplete = false;
             storyPhase = "collect";
@@ -2503,6 +2585,7 @@ let abilityKey = [false,false];
 let grenades = [];
 let speedBoost = 0;
 let sandevistanUntil = 0;
+let blackoutActive = false;
 
 function useAbility(index, player){
     // const ability = (selectedClass === "scout" && index === 3) ? abilities[5] : abilities[index];
@@ -2969,11 +3052,7 @@ let currentCategory = "Guns";
 note: mouseX --> aimX, mouseY --> aimY
 plans (not implemented yet):
 
-spear:
-lunge (hold charge)
 
---> revamp/ new wave mode (scav mode)
-10 waves, scavenge for guns, ammo, and survive
 for mobile: add touch controls and improve shooting, draggable aim?
 
 for gameplay: add random events (2x money multiplier?) --> use for crates? csgo style (also maybe for skins, accessories, etc)
@@ -2982,20 +3061,14 @@ add sound
 add skill tree (upgrades)
 
 other fun options: 2 player in 1 device mode?
+
 map creation? (will need export/import)
 
 */
 
 /*
 
-story addons:
--pre shop
--Save data, new currency, story coins?
 
-
-future bug fixes?:
-conflict with interactables
-playtest with classes
 */
 let balls =[
     { x: canvas.width / 2, y: canvas.height / 2, dx: 0, dy: 0 ,color: "blue",radius: radius,isPlayer: true, health: getMaxHealth(), maxHealth: getMaxHealth(),hit: false, isDead: false, weapon: null, remove: false, ammo: Infinity, isProjectile: false, createdAt: null, following: false, speed: stats.speed, size: 1, dodgeCooldown: 0}
@@ -3685,6 +3758,8 @@ function drawChapterSelect() {
             startStoryChapter(9);
         } else if (chapterSelectButtons[10].isPressed()) {
             startStoryChapter(10);
+        } else if (chapterSelectButtons[11].isPressed()) {
+            startStoryChapter(11);
         }
         justClicked = false;
     }
@@ -3761,7 +3836,8 @@ const chapterSelectButtons = [
     new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
     new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
     new Button(550, 400, 200, 50, "Chapter 9", "lightblue", 0.5),
-    new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5)
+    new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5),
+    new Button(550, 500, 200, 50, "Chapter 11", "lightblue", 0.5),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -4747,6 +4823,25 @@ function drawScavHotBar() {
         ctx.fillStyle = "limegreen";
         ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
     }
+    ctx.restore();
+}
+function drawBlackout() {
+    if (!blackoutActive) return;
+    const player = balls.find(ball => ball.isPlayer);
+    if (!player) return;
+
+    const angle = Math.atan2(aimY - player.y, aimX - player.x);
+    const spread = Math.PI / 6;
+    const range = 300;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, worldW, worldH);
+    ctx.moveTo(player.x, player.y);
+    ctx.arc(player.x, player.y, range, angle - spread / 2, angle + spread / 2);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.94)";
+    ctx.fill("evenodd");
     ctx.restore();
 }
 function drawScavStorm() {
@@ -11078,6 +11173,7 @@ canvas.style.cursor = "default"
         drawRailBeams();
         drawAirstrike();
         drawScavStorm();
+        drawBlackout();
         ctx.restore();
 
 
