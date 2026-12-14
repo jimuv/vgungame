@@ -22,15 +22,15 @@ For gamemodes, there is sandbox, 5 wave, Normal mode,  Hard mode, endless mode, 
 Note: after completing 5 Wave mode or other gamemodes, There are 3 buttons, which allows you to retry, go to next difficulty, and mode selection.
 
 ### Keybinds
-The basics of this game is that you press 'f' to shoot, 'g' to melee, and shortcuts are 'm' for menu, 'n' for shop, 'h' for toggling enemy healthbars, and 'esc' or 'p' to pause/resume the game
+The basics of this game is that you press 'f' to shoot, 'g' to melee, and shortcuts are 'm' for menu, 'n' for shop, 'h' for toggling enemy healthbars, and 'esc' or 'p' to pause/resume the game (note: spear has hold 'g' to charge)
 
-For abilities, you hold 't', and press either '1' '2' '3' '4' or '5' to choose which to use, as of now there are grenade, speed, shield (build/demolish is exclusive to engineer class, refer to class selection)
+For abilities, you hold 't', and press either from '1' - '7' to choose which to use, as of now there are grenade, speed, shield (build/demolish is exclusive to engineer class, refer to class selection)
 
 For player movement, use WASD to move in 4 directions, "Q" to dash forward, and "Shift" to sprint.
 
 For interactables, press E to interact with objects (such as doors, batteries, bags, terminals, mystery box, etc.)
 
-For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and '1' '2' '3' '4' or '5' to swap. For rations and drinking, press '6' or '7' to consume. For medkits/bandages, press f when holding.
+For the scav mode gamemode, which uses an inventory, press 'X' to drop an item, and from '1' '2' '3' '4' or '5' to swap. For rations and drinking, press '6' or '7' to consume. For medkits/bandages, press f when holding.
 
 For others/misc, Press K for controls hint and Shift + B for FPS counter
 
@@ -104,6 +104,8 @@ So in the game, there are different types of modes, the tutorial covers the basi
 For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 
 On the mode selection screen, there are also achievements that can be viewed on the top right corner. Same for the modifiers, which can increase the game difficulty but gives more rewards.
+
+The scav mode is a 2500x2500 map, with storm, looting, hunger/thrist, scrapping, crafting, and 10 waves.
 
 # Notes
 As of now, there are multiple modes, I am currently working on the Story modes (now at 10 chapters). This is a game updated on top of multiple weeks.
