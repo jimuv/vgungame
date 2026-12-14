@@ -4837,8 +4837,9 @@ function drawBlackout() {
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, worldW, worldH);
-    ctx.moveTo(player.x, player.y);
+    ctx.moveTo(player.x + Math.cos(angle - spread / 2) * range, player.y + Math.sin(angle - spread / 2) * range);
     ctx.arc(player.x, player.y, range, angle - spread / 2, angle + spread / 2);
+    ctx.arc(player.x, player.y, 30, angle + spread, angle - spread, false);
     ctx.closePath();
     ctx.fillStyle = "rgba(0, 0, 0, 0.94)";
     ctx.fill("evenodd");
