@@ -311,7 +311,7 @@ function clearGame() {
 const achievementsList = [
     {id: "first_blood", title: "First Blood", desc: "Kill your first enemy" },
     {id: "combo_5", title: "Nice Combo", desc: "Get a 5x combo"},
-    {id: "barrel_boom", title: "BOOM!", desc: "Destroy an explosive barrel"},
+    {id: "barrel_boom", title: "2x BOOM!", desc: "Destroy an explosive barrel"},
     {id: "mystery_box", title: "rolll roll roll", desc: "roll a weapon from the mystey box"}
 ];
 const unlockedAchievements = new Set();
@@ -1734,6 +1734,7 @@ const weaponDescriptions = {
     "Pistol": "Basic gun",
     "Dual Wield": "Two pistols",
     "Shotgun": "Close range gun",
+    "Double Barrel": "BOOM, alot of pellets",
     "Sniper": "Long range gun",
     "Explosive Sniper": "Special long range gun",
     "Katana": "Basic melee",
@@ -1791,6 +1792,7 @@ accessoryImages["Shield"].src = "assets/Shield.png";
 const weaponImages= {
     "Pistol": new Image(),
     "Shotgun": new Image(),
+    "Double Barrel": new Image(),
     "Sniper": new Image(),
     "Explosive Sniper": new Image(),
     "Katana": new Image(),
@@ -1817,6 +1819,7 @@ const weaponImages= {
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
+weaponImages["Double Barrel"].src = "assets/Shotgun.png";
 weaponImages["Sniper"].src = "assets/Sniper.png";
 weaponImages["Explosive Sniper"].src = "assets/Sniper.png";
 weaponImages["Katana"].src = "assets/Katana.png";
@@ -5517,7 +5520,7 @@ class Gun {
             this.offsetX=10;
             this.offsetY=0;
         }
-        if(this.name==="Shotgun"){
+        if(this.name==="Shotgun" || this.name === "Double Barrel"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -5578,7 +5581,7 @@ class Gun {
         if (!this.canShoot()) return [];
 
         this.lastShot = Date.now();
-        if (this.name === "Shotgun" || this.name === "AA12") {
+        if (this.name === "Shotgun" || this.name === "AA12" || this.name === "Double Barrel") {
             playShootSound(shootSound3);
         } else if (this.name === "Sniper" || this.name === "Explosive Sniper" || this.name === "Railgun" || this.name === "Desert Eagle") {
             playShootSound(shootSound2);
@@ -8327,6 +8330,7 @@ const loadoutItems = [
     {name: "Frost Blade", cost: 35, isMelee : true, action: () => currentMelee = frostblade},
     {name: "Spear", cost: 15, isMelee : true, action: () => currentMelee = spear},
     {name: "Vampire Dagger", cost: 40, isMelee : true, action: () => currentMelee = vampiredagger},
+    {name: "Double Barrel", cost: 35, action: () => currentWeapon = weapons.DoubleBarrel},
     
 ];
 
@@ -8363,6 +8367,7 @@ const weapons = {
     Uzi: new Gun("Uzi", 6, 12, 320, 8, 1, 0.3),
     AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45),
     None: new Gun("None", 0, 0, 0),
+    DoubleBarrel: new Gun("Double Barrel", 14, 0.65, 40, 6, 7, 0.65),
 };
 
 const shopItems = {
@@ -8391,6 +8396,7 @@ const shopItems = {
         { name: "Frost Blade", price: 45, oneTime: true, action: () => currentMelee = frostblade},
         { name: "Spear", price: 15, oneTime: true, action: () => currentMelee = spear},
         { name: "Vampire Dagger", price: 45, oneTime: true, action: () => currentMelee = vampiredagger},
+        { name: "Double Barrel", price: 45, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
     ],
 
     Utility: [
@@ -10380,6 +10386,11 @@ if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || g
     if (currentWeapon.name === "Burst Rifle" && !fWasPressed){
         // currentWeapon.shootBurst(player,mouseX, mouseY, 3, 75);
         currentWeapon.shootBurst(player, aimX, aimY, 3, 75);
+        if (gameMode === "tutorial" && tutorialStep === 5) {
+            tutorialShots++;
+        }
+    } else if (currentWeapon.name === "Double Barrel" && !fWasPressed) {
+        currentWeapon.shootBurst(player, aimX, aimY, 2, 140);
         if (gameMode === "tutorial" && tutorialStep === 5) {
             tutorialShots++;
         }
