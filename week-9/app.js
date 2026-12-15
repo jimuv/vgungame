@@ -1619,7 +1619,7 @@ const storyChapters = {
     
 
     11: {
-        title: "Chapter 11: The Placeholder",
+        title: "Chapter 11: The Breach",
         map: "map14p1",
         stages: [{
             map: "map14p1",
@@ -1631,7 +1631,12 @@ const storyChapters = {
             enemies: ["Pistol"],
             reward: 20,
             objective: {
-                type: "blackout",
+                type: "interact",
+                x: 640,
+                y: 225,
+                propType: "vent",
+                label: "Side Vent",
+                msg: "Climbing into vent"
             }
         },
     {
@@ -1640,8 +1645,24 @@ const storyChapters = {
                 ["Commander", "Placeholder"],
                 ["Commander", "Placeholder"]
             ],
-            enemies: ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Shotgun", "Shotgun"],
+            enemies: [],
             reward: 25,
+            objective: {
+            type: "cutscene",
+            vent: true,
+            actors: [
+                {name: "guard", x: 400, y: 300, color: "red"},
+                {name: "researcher", x: 740, y: 300, color: "plum"}
+            ],
+            steps: [
+            {type: "move", actor: "researcher", x: 450, y: 300, speed: 2},
+            {type: "dialogue", speaker: "Outpost Commander", text: "heh"},
+            {type: "dialogue", speaker: "Researcher", text: "ahahaha"},
+            {type: "color", actor: "researcher", color: "black"},
+            {type: "move", actor: "researcher", x: 450, y: -40, speed: 2},
+            {type: "wait", ms: 1000},
+            ]
+        }
         },
         {
             map: "map14p3",
@@ -1707,8 +1728,95 @@ function releaseMonster() {
     createExplosion(450, 175, 100, 80);
     spawnEnemy("Mutant", [450, 175]);
 }
+let cutscene = null;
 let airstrike = null;
 
+function startCutscene(obj) {
+    cutscene = {
+        actors: obj.actors.map(a => ({...a})),
+        steps: obj.steps,
+        index: 0,
+        vent: !!obj.vent,
+        started: false,
+        wait: 0
+    }
+}
+
+function updateCutscene() {
+    if (!cutscene) return true;
+    keys = {};
+    const step = cutscene.steps[cutscene.index];
+    if (!step) return true;
+
+    if (step.type === "move") {
+        const actor = cutscene.actors.find(a => a.name === step.actor);
+        if (!actor) {
+            cutscene.index++;
+            return false;
+        }
+        const dx = step.x - actor.x;
+        const dy = step.y - actor.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const speed = (step.speed || 2) * dt;
+        if (dist <= speed + 1) {
+            actor.x = step.x;
+            actor.y = step.y;
+            cutscene.index++;
+        } else {
+            actor.x += (dx / dist) * speed;
+            actor.y += (dy / dist) * speed;
+        }
+    } else if (step.type === "dialogue") {
+        if (!cutscene.started) {
+            cutscene.started = true;
+            showDialogue(step.text, step.speaker, speakerImages[step.speaker] || null, true);
+        } else if (!currentDialogue && dialogueQueue.length === 0){
+            cutscene.started = false;
+            cutscene.index++;
+        }
+        } else if (step.type === "wait") {
+            if (!cutscene.started) {
+                cutscene.started = true;
+                cutscene.wait = Date.now() + (step.ms || 500);
+            } else if (Date.now() >= cutscene.wait) {
+                cutscene.started = false;
+                cutscene.index++;
+            }
+        } else if (step.type === "color") {
+            const actor = cutscene.actors.find(a => a.name === step.actor);
+            if (actor) {
+                actor.color = step.color;
+            }
+            cutscene.index++;
+
+    
+    }
+    return cutscene.index >= cutscene.steps.length;
+}
+function drawCutscene() {
+    if (!cutscene) return;
+    for (const actor of cutscene.actors) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(actor.x, actor.y, 20 * (actor.size || 1), 0, Math.PI * 2);
+        ctx.fillStyle = actor.color;
+        ctx.fill();
+        ctx.restore();
+    }
+    if (cutscene.vent) {
+        screenSpace(()=> {
+            ctx.save();
+            ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+            ctx.fillRect(0, 0, canvas.width, 55);
+            ctx.fillRect(0, canvas.height - 55, canvas.width, 55);
+            ctx.fillRect(0, 0, 55, canvas.height);
+            ctx.fillRect(canvas.width - 55, 0, 55, canvas.height);
+            ctx.fillStyle = "white";
+            ctx.fillText("Inside Vent", canvas.width / 2, 30);
+            ctx.restore();
+        })
+    }
+}
 function startAirstrike(duration) {
     airstrike = {
         start: Date.now(),
@@ -2169,6 +2277,7 @@ function startStoryChapter(n){
 function beginStoryStage() {
     const stage = storyChapters[storyChapter].stages[storyStage];
     clearDialogue();
+    blackoutActive = false;
     if (storyChapter === "training"){
         menu.visible = false;
         shopmenu.visible = false;
@@ -2272,9 +2381,29 @@ function updateStory(){
                 storyObjectiveComplete = true;
             });
             storyPhase = "collect";
-        } else if (stage.objective?.type === "blackout") {
-            blackoutActive = true;
+        } else if (stage.objective?.type === "interact") {
+            storyObjectiveComplete = false;
+            if (stage.blackout) blackoutActive = true;
+
+            interactables.push(new interactable(stage.objective.x, stage.objective.y, stage.objective.propType || "vent", stage.objective.label || "Vent", prop => {
+                    prop.used = true;
+                    prop.active = true;
+                    storyObjectiveComplete = true;
+                    interactionMessage = stage.objective.msg || "Entered vent";
+                }
+            ));
             storyPhase = "collect";
+        } else if (stage.objective?.type === "cutscene") {
+            storyPhase = "cutscene";
+            startCutscene(stage.objective);
+        }else if (stage.objective?.type === "blackout") {
+            blackoutActive = true;
+            enemyCounter = 0;
+            enemyCountMax = stage.enemies.length;
+            for (const weapon of stage.enemies) {
+                spawnEnemy(weapon, pickEnemySpawn());
+            }
+            storyPhase = "fight";
         } else if (stage.objective?.type === "do") {
             storyObjectiveComplete = false;
             storyPhase = "collect";
@@ -2371,6 +2500,12 @@ function updateStory(){
         Map();
     } 
     else {
+        beginStoryStage();
+    }
+} else if (storyPhase === "cutscene") {
+    if (updateCutscene()) {
+        cutscene = null;
+        storyStage++;
         beginStoryStage();
     }
 } else if (storyPhase === "airstrike") {
@@ -3064,6 +3199,8 @@ other fun options: 2 player in 1 device mode?
 
 map creation? (will need export/import)
 
+-Map editor
+-Block based map creation (engineer, but )
 */
 
 /*
@@ -3723,7 +3860,7 @@ function drawChapterSelect() {
     ctx.textBaseline = "top";
     ctx.fillText("Story Mode", canvas.width / 2, 80);
     for (const b of chapterSelectButtons) b.draw(ctx);
-    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10];
+    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10, 11];
     for (let i = 0; i < chapterSelectButtons.length; i++) {
         const b = chapterSelectButtons[i];
         const chapterNum = chapterMap[i];
@@ -8762,6 +8899,8 @@ function quitGame() {
     rebinding = null;
     speedBoost = 0;
     sandevistanUntil = 0;
+    blackoutActive = false;
+    cutscene = null;
     combo = 0;
     comboTimer = 0;
     for (const a of abilities) a.lastUsed = -Infinity;
@@ -9536,7 +9675,7 @@ function animate(now = performance.now()) {
     updateScav();
     updateTraining();
     updateInteractables();
-    if (airstrike && storyPhase !== "airstrike") {
+    if (airstrike && (storyPhase !== "airstrike" && storyPhase !== "cutscene")) {
         if (updateAirstrike()) {
             endAirstrike();
         }
@@ -9727,7 +9866,7 @@ function animate(now = performance.now()) {
         }
     }
 for (const ball of balls) {
-    if(!ball.isPlayer || storyPhase !== "airstrike"){
+    if(!ball.isPlayer || (storyPhase !== "airstrike" && storyPhase !== "cutscene")){
     if (ball.isFlame){
     const age = Math.min((Date.now() - ball.createdAt) / ball.life, 1);
     ball.radius += 0.1 * dt;
@@ -10411,7 +10550,7 @@ if (player) {
     // currentWeapon.translate(mouseX - player.x, mouseY - player.y);
     currentWeapon.translate(aimX - player.x, aimY - player.y);
     
-    if (storyPhase !== "airstrike") gunDraw();
+    if (storyPhase !== "airstrike" && storyPhase !== "cutscene") gunDraw();
     // currentMelee.update(player,mouseX, mouseY);
     // currentMelee.draw(ctx, player, mouseX, mouseY);
     currentMelee.update(player, aimX, aimY);
@@ -10441,7 +10580,7 @@ if (player) {
             player.radius * 2
         );
     }
-    if (storyPhase !== "airstrike") getAccessory();
+    if (storyPhase !== "airstrike" && storyPhase !== "cutscene") getAccessory();
     updateAbilities(player);
     updateTurrets(player);
     updateGrapple(player);
@@ -11173,6 +11312,7 @@ canvas.style.cursor = "default"
         drawMutantIndicator();
         drawRailBeams();
         drawAirstrike();
+        drawCutscene();
         drawScavStorm();
         drawBlackout();
         ctx.restore();
