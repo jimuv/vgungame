@@ -1620,16 +1620,16 @@ const storyChapters = {
 
     11: {
         title: "Chapter 11: The Breach",
-        map: "map14p1",
+        map: "map15p1",
         stages: [{
-            map: "map14p1",
+            map: "map15p1",
             dialogue: [
-                ["Commander", "Placeholder"],
-                ["Unknown", "Placeholder"],
-                ["Commander", "Placeholder"]
+                ["Commander", "Alright, we are now at the main HQ"],
+                ["Commander", "Looks like we cannot enter straight on, we need to take another route"],
+                ["Commander", "There is a vent we can use, head inside"]
             ],
-            enemies: ["Pistol"],
-            reward: 20,
+            enemies: [],
+            reward: 0,
             objective: {
                 type: "interact",
                 x: 640,
@@ -1639,14 +1639,30 @@ const storyChapters = {
                 msg: "Climbing into vent"
             }
         },
-    {
-            map: "map14p2",
+        {
+            map: "map15p2",
+            blackout: true,
             dialogue: [
-                ["Commander", "Placeholder"],
-                ["Commander", "Placeholder"]
+                ["Commander", "It's dark inside, we need to find a way through here, find an end"]
             ],
             enemies: [],
-            reward: 25,
+            reward: 0,
+            objective: {
+                type: "interact",
+                x: 140,
+                y: 115,
+                propType: "vent",
+                label: "Vent",
+                msg: "Looking through vent"
+            }
+        },
+    {
+            map: "map15p3",
+            dialogue: [
+                ["Commander", "Wait, it looks like somebody's here..."],
+            ],
+            enemies: [],
+            reward: 0,
             objective: {
             type: "cutscene",
             vent: true,
@@ -1656,20 +1672,32 @@ const storyChapters = {
             ],
             steps: [
             {type: "move", actor: "researcher", x: 450, y: 300, speed: 2},
-            {type: "dialogue", speaker: "Outpost Commander", text: "heh"},
-            {type: "dialogue", speaker: "Researcher", text: "ahahaha"},
+            {type: "dialogue", speaker: "Outpost Commander", text: "Hey, there's enemies within our perimeter"},
+            {type: "dialogue", speaker: "Researcher", text: "Yes, I know, this is all according to plan, cut the lights off"},
             {type: "color", actor: "researcher", color: "black"},
+            {type: "dialogue", speaker: "Unknown", text: "They've fallen for my trap..."},
             {type: "move", actor: "researcher", x: 450, y: -40, speed: 2},
             {type: "wait", ms: 1000},
             ]
         }
         },
         {
-            map: "map14p3",
-            dialogue: [["Unknown", "Placeholder"],
-        ["Commander", "Placeholder"]],
+            map: "map15p3",
+            dialogue: [["Commander", "Hold up..."],
+        ["Commander", "Wasn't that the same researcher we saved?"],
+        ["Commander", "Ah crap, it seems like we've fell into his trap..."]],
             
-            enemies: ["AK47", "AK47", "Sniper", "Katana", "Katana", "Katana"],
+            enemies: ["Katana", "Katana", "Pistol", "Shotgun", "Bomber"],
+            reward: 30,
+            objective: {
+                type: "blackout",
+            }
+        },
+        {
+            map: "map15p4",
+            dialogue: [["Commander", "Looks like we've got power again"],
+        ["Commander", "Hold your position, I will need to open this gate"]],
+            enemies: ["AK47", "AK47", "Shielder", "Medic", "Sniper"],
             reward: 30,
             objective: {
                 type: "capture",
@@ -1677,43 +1705,22 @@ const storyChapters = {
                 y: 300,
                 radius: 65,
                 duration: 8
-            }
+            },
+            alarm: true
         },
         {
-            map: "map14p4",
-            dialogue: [["Commander", "Placeholder"],
-        ["Commander", "Placeholder"]],
-            enemies: ["Bomber", "Bomber", "Flamethrower", "Pistol", "Pistol"],
-            reward: 30,
-            objective: {
-                type: "power",
-                bx: 140,
-                by: 460,
-                gx: 650,
-                gy: 260
-            }
-        },
-        {
-            map: "map14p5",
-            dialogue: [["Commander", "Placeholder"],
-        ["Commander", "Placeholder"]],
-            allies: ["Pistol", "Shotgun"],
-            enemies: ["Tank", "Shielder", "Medic", "AK47", "AK47"],
-            reward: 45
-        },
-        {
-            map: "map14p6",
-            dialogue: [["Unknown", "Placeholder"],
-            ["Unknown", "Placeholder"],
-            ["Commander", "Placeholder"]],
+            map: "map15p4",
+            dialogue: [["Unknown", "Dang it, you're still alive..."],
+            ["Commander", "Uh oh, looks like the researcher locked us here"]],
             enemies: ["Outpost Commander", "Minigun", "Sniper", "Sniper", "Medic"],
             reward: 75,
             alarm: true
         },
     ],
         outro: [{
-            dialogue: [["Commander", "Placeholder"],],
-            map: "map14p6"
+            dialogue: [["Commander", "He's gone, he's somewhere in this HQ"],
+        ["Commander", "We need to stop him..."]],
+            map: "map15p4"
         }]
     }
 }
@@ -4533,7 +4540,7 @@ function equipScavSlot(index) {
     if (index < 0 || index >= scavSlots.length) return;
     scavActiveSlot = index;
     const item = scavSlots[index];
-    if (!item || item.type === "medkit" || item.type === "bandage" ||item.type === "ration" || item.type === "water") {
+    if (!item || item.type === "medkit" || item.type === "bandage" ||item.type === "ration" || item.type === "water" || item.type === "barricade") {
         currentWeapon = weapons.None;
         currentMelee = fist;
     } else if (item.type === "gun") {
@@ -4824,6 +4831,30 @@ function updateScav() {
             }, 2000);
         }
     }
+    if (slot && slot.type === "barricade" && keys[binds.shoot] && !fWasPressed) {
+        const player = balls.find(ball => ball.isPlayer);
+        if (player && !player.isDead) {
+            const spot = getBuildSpot(player);
+            if (spot && spot.canbuild) {
+                wallsVisible = true;
+                const b = new Wall(spot.x, spot.y, 50, 50, {bulletBehavior: "destroy", solid: true, image: barrierImage, tile: false});
+                b.hp = 520;
+                b.maxHp = 520;
+                b.isBarricade = true;
+                walls.push(b);
+                slot.count--;
+                if (slot.count <= 0) {
+                    scavSlots[scavActiveSlot] = null;
+                    equipScavSlot(scavActiveSlot);
+                }
+                interactionMessage = "Built barricade";
+                clearTimeout(msgTimer);
+                msgTimer = setTimeout(() => {
+                    interactionMessage = "";
+                }, 2000);
+            }
+        }
+    }
     if (scavPhase === "scavenge") {
         if (Date.now() >= scavTimerEnd) {
             scavStormTarget = 420;
@@ -4934,7 +4965,7 @@ function drawScavHotBar() {
         ctx.font = "12px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(`[${i + 1}] ${slot ? slot.weapon.name : "Empty"}`, x + w / 2, y + h / 2);
+        ctx.fillText(`[${i + 1}] ${slot ? slot.weapon.name + (slot.count > 1 ? ` x${slot.count}` : "") : "Empty"}`, x + w / 2, y + h / 2);
     }
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
     ctx.fillRect(startX + scavSlots.length * (w + gap), y, 105, 20);
@@ -4956,7 +4987,7 @@ function drawScavHotBar() {
     ctx.font = "14px Arial";
     ctx.textAlign = "center";
     ctx.fillText(`1-${scavSlots.length}: Equip Slot | X: Drop Item | Scrap: ${scavScrap}`, canvas.width / 2, y - 20);
-    if (["medkit", "bandage"].includes(scavSlots[scavActiveSlot]?.type)) {
+    if (["medkit", "bandage", "barricade"].includes(scavSlots[scavActiveSlot]?.type)) {
         ctx.fillStyle = "limegreen";
         ctx.fillText(`Press ${binds.shoot.toUpperCase()} to use ${scavSlots[scavActiveSlot].weapon.name}`, canvas.width / 2, y - 40); 
     }
@@ -6800,6 +6831,7 @@ function handleWallCollision() {
                 continue;
             }
             if (wall.isProp && !ball.isProjectile && ball.size >= 1.5) continue;
+            if (wall.isBarricade && (ball.isPlayer || (ball.isProjectile && !ball.isEnemyBullet))) continue;
             const closestX = Math.max(wall.x, Math.min(ball.x, wall.x + wall.width));
             const closestY = Math.max(wall.y, Math.min(ball.y, wall.y + wall.height));
             let dx= ball.x - closestX;
@@ -8263,6 +8295,46 @@ function Map() {
         addBarrel(490, 220);
         addAmmoCrate(380, 460);
     }
+    if (selectedMap === "map15p1") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, sandFloorImage));
+        floors.push(new Floor(340, 0, 120, 600, road));
+        addWall(concrete, 120, 0, 560, 220);
+        addProp(door, 340, 175, 120, 55, "deflect");
+        addWall(fence, 0, 220, 120, 20, "penetrate");
+        addWall(fence, 680, 220, 120, 20, "penetrate");
+        sandbags.push(new Sandbag(360, 380, 80, 35));
+    }
+    if (selectedMap === "map15p2") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 0, 800, 80);
+        addWall(concrete, 0, 0, 100, 600);
+        addWall(concrete, 700, 0, 100, 600);
+        addWall(concrete, 200, 360, 500, 100);
+        addWall(concrete, 100, 180, 500, 80);
+    }
+    if (selectedMap === "map15p3") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addProp(server, 110, 110, 60, 60);
+        addProp(server, 630, 110, 60, 60);
+        addProp(crate, 250, 280, 50, 50);
+        addProp(crate, 500, 280, 50, 50);
+        addBarrel(280, 150);
+        addBarrel(510, 440);
+    }
+    if (selectedMap === "map15p4") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 140, 340, 20);
+        addWall(concrete, 460, 140, 340, 20);
+        addProp(door, 340, 130, 120, 40, "deflect");
+        addProp(crate, 180,340, 50, 50);
+        addProp(crate, 570, 340, 50, 50);
+        addBarrel(385, 260);
+        addAmmoCrate(120, 480);
+    }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -8510,6 +8582,10 @@ const mapSpawns = {
     map14p4: { player: [400, 540], enemies: [[150, 220], [400, 220], [650, 220]]},
     map14p5: { player: [400, 540], enemies: [[160, 100], [400, 90], [640, 100]]},
     map14p6: { player: [400, 540], enemies: [[160, 200], [400, 210], [640, 200]]},
+    map15p1: { player: [400, 540], enemies: []}, 
+    map15p2: { player: [650, 510], enemies: []}, 
+    map15p3: { player: [400, 520], enemies: [[80, 80], [400, 70], [720, 80], [80, 300], [720, 300]]}, 
+    map15p4: { player: [400, 530], enemies: [[120, 200], [400, 200], [680, 200]]}, 
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -9134,18 +9210,20 @@ const shopmenu = new Frame(
 );
 
 const workbenchMenu = new Frame(
-    250, 160, 300, 265, "lightgray", 0.85, null, true, "Workbench"
+    250, 160, 300, 315, "lightgray", 0.85, null, true, "Workbench"
 );
 const workbenchScrapText = new Text(265, 200, "Scrap: 0", "black", 14);
 const craftAmmoButton = new Button(265, 230, 270, 40, "Craft Ammo (5 Scrap)", "lightblue", 0.5);
 const craftMedkitButton = new Button(265, 280, 270, 40, "Craft Medkit (10 Scrap)", "lightgreen", 0.5);
 const craftGunButton = new Button(265, 330, 270, 40, "Craft Gun (20 Scrap)", "lightyellow", 0.5);
 const craftArmorButton = new Button(265, 380, 270, 40, "Craft Armor (15 Scrap)", "lightcoral", 0.5);
+const craftBarricadeButton = new Button(265, 430, 270, 40, "Craft Barricade (5 Scrap)", "lightgray", 0.5);
 workbenchMenu.addText(workbenchScrapText);
 workbenchMenu.addButton(craftAmmoButton);
 workbenchMenu.addButton(craftMedkitButton);
 workbenchMenu.addButton(craftGunButton);
 workbenchMenu.addButton(craftArmorButton);
+workbenchMenu.addButton(craftBarricadeButton);
 mainmenu.addButton(mainmenuButton1);
 mainmenu.visible=true;
 
@@ -10773,6 +10851,23 @@ if (workbenchMenu.visible) {
                     craftMessage("Crafted Iron Armor!");
                 } else {
                     craftMessage("Not enough scrap!");
+                }
+            } else if (craftBarricadeButton.isPressed()) {
+                const stack = scavSlots.find(s => s && s.type === "barricade");
+                const empty = scavSlots.findIndex(s => s === null);
+                if (scavScrap <5) {
+                    craftMessage("Not enough scrap!");
+                } else if (stack) {
+                    scavScrap -= 5;
+                    stack.count++;
+                    craftMessage(`Crafted Barricade! (Stack: ${stack.count})`);
+                } else if (empty !== -1) {
+                    scavScrap -= 5;
+                    scavSlots[empty] = {type: "barricade", weapon: {name: "Barricade"}, count: 1};
+                    equipScavSlot(empty);
+                    craftMessage("Crafted Barricade!");
+                } else {
+                    craftMessage("Inventory full!");
                 }
             }
         }
