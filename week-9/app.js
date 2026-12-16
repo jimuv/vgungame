@@ -261,7 +261,8 @@ function saveGame(){
         equippedGun,
         equippedMelee,
         bestEndlessWave,
-        autoSave
+        autoSave,
+        skills
     }))
     interactionMessage = "Game saved!";
     clearTimeout(msgTimer);
@@ -290,6 +291,7 @@ function loadGame() {
     equippedMelee = data.equippedMelee || null;
     bestEndlessWave = data.bestEndlessWave || 0;
     autoSave = data.autoSave || false;
+    if (data.skills) skills = {...skills, ...data.skills};
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
     if (data.selectedClass) applyClass(data.selectedClass);
     applyLoadout();
@@ -328,9 +330,9 @@ function applyClass(className){
     const classData = playerClasses[className] || playerClasses["default"];
     selectedClass = className;
 
-    stats.health = classData.health;
-    stats.speed = classData.speed;
-    stats.damage = classData.damage;
+    stats.health = classData.health + skills.hp * 10;
+    stats.speed = classData.speed * (1 + skills.speed * 0.05);
+    stats.damage = classData.damage + skills.damage;
     stats.armor = classData.armor || 0;
 
     currentWeapon = weapons[classData.gun];
@@ -5171,6 +5173,7 @@ function drawModeSelect() {
     achievementsButton.text = `Achievements: (${unlockedAchievements.size}/${achievementsList.length})`;
     achievementsButton.draw(ctx);
     loadoutButton.draw(ctx);
+    skillTreeButton.draw(ctx);
     const activeModCount = globalThis.Object.values(modifiers).filter(Boolean).length;
     modifersButton.text = `Modifiers (${activeModCount})`;
     modifersButton.draw(ctx);
@@ -5201,6 +5204,10 @@ function drawModeSelect() {
 
     if (loadoutButton.isPressed()){
         gameScreen = "loadout";
+        return;
+    }
+    if (skillTreeButton.isPressed()){
+        gameScreen = "skillTree";
         return;
     }
     if (achievementsOpen) {
@@ -5360,6 +5367,112 @@ const loadoutPageCount = 15;
 const loadoutPrev = new Button(100, 535, 190, 50, "Prev", "lightblue", 0.5);
 const loadoutNext = new Button(505, 535, 190, 50, "Next", "lightblue", 0.5);
 const loadoutBack = new Button(305, 535, 190, 50, "Back", "lightblue", 0.5);
+let skills = {
+    hp: 0,
+    speed: 0,
+    damage: 0,
+    dodge: 0,
+    cash: 0,
+}
+
+const skillTree = [
+    {id: "hp", name: "Health", desc: "a", max: 5, baseCost: 10, step: 10, x: 110, y: 150, req: null},
+    {id: "speed", name: "Speed", desc: "a", max: 5, baseCost: 10, step: 10, x: 315, y: 150, req: null},
+    {id: "damage", name: "Damage", desc: "a", max: 5, baseCost: 10, step: 10, x: 520, y: 150, req: null},
+    {id: "dodge", name: "Dodge", desc: "a", max: 5, baseCost: 10, step: 10, x: 110, y: 250, req: {id: "speed", lvl: 1}},
+    {id: "cash", name: "Cash", desc: "a", max: 5, baseCost: 10, step: 10, x: 315, y: 250, req: {id: "damage", lvl: 1}}
+];
+
+const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
+const skillTreeBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
+const skillTreeReset = new Button(555, 535, 190, 50, "Refund All", "lightcoral", 0.65);
+function getSkillCost(skill) {
+    return skill.baseCost + skills[skill.id] * skill.step;
+}
+function isSkillUnlocked(skill) {
+    return !skill.req || skills[skill.req.id] >= skill.req.lvl;
+}
+function refundSkills() {
+    for (const skill of skillTree) {
+        const lvl = skills[skill.id] || 0;
+        for (let i = 0; i < lvl; i++) {
+            warcoins += skill.baseCost + i * skill.step;
+        }
+        skills[skill.id] = 0;
+    }
+    applyClass(selectedClass);
+}
+function drawSkillTree() {
+    ctx.save();
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "24px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("Skill Tree", canvas.width / 2, 50);
+    ctx.font = "16px Arial";
+    ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 20);
+
+    for (const skill of skillTree) {
+        if (!skill.req) continue;
+        const parent = skillTree.find(s => s.id === skill.req.id);
+        if (parent) continue;
+        ctx.strokeStyle = isSkillUnlocked(skill) ? "white" : "gray";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(parent.x + 50, parent.y + 25);
+        ctx.lineTo(skill.x + 50, skill.y + 25);
+        ctx.stroke();
+    }
+
+    let hoveredSkill = null;
+    for (const skill of skillTree) {
+        const lvl = skills[skill.id];
+        const unlocked = isSkillUnlocked(skill);
+        const maxed = lvl >= skill.max;
+        const cost = getSkillCost(skill);
+        const color = maxed ? "gray" : unlocked ? "lightblue" : "gray";
+        const label = !unlocked ? `${skill.name} (Locked)` : maxed ? `${skill.name} (Max)` : `${skill.name} (${lvl}/${skill.max}) - ${cost} WC`;
+
+        const button = new Button(skill.x, skill.y, 100, 50, label, color, 0.5);
+        button.draw(ctx);
+
+        if (mouseX >= button.x && mouseX <= button.x + button.width && mouseY >= button.y && mouseY <= button.y + button.height) {
+            hoveredSkill = skill;
+        }
+        if (justClicked && button.isPressed()) {
+            if (!unlocked || maxed || warcoins < cost) {
+                playSound();
+            } else {
+                warcoins -= cost;
+                skills[skill.id]++;
+                applyClass(selectedClass);
+            }
+    }
+}
+ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+ctx.fillRect(110, 350, 500, 150);
+ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
+ctx.lineWidth = 2;
+ctx.strokeRect(110, 350, 500, 150);
+ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+ctx.font = "14px Arial";
+if (hoveredSkill) {
+    ctx.fillText(`${hoveredSkill.name} (Lv ${skills[hoveredSkill.id]}/${hoveredSkill.max})`, 110 + 500 / 2, 350 + 150 / 2 - 10);
+    ctx.font = "12px Arial";
+    ctx.fillText(hoveredSkill.desc, 110 + 500 / 2, 350 + 150 / 2 + 15);
+} else {
+    ctx.fillText("Hover over a skill to see details", 110 + 500 / 2, 350 + 150 / 2);
+}
+skillTreeBack.draw(ctx);
+skillTreeReset.draw(ctx);
+if (justClicked && skillTreeBack.isPressed()) {
+    gameScreen = "modeSelect";
+} else if (justClicked && skillTreeReset.isPressed()) {
+    refundSkills();
+}
+ctx.restore();
+}
+
 function drawLoadout() {
     ctx.save();
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
@@ -5505,8 +5618,13 @@ function startMap(mapName) {
         p.dx = 0;
         p.dy = 0;
 }
-if (gameMode === "wave") startWave(1);
-else if (gameMode === "endless") startEndlessWave(1);
+if (gameMode === "wave") {startWave(1);
+    money = skills.cash * 15;
+}
+else if (gameMode === "endless") {
+    money = skills.cash * 15;
+    startEndlessWave(1);
+}
 }
 function drawMapSelect() {
     ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
@@ -9674,6 +9792,8 @@ function animate(now = performance.now()) {
     }
     else if (gameScreen === "loadout"){
         drawLoadout();
+    } else if (gameScreen === "skillTree"){
+        drawSkillTree();
     }
     else if (gameScreen === "game") {
         const camPlayer = balls.find(ball => ball.isPlayer);
@@ -10129,7 +10249,7 @@ for (const ball of balls) {
 
                 ball.hit = true;
                 ball.dodgeCooldown = 30;
-                ball.dodgeInvulUntil = Date.now() + 150;
+                ball.dodgeInvulUntil = Date.now() + 150 + skills.dodge * 50;
 
                 setTimeout(() => {
                     ball.hit = false;
