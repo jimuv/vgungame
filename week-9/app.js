@@ -3201,7 +3201,7 @@ for gameplay: add random events (2x money multiplier?) --> use for crates? csgo 
 add sound
 
 add skill tree (upgrades)
-
+--> skill+ --> dodge more iframes, speed
 other fun options: 2 player in 1 device mode?
 
 map creation? (will need export/import)
@@ -10129,6 +10129,7 @@ for (const ball of balls) {
 
                 ball.hit = true;
                 ball.dodgeCooldown = 30;
+                ball.dodgeInvulUntil = Date.now() + 150;
 
                 setTimeout(() => {
                     ball.hit = false;
@@ -10224,6 +10225,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
     }
 
     if (projectile && target && !projectile.remove && !target.remove && !target.isDead) {
+        if (target.isPlayer && Date.now() < (target.dodgeInvulUntil || 0)) continue;
         const correctTarget = projectile.isEnemyBullet
             ? (target.isPlayer || target.isAlly)
             : target.isEnemy;
