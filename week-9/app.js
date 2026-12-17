@@ -255,7 +255,6 @@ function saveGame(){
         owned: Owned,
         achievements: [...unlockedAchievements],
         selectedClass,
-        money,
         warcoins,
         unlockedLoadouts,
         equippedGun,
@@ -284,7 +283,6 @@ function loadGame() {
     Owned = data.owned || Owned;
     unlockedAchievements.clear();
     (data.achievements || []).forEach(id => unlockedAchievements.add(id));
-    money = data.money ?? money;
     warcoins = data.warcoins ?? warcoins;
     unlockedLoadouts = data.unlockedLoadouts || [];
     equippedGun = data.equippedGun || null;
@@ -293,7 +291,13 @@ function loadGame() {
     autoSave = data.autoSave || false;
     if (data.skills) skills = {...skills, ...data.skills};
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
+    // if (data.selectedClass) applyClass(data.selectedClass);
+    const player = balls.find(b => b.isPlayer);
+    const prevHp = player ? player.health : null;
     if (data.selectedClass) applyClass(data.selectedClass);
+    if (player && prevHp !== null && gameScreen === "game") {
+        player.health = Math.min(player.maxHealth, prevHp); // Preserve health if already in game
+    }
     applyLoadout();
     showCategory(currentCategory);
     interactionMessage = "Game loaded!";
@@ -4196,7 +4200,7 @@ function bomberUpdate(bomber) {
     if (Math.hypot(player.x - bomber.x, player.y - bomber.y) < 50) {
         bomber.isDead = true;
         bomber.remove = true;
-        createExplosion(bomber.x, bomber.y, 100, 200);
+        createExplosion(bomber.x, bomber.y, 100, 200, true, 0.025);
         if (["wave", "endless", "story", "tutorial", "scav"].includes(gameMode) && !bomber.isRoamingScav) enemyCounter--;
     }
 }
@@ -5492,7 +5496,7 @@ function drawLoadout() {
         const owned = unlockedLoadouts.includes(item.name);
         const equipped = equippedGun === item.name || equippedMelee === item.name;
         const label = equipped ? `${item.name} (Equipped)` : owned ? item.name : `${item.name} (${item.cost} WC)`
-        const color = equipped ? "green" : owned ? "lightblue" : "orange";
+        const color = equipped ? "green" : owned ? "lightgray" : "orange";
 
         const button = new Button((30 + (index % 3) * 185), (105 + Math.floor(index / 3) * 75), 175, 55, label, color, 0.5);
         button.draw(ctx);
@@ -5510,9 +5514,13 @@ function drawLoadout() {
                     return;
                 }
             
-            }        if (item.isMelee) equippedMelee = item.name;
-                else equippedGun = item.name;
-                applyLoadout();
+            }        
+            // if (item.isMelee) equippedMelee = item.name;
+            //     else equippedGun = item.name;
+            //     applyLoadout();
+            if (item.isMelee) equippedMelee = (equippedMelee === item.name) ? null : item.name;
+            else equippedGun = (equippedGun === item.name) ? null : item.name;
+            applyClass(selectedClass);
         }
 
  });
@@ -6653,7 +6661,7 @@ let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
 
-function createExplosion(x, y, radius, damage, hurtPlayer = true) {
+function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1) {
     explosions.push({ x, y, radius, damage, createdAt: Date.now(),duration: 250});
     for (const wall of walls) {
         if (wall.hp === undefined) continue;
@@ -6673,7 +6681,7 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true) {
         
         if (distance <= radius + enemy.radius * enemy.size) {
             aggroScav(enemy);
-            enemy.health -= damage;
+            enemy.health -= damage * enemyMult;
             enemy.color = "orange";
             checkShieldBreak(enemy);
             if (enemy.health <= 0) {
