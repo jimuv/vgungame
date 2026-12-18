@@ -1957,7 +1957,8 @@ const weaponDescriptions = {
     "AA12": "Full auto shotgun",
     "Frost Blade": "Freezes enemies on hit",
     "Vampire Dagger": "Heals per kill",
-    "Spear": "Thrust on hold"
+    "Spear": "Thrust on hold",
+    "Chainsaw": "Hold to melee"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -2018,6 +2019,7 @@ const weaponImages= {
     "Spear": new Image(),
     "Fist": new Image(),
     "Vampire Dagger": new Image(),
+    "Chainsaw": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -2045,6 +2047,7 @@ weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/spear.png";
 weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
+weaponImages["Chainsaw"].src = "assets/katana.png";
 
 const itemImages = {
     "Medkit": new Image(),
@@ -3864,7 +3867,7 @@ function drawHUD(player) {
     lines.push(`${currentWeapon.name} equipped`);
     lines.push(`Ammo: ${ammo}`);
     if (selectedClass === "engineer") {
-        const builtCount = walls.filter(w => w.buildByPlayer).length;
+        const builtCount = walls.filter(w => w.builtByPlayer).length;
         const turretCount = turrets.filter(t => !t.isBaseTurret).length;
         lines.push(`Walls: ${builtCount}/${maxBuildWalls}`);
         lines.push(`Turrets: ${turretCount}/3`);
@@ -3877,11 +3880,9 @@ function drawHUD(player) {
     ctx.fillText(`${Math.ceil(player.health)}/${player.maxHealth}`, x + w / 2, y + h / 2);
     if (player.isDead && player.respawnAt) {
         const left = Math.max(0, Math.ceil((player.respawnAt - Date.now()) / 1000));
-        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-        ctx.fillRect(canvas.width / 2 - 50, canvas.height / 2 - 20, 100, 40);
         ctx.fillStyle = "white";
         ctx.font = "20px Arial";
-        ctx.fillText(`Respawning in ${left}s`, canvas.width / 2, canvas
+        ctx.fillText(`Respawning in ${left}s`, canvas.width / 2, canvas.height / 2);
     }
     ctx.restore();
 }
@@ -6732,7 +6733,7 @@ function drawMutantIndicator(enemy){
         }
         balls.push(...projectiles);
 
-        if (projectile.length > 0) enemy.shootCooldown = enemy.shootDelay;
+        if (projectiles.length > 0) enemy.shootCooldown = enemy.shootDelay;
     }
 
 const katana = new melee("Katana", 20, 50);
@@ -6742,6 +6743,7 @@ const frostblade = new melee("Frost Blade", 35, 75);
 const spear = new melee("Spear", 30, 60);
 const fist = new melee("Fist", 10, 35);
 const vampiredagger = new melee("Vampire Dagger", 25, 40);
+const chainsaw = new melee("Chainsaw");
 let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
@@ -7837,11 +7839,16 @@ function Map() {
         })
         
            const support = new interactable(400, 480, "support", "get Support", prop => {
-                
+                    const now = Date.now();
                     if (airstrike) {
                         interactionMessage = "Support is already active!";
                         return;
                     }
+                    if (prop.nextUse && now < prop.nextUse) {
+                        interactionMessage = `Support on cooldown: ${Math.ceil((prop.nextUse - now) / 1000)}s`;
+                        return;
+                    }
+                    prop.nextUse = now + 15000;
                 prop.active = true;
                 setTimeout(() => prop.active = false, 1000);
                 startAirstrike(6);
