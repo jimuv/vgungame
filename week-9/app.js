@@ -3863,12 +3863,26 @@ function drawHUD(player) {
     const ammo = currentWeapon.ammo === Infinity ? 'Inf' : currentWeapon.ammo;
     lines.push(`${currentWeapon.name} equipped`);
     lines.push(`Ammo: ${ammo}`);
+    if (selectedClass === "engineer") {
+        const builtCount = walls.filter(w => w.buildByPlayer).length;
+        const turretCount = turrets.filter(t => !t.isBaseTurret).length;
+        lines.push(`Walls: ${builtCount}/${maxBuildWalls}`);
+        lines.push(`Turrets: ${turretCount}/3`);
+    }
     lines.forEach((text, i) => ctx.fillText(text, x, y + h + 8 + i * 18));
     ctx.fillStyle = 'white';
     ctx.font = 'bold 12px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${Math.ceil(player.health)}/${player.maxHealth}`, x + w / 2, y + h / 2);
+    if (player.isDead && player.respawnAt) {
+        const left = Math.max(0, Math.ceil((player.respawnAt - Date.now()) / 1000));
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(canvas.width / 2 - 50, canvas.height / 2 - 20, 100, 40);
+        ctx.fillStyle = "white";
+        ctx.font = "20px Arial";
+        ctx.fillText(`Respawning in ${left}s`, canvas.width / 2, canvas
+    }
     ctx.restore();
 }
 function drawChapterSelect() {
@@ -5696,10 +5710,10 @@ function startMap(mapName) {
         p.dy = 0;
 }
 if (gameMode === "wave") {startWave(1);
-    money = skills.cash * 15;
+    money = skills.cash * 15 + (selectedClass === "default" ? 15: 0);
 }
 else if (gameMode === "endless") {
-    money = skills.cash * 15;
+    money = skills.cash * 15 + (selectedClass === "default" ? 15 : 0);
     startEndlessWave(1);
 }
 }
@@ -6718,7 +6732,7 @@ function drawMutantIndicator(enemy){
         }
         balls.push(...projectiles);
 
-        enemy.shootCooldown = enemy.shootDelay;
+        if (projectile.length > 0) enemy.shootCooldown = enemy.shootDelay;
     }
 
 const katana = new melee("Katana", 20, 50);
@@ -10802,8 +10816,10 @@ if (ball1.isProjectile && !ball2.isProjectile) {
             deaths++;
             careerStats.deaths++;
             player.deathCounted = true;
+            player.respawnAt = Date.now() + 2000;
         } else if (!player.isDead) {
             player.deathCounted = false;
+            player.respawnAt = null;
         }
         for (const obj of objects) {
             if (["heal", "rock", "speedboost", "mine", "ammo", "coin", "keycard"].includes(obj.type)) {
