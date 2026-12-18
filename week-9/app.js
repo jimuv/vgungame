@@ -5394,11 +5394,11 @@ let skills = {
 }
 
 const skillTree = [
-    {id: "hp", name: "Health", desc: "a", max: 5, baseCost: 10, step: 10, x: 110, y: 150, req: null},
-    {id: "speed", name: "Speed", desc: "a", max: 5, baseCost: 10, step: 10, x: 315, y: 150, req: null},
-    {id: "damage", name: "Damage", desc: "a", max: 5, baseCost: 10, step: 10, x: 520, y: 150, req: null},
-    {id: "dodge", name: "Dodge", desc: "a", max: 5, baseCost: 10, step: 10, x: 110, y: 250, req: {id: "speed", lvl: 1}},
-    {id: "cash", name: "Cash", desc: "a", max: 5, baseCost: 10, step: 10, x: 315, y: 250, req: {id: "damage", lvl: 1}}
+    {id: "hp", name: "Health", desc: "more max HP per lvl", max: 5, baseCost: 10, step: 10, x: 110, y: 150, req: null},
+    {id: "speed", name: "Speed", desc: "more speed per lvl", max: 5, baseCost: 10, step: 10, x: 315, y: 150, req: null},
+    {id: "damage", name: "Damage", desc: "more damage per lvl", max: 5, baseCost: 10, step: 10, x: 520, y: 150, req: null},
+    {id: "dodge", name: "Dodge", desc: "dodge has more iframes", max: 5, baseCost: 10, step: 10, x: 110, y: 250, req: {id: "speed", lvl: 1}},
+    {id: "cash", name: "Cash", desc: "more starting cash per lvl", max: 5, baseCost: 10, step: 10, x: 315, y: 250, req: {id: "damage", lvl: 1}}
 ];
 
 const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
