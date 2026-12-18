@@ -261,7 +261,8 @@ function saveGame(){
         equippedMelee,
         bestEndlessWave,
         autoSave,
-        skills
+        skills,
+        careerStats
     }))
     interactionMessage = "Game saved!";
     clearTimeout(msgTimer);
@@ -290,6 +291,7 @@ function loadGame() {
     bestEndlessWave = data.bestEndlessWave || 0;
     autoSave = data.autoSave || false;
     if (data.skills) skills = {...skills, ...data.skills};
+    if (data.careerStats) careerStats = {...careerStats, ...data.careerStats};
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
     // if (data.selectedClass) applyClass(data.selectedClass);
     const player = balls.find(b => b.isPlayer);
@@ -2329,7 +2331,10 @@ function beginStoryStage() {
     storyPhase = "dialogue";
 }
 function finishStoryChapter(){
-    if (storyChapter !== "training") warcoins+= 25;
+    if (storyChapter !== "training") {
+        warcoins+= 25;
+        careerStats.chapters;
+    }
     if (storyChapter === "training") warcoins+= 10;
     quitGame();
     gameScreen = storyChapter === "training" ? "modeSelect" : "chapterSelect";
@@ -2678,6 +2683,8 @@ function drawStoryTimer() {
 function addCombo(){
     combo++;
     comboTimer = Date.now() + 5000;
+    careerStats.kills++;
+    if (combo > careerStats.combo) careerStats.combo = combo;
     unlockAchievement("first_blood");
     if (combo >= 5) unlockAchievement("combo_5");
 }
@@ -4874,6 +4881,7 @@ function updateScav() {
             scavPhase = "wave";
         }
     } else if (scavPhase === "wave" && enemyCounter <= 0) {
+        careerStats.waves++;
         if (scavWave >= scavMaxWave) {
             scavPhase = "won";
             warcoins += 50;
@@ -5182,6 +5190,7 @@ function drawModeSelect() {
     const activeModCount = globalThis.Object.values(modifiers).filter(Boolean).length;
     modifersButton.text = `Modifiers (${activeModCount})`;
     modifersButton.draw(ctx);
+    careerStatsButton.draw(ctx);
     if (modifiersOpen) {
         ctx.save();
         const panelX = canvas.width - 250;
@@ -5213,6 +5222,10 @@ function drawModeSelect() {
     }
     if (skillTreeButton.isPressed()){
         gameScreen = "skillTree";
+        return;
+    }
+    if (!modifiersOpen && !achievementsOpen && careerStatsButton.isPressed()) {
+        gameScreen = "careerStats";
         return;
     }
     if (achievementsOpen) {
@@ -5392,7 +5405,59 @@ const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75
 const skillTreeBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
 const skillTreeReset = new Button(555, 535, 190, 50, "Refund All", "lightcoral", 0.65);
 let careerStats = {
+    kills: 0,
+    deaths: 0,
+    waves: 0,
+    combo: 0,
+    shots: 0,
+    melee: 0,
+    chapters: 0,
+    time: 0,
+}
+const careerStatsButton = new Button(canvas.width - 195, 108, 180, 40, "Career Stats", "lightblue", 0.85);
+const careerStatsBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
+
+function playTime(sec) {
+    const total = Math.floor(sec);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h > 0 ? `${h}h ${m}m ${s}s` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+function drawCareerStats() {
+    ctx.save();
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "24px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("Career Stats", canvas.width / 2, 45);
+
+
+
+    const kd = careerStats.deaths > 0 ? (careerStats.kills / careerStats.deaths).toFixed(2) : careerStats.kills.toFixed(2);
+    const rows = [
+        ["Total Kills", careerStats.kills],
+        ["Total Deaths", careerStats.deaths],
+        ["Kill/Death Ratio", kd],
+        ["Highest Combo", careerStats.combo],
+        ["Total Shots Fired", careerStats.shots],
+        ["Total Melee Attacks", careerStats.melee],
+        ["Endless Waves Survived", careerStats.waves],
+        ["Total Chapters Completed", careerStats.chapters],
+        ["Total Play Time", playTime(careerStats.time)],
+    ];
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "16px Arial";
+    rows.forEach(([label, value], index) => {
+        const y = 100 + index * 30;
+        ctx.fillText(`${label}: ${value}`, canvas.width / 2, y);
     
+    });
+    careerStatsBack.draw(ctx);
+    if (justClicked && careerStatsBack.isPressed()) {
+        gameScreen = "modeSelect";
+    }
+    ctx.restore();
 }
 function getSkillCost(skill) {
     return skill.baseCost + skills[skill.id] * skill.step;
@@ -5975,6 +6040,7 @@ class Gun {
         if (!this.canShoot()) return [];
 
         this.lastShot = Date.now();
+        if (player.isPlayer) careerStats.shots++;
         if (this.name === "Shotgun" || this.name === "AA12" || this.name === "Double Barrel") {
             playShootSound(shootSound3);
         } else if (this.name === "Sniper" || this.name === "Explosive Sniper" || this.name === "Railgun" || this.name === "Desert Eagle") {
@@ -6288,6 +6354,7 @@ class melee {
         this.swingStart=Date.now();
         this.charge = charge;
         this.hitEnemies.clear();
+        careerStats.melee++;
         if (gameMode === "tutorial" && tutorialStep === 6) {
             tutorialMelee++;
         }
@@ -9180,7 +9247,9 @@ const mainmenu = new Frame(
 const mainmenuButton1 = new Button(
     300, 300, 200, 50, "Start Game", "lightgreen", 0.5
 );
-
+const mainmenuLoadButton = new Button(
+    300, 365, 200, 50, "Start game and load data", "lightblue", 0.75
+)
 
 const menubutton = new Button(
     25, 300, 50, 50, "Menu", "lightgreen", 1
@@ -9908,6 +9977,19 @@ function animate(now = performance.now()) {
     if (mainmenuButton1.isPressed()) {
         gameScreen = "modeSelect";
     }
+    if (localStorage.getItem("save")) {
+        mainmenuLoadButton.draw(ctx);
+        ctx.save();
+        ctx.fillStyle = isDarkMode ? "#ffffff" : "#000000";
+        ctx.font = "16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("you have data saved", canvas.width / 2, 430);
+        ctx.restore();
+    }
+    if (mainmenuLoadButton.isPressed()) {
+        loadGame();
+        gameScreen = "modeSelect";
+    }
 } else if (gameScreen === "modeSelect") {
     drawModeSelect();
     } 
@@ -9922,7 +10004,11 @@ function animate(now = performance.now()) {
     } else if (gameScreen === "skillTree"){
         drawSkillTree();
     }
+    else if (gameScreen === "careerStats"){
+        drawCareerStats();
+    }
     else if (gameScreen === "game") {
+        careerStats.time += dt / 144;
         const camPlayer = balls.find(ball => ball.isPlayer);
         if (camPlayer) {
             updateCamera(camPlayer);
@@ -10048,6 +10134,7 @@ function animate(now = performance.now()) {
     const maxWaves = waveConfigs[waveDifficulty] ? waveConfigs[waveDifficulty].length : 5;
     if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 &&(gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
+        careerStats.waves++;
         money += rewards[wave - 1] ?? (50 + 50 * (wave - 5));
         warcoins += (modifiers.glassCannon ? 10 : 5);
         waveIndicator = {
@@ -10712,6 +10799,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
     if (player) {
         if (player.isDead && !player.deathCounted) {
             deaths++;
+            careerStats.deaths++;
             player.deathCounted = true;
         } else if (!player.isDead) {
             player.deathCounted = false;
