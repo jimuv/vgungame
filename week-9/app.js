@@ -2333,7 +2333,7 @@ function beginStoryStage() {
 function finishStoryChapter(){
     if (storyChapter !== "training") {
         warcoins+= 25;
-        careerStats.chapters;
+        careerStats.chapters++;
     }
     if (storyChapter === "training") warcoins+= 10;
     quitGame();
@@ -9985,11 +9985,12 @@ function animate(now = performance.now()) {
         ctx.textAlign = "center";
         ctx.fillText("you have data saved", canvas.width / 2, 430);
         ctx.restore();
-    }
-    if (mainmenuLoadButton.isPressed()) {
+        if (mainmenuLoadButton.isPressed()) {
         loadGame();
         gameScreen = "modeSelect";
     }
+    }
+    
 } else if (gameScreen === "modeSelect") {
     drawModeSelect();
     } 
