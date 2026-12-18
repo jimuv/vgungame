@@ -3194,7 +3194,7 @@ const bindButtons = {};
 
 const spawnProtectionMs = 1000;
 function isInvulnerable(ball) {
-    return Date.now() < (ball.invulnerableUntil || 0);
+    return Date.now() < (ball.invulnerableUntil || 0) || (ball.isPlayer && gameMode === "sandbox" && sandboxGodMode);
 }
 let currentCategory = "Guns";
 /*
@@ -5391,6 +5391,9 @@ const skillTree = [
 const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
 const skillTreeBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
 const skillTreeReset = new Button(555, 535, 190, 50, "Refund All", "lightcoral", 0.65);
+let careerStats = {
+    
+}
 function getSkillCost(skill) {
     return skill.baseCost + skills[skill.id] * skill.step;
 }
@@ -5979,7 +5982,7 @@ class Gun {
         } else {
             playShootSound(shootSound);
         }
-        if (this.ammo !== Infinity) {
+        if (this.ammo !== Infinity && !(player.isPlayer && gameMode === "sandbox" && sandboxInfiniteAmmo)) {
             this.ammo--;
         }
 
@@ -9114,6 +9117,8 @@ function quitGame() {
     keybindsmenu.visible = false;
     workbenchMenu.visible = false;
     spawnerMenu.visible = false;
+    sandboxGodMode = false;
+    sandboxInfiniteAmmo = false;
 
     worldW = canvas.width;
     worldH = canvas.height;
@@ -9286,7 +9291,7 @@ const spawnerButton = new Button(
     265, 545, 270, 40, "Spawner Panel", "lightblue", 0.75
 );
 const spawnerMenu = new Frame(
-    150, 80, 460, 420, "lightgray", 0.85, null, true, "Sandbox Spawner"
+    150, 80, 460, 470, "lightgray", 0.85, null, true, "Sandbox Spawner"
 );
 const spawnerEnemies = [
     "Katana",
@@ -9307,7 +9312,8 @@ const spawnerEnemies = [
     "Medic"
 ]
 let spawnerCount = 1;
-
+let sandboxGodMode = false;
+let sandboxInfiniteAmmo = false;
 const buttonshop = new Button(
     405, 395, 130, 40, "Shop", "lightgreen", 0.5
 );
@@ -9720,7 +9726,7 @@ function drawFrame(frame) {
             button.draw(ctx);
             if (clickedFrame === spawnerMenu && button.isPressed()){
                 for (let k = 0; k < spawnerCount; k++) {
-                    spawnEnemy(type, [worldW / 2, (Math.random() - 0.5) * 180, 90 + Math.random() * 40]);
+                    spawnEnemy(type, [worldW / 2 + (Math.random() - 0.5) * 180, 90 + Math.random() * 40]);
                 }
                 interactionMessage = `Spawned ${spawnerCount} ${type}${spawnerCount > 1 ? "s" : ""}`;
                 clearTimeout(msgTimer);
@@ -9747,16 +9753,29 @@ function drawFrame(frame) {
             spawnerMenu.y + 355,
             140, 40, "Spawn Shotgun", "lightblue", 0.8
         );
+        const godModeBtn = new Button(
+            spawnerMenu.x + 15,
+            spawnerMenu.y + 400,
+            140, 40, `God Mode: ${sandboxGodMode ? "On" : "Off"}`, "lightgray", 0.8
+        );
+        const ammoBtn = new Button(
+            spawnerMenu.x + 165,
+            spawnerMenu.y + 400,
+            140, 40, `Infinite Ammo: ${sandboxInfiniteAmmo ? "On" : "Off"}`, "lightgray", 0.8
+        );
         countBtn.draw(ctx);
         resetProps.draw(ctx);
         allyPistol.draw(ctx);
         allyShotgun.draw(ctx);
+        godModeBtn.draw(ctx);
+        ammoBtn.draw(ctx);
         if (clickedFrame === spawnerMenu) {
             const p = balls.find(b => b.isPlayer);
             if (countBtn.isPressed()) {
                 spawnerCount = spawnerCount === 1 ? 5 : 1;
             }
             if (resetProps.isPressed()) {
+                objects = [];
                 Map();
                 interactionMessage = "Map props reset!";
                 clearTimeout(msgTimer);
@@ -9768,7 +9787,16 @@ function drawFrame(frame) {
             if (allyShotgun.isPressed() && p) {
                 spawnAlly("Shotgun", [p.x + 50, p.y]);
             }
-    }
+            if (godModeBtn.isPressed()) {
+                sandboxGodMode = !sandboxGodMode;
+                godModeBtn.text = `God Mode: ${sandboxGodMode ? "On" : "Off"}`;
+            }
+            if (ammoBtn.isPressed()) {
+                sandboxInfiniteAmmo = !sandboxInfiniteAmmo;
+                ammoBtn.text = `Infinite Ammo: ${sandboxInfiniteAmmo ? "On" : "Off"}`;
+            }
+        }
+    
     }
     if (frame === shopmenu && shopmenu.visible) {
         for (const entry of itemButtons) {
