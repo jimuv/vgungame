@@ -2298,6 +2298,7 @@ function beginStoryStage() {
         keybindsmenu.visible = false;
         skinsmenu.visible = false;
         workbenchMenu.visible = false;
+        spawnerMenu.visible = false;
     }
     captureProgress = 0;
     storyObjectiveComplete = false;
@@ -9112,6 +9113,7 @@ function quitGame() {
     settings.visible = false;
     keybindsmenu.visible = false;
     workbenchMenu.visible = false;
+    spawnerMenu.visible = false;
 
     worldW = canvas.width;
     worldH = canvas.height;
@@ -9279,6 +9281,32 @@ const button4 = new Button(
 const clearEnemiesButton = new Button(
     265, 495, 270, 40, "Clear Enemies", "crimson", 0.5
 );
+
+const spawnerButton = new Button(
+    265, 545, 270, 40, "Spawner Panel", "lightblue", 0.75
+);
+const spawnerMenu = new Frame(
+    150, 80, 460, 420, "lightgray", 0.85, null, true, "Sandbox Spawner"
+);
+const spawnerEnemies = [
+    "Katana",
+    "Nodachi",
+    "Dragon Slayer",
+    "Pistol",
+    "Shotgun",
+    "Sniper",
+    "AK47",
+    "Minigun",
+    "Bomber",
+    "Flamethrower",
+    "Summoner",
+    "Tank",
+    "Mutant",
+    "Outpost Commander",
+    "Shielder",
+    "Medic"
+]
+let spawnerCount = 1;
 
 const buttonshop = new Button(
     405, 395, 130, 40, "Shop", "lightgreen", 0.5
@@ -9638,7 +9666,7 @@ showCategory(currentCategory);
 
 
 let ballFrames = [];
-let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu, workbenchMenu];
+let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu, workbenchMenu, spawnerMenu];
 let clickedFrame = null;
 
 function isInsideFrame(frame, x, y) {
@@ -9669,7 +9697,7 @@ function bringFrameToFront(frame) {
 
 function drawFrame(frame) {
     if (frame === menu) {
-        menu.height = gameMode === "sandbox" ? 300 : 250;
+        menu.height = gameMode === "sandbox" ? 350 : 250;
     }
     frame.update();
     frame.draw(ctx);
@@ -9678,6 +9706,69 @@ function drawFrame(frame) {
         clearEnemiesButton.x = menu.x + 15;
         clearEnemiesButton.y = menu.y + 250;
         clearEnemiesButton.draw(ctx);
+        spawnerButton.x = menu.x + 15;
+        spawnerButton.y = menu.y + 300;
+        spawnerButton.draw(ctx);
+    }
+    if (frame === spawnerMenu && spawnerMenu.visible) {
+        spawnerEnemies.forEach((type, index) => {
+            const button = new Button(
+                spawnerMenu.x + 15 + (index % 3) * 145,
+                spawnerMenu.y + 45 + Math.floor(index / 3) * 50,
+                140, 40, type, "lightcoral", 0.8
+            );
+            button.draw(ctx);
+            if (clickedFrame === spawnerMenu && button.isPressed()){
+                for (let k = 0; k < spawnerCount; k++) {
+                    spawnEnemy(type, [worldW / 2, (Math.random() - 0.5) * 180, 90 + Math.random() * 40]);
+                }
+                interactionMessage = `Spawned ${spawnerCount} ${type}${spawnerCount > 1 ? "s" : ""}`;
+                clearTimeout(msgTimer);
+                msgTimer = setTimeout(() => interactionMessage = "", 2000);
+            }
+        });
+        const countBtn = new Button(
+            spawnerMenu.x + 165,
+            spawnerMenu.y + 300,
+            140, 40, `Count: ${spawnerCount}`, "lightgray", 0.8
+        );
+        const resetProps = new Button(
+            spawnerMenu.x + 310,
+            spawnerMenu.y + 300,
+            140, 40, "Reset Props", "lightgray", 0.8
+        )
+        const allyPistol = new Button(
+            spawnerMenu.x + 15,
+            spawnerMenu.y + 355,
+            140, 40, "Spawn Pistol", "lightgreen", 0.8
+        );
+        const allyShotgun = new Button(
+            spawnerMenu.x + 165,
+            spawnerMenu.y + 355,
+            140, 40, "Spawn Shotgun", "lightblue", 0.8
+        );
+        countBtn.draw(ctx);
+        resetProps.draw(ctx);
+        allyPistol.draw(ctx);
+        allyShotgun.draw(ctx);
+        if (clickedFrame === spawnerMenu) {
+            const p = balls.find(b => b.isPlayer);
+            if (countBtn.isPressed()) {
+                spawnerCount = spawnerCount === 1 ? 5 : 1;
+            }
+            if (resetProps.isPressed()) {
+                Map();
+                interactionMessage = "Map props reset!";
+                clearTimeout(msgTimer);
+                msgTimer = setTimeout(() => interactionMessage = "", 2000);
+            }
+            if (allyPistol.isPressed() && p) {
+                spawnAlly("Pistol", [p.x + 50, p.y]);
+            }
+            if (allyShotgun.isPressed() && p) {
+                spawnAlly("Shotgun", [p.x + 50, p.y]);
+            }
+    }
     }
     if (frame === shopmenu && shopmenu.visible) {
         for (const entry of itemButtons) {
@@ -11089,7 +11180,10 @@ if (menu.visible && clickedFrame === menu) {
             interactionMessage = "";
         }, 2000);
     }
-
+    if (gameMode === "sandbox" && spawnerButton.isPressed()){
+        spawnerMenu.visible = !spawnerMenu.visible;
+        if (spawnerMenu.visible) bringFrameToFront(spawnerMenu);
+    }
     if (button3.isPressed()) {
         const weaponslist = ["Katana", "Nodachi", "Dragon Slayer", "Pistol", "Shotgun", "Sniper"];  
         const newBall = {
