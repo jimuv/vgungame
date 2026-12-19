@@ -32,6 +32,9 @@ let hWasPressed = false;
 let mouseX=0;
 let mouseY=0;
 let mouseDown=false;
+let leftMouseDown = false;
+let rightMouseDown = false;
+let mouseCombat = false;
 let justClicked = false;
 let isDarkMode = false;
 let bgCooldown = false;
@@ -3614,23 +3617,31 @@ canvas.addEventListener('mousemove', (e) => {
     mouseX = e.clientX - rect.left;
     mouseY = e.clientY - rect.top;
 });
-
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
     mouseX = e.clientX - rect.left;
     mouseY = e.clientY - rect.top;
-    
+    if (e.button === 0) {
     mouseDown = true;
     justClicked = true;
-
+    leftMouseDown = true;
     clickedFrame=getTopFrameAtMouse();
     if(clickedFrame){
         bringFrameToFront(clickedFrame);
     }
+} else if (e.button === 2) {
+    rightMouseDown = true;
+}
 });
 
-canvas.addEventListener('mouseup', () => {
+canvas.addEventListener('mouseup', (e) => {
+    if (e.button === 0) {
     mouseDown = false;
+    leftMouseDown = false;
+    } else if (e.button === 2) {
+        rightMouseDown = false;
+    }
 });
 
 
@@ -9418,7 +9429,7 @@ const menu = new Frame(
 );
 
 const settings = new Frame(
-    400, 200, 300, 285, "darkgray", 0.5, null, true, "Settings"
+    400, 200, 300, 330, "darkgray", 0.5, null, true, "Settings"
 );
 const keybindsButton = new Button(
     610, 350, 90, 50, "Keybinds", "lightgray", 0.5
@@ -9605,10 +9616,12 @@ const saveButton = new Button(410, 405, 85, 35, "Save", "lightgreen", 0.5);
 const loadButton = new Button(505, 405, 85, 35, "Load", "lightblue", 0.5);
 const clearButton = new Button(600, 405, 85, 35, "Clear", "lightcoral", 0.5);
 const autoSaveButton = new Button(420, 445, 275, 30, "Auto Save", "lightgray", 0.5);
+const mouseButton = new Button(420, 480, 275, 30, "Click to Shoot: Off", "lightgray", 0.5);
 settings.addButton(saveButton);
 settings.addButton(loadButton);
 settings.addButton(clearButton);
 settings.addButton(autoSaveButton);
+settings.addButton(mouseButton);
 settings.addButton(bgButton);
 settings.addButton(toggleWall);
 settings.addButton(toggleSound);
@@ -10057,6 +10070,10 @@ function animate(now = performance.now()) {
                 if (autoSaveButton.isPressed()) {
                     autoSave = !autoSave;
                     autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
+            }
+            if (mouseButton.isPressed()) {
+                mouseCombat = !mouseCombat;
+                mouseButton.text = `Click to Shoot: ${mouseCombat ? "On" : "Off"}`;
             }
             if (bgButton.isPressed() && !bgCooldown) {
                 isDarkMode = !isDarkMode;
@@ -11169,7 +11186,12 @@ if (player) {
 }
 //info.draw(ctx);
 drawHUD(player);
-if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
+const overUI = getTopFrameAtMouse() !== null || clickedFrame !== null || showUpgradePrompt || (mouseX >= menubutton.x && mouseX <= menubutton.x + menubutton.width && mouseY >= menubutton.y && mouseY <= menubutton.y + menubutton.height);
+const shootHeld = keys[binds.shoot] || (mouseCombat && leftMouseDown && !overUI);
+const meleeHeld = keys[binds.melee] || (mouseCombat && rightMouseDown && !overUI);
+
+// if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
+if (shootHeld && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
     if (currentWeapon.name === "Burst Rifle" && !fWasPressed){
         // currentWeapon.shootBurst(player,mouseX, mouseY, 3, 75);
         currentWeapon.shootBurst(player, aimX, aimY, 3, 75);
@@ -11193,10 +11215,10 @@ if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || g
 }
 }
 if (currentMelee.name === "Spear") {
-    if (keys[binds.melee] && !gWasPressed && player && !player.isDead) {
+    if (meleeHeld && !gWasPressed && player && !player.isDead) {
     spearCharge = Date.now();
     }
-    if (!keys[binds.melee] && gWasPressed && spearCharge > 0 && player && !player.isDead) {
+    if (!meleeHeld && gWasPressed && spearCharge > 0 && player && !player.isDead) {
         const charge = Math.min((Date.now() - spearCharge) / spearMax, 1);
         spearCharge = 0;
 
@@ -11209,20 +11231,22 @@ if (currentMelee.name === "Spear") {
 } 
 else if (currentMelee.name === "Chainsaw") {
     spearCharge = 0;
-    if (keys[binds.melee] && player && !player.isDead && !overheat.Chainsaw.locked) {
+    if (meleeHeld && player && !player.isDead && !overheat.Chainsaw.locked) {
         currentMelee.swing();
     }
 }
 
 else {
 spearCharge = 0;
-if (keys[binds.melee] && !gWasPressed && player && !player.isDead) {
+if (meleeHeld && !gWasPressed && player && !player.isDead) {
     currentMelee.swing();
 }
 }
 
-fWasPressed = keys[binds.shoot];
-gWasPressed = keys[binds.melee];
+// fWasPressed = keys[binds.shoot];
+// gWasPressed = keys[binds.melee];
+fWasPressed = shootHeld;
+gWasPressed = meleeHeld;
 
 if (skinsmenu.visible) {
     // if (clickedFrame === skinsmenu && button5.isPressed()) {
@@ -11362,6 +11386,10 @@ if(settings.visible&&clickedFrame===settings){
     if(autoSaveButton.isPressed()){
         autoSave=!autoSave;
         autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
+    }
+    if(mouseButton.isPressed()){
+        mouseCombat=!mouseCombat;
+        mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
     }
     if(bgButton.isPressed()&& !bgCooldown){
         isDarkMode=!isDarkMode;
