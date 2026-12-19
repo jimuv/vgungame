@@ -4757,10 +4757,17 @@ function spawnRoamingScavs(count = 6){
         scav.following = false;
         scav.aggro = false;
         scav.detectRadius = 260;
+        // scav.homeX = x;
+        // scav.homeY = y;
+        // scav.wandering = false;
+        // scav.nextWander = 0;
     }
 
 }
-function aggroScav(enemy){
+// function wanderScav(scav) {
+//     const now = Date.now();
+// }
+// function aggroScav(enemy){
     if (!enemy.isRoamingScav || enemy.isDead || enemy.remove) return;
     enemy.aggro = true;
     enemy.following = true;
@@ -9646,11 +9653,13 @@ const loadButton = new Button(505, 405, 85, 35, "Load", "lightblue", 0.5);
 const clearButton = new Button(600, 405, 85, 35, "Clear", "lightcoral", 0.5);
 const autoSaveButton = new Button(420, 445, 275, 30, "Auto Save", "lightgray", 0.5);
 const mouseButton = new Button(420, 480, 275, 30, "Mouse Combat: Off", "lightgray", 0.5);
+const healthbarButton = new Button(420, 515, 275, 30, "Enemy Healthbars: On", "lightgray", 0.5);
 settings.addButton(saveButton);
 settings.addButton(loadButton);
 settings.addButton(clearButton);
 settings.addButton(autoSaveButton);
 settings.addButton(mouseButton);
+settings.addButton(healthbarButton);
 settings.addButton(bgButton);
 settings.addButton(toggleWall);
 settings.addButton(toggleSound);
@@ -9948,14 +9957,26 @@ function bringFrameToFront(frame) {
         frameOrder.push(frame);
     }
 }
-
+function drawVolumeBar() {
+    if (!settings.visible) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = isDarkMode ? "white" : "black";
+    ctx.fillRect(volText.x, volText.y + 20, 85, 10);
+    ctx.fillStyle = soundEnabled ? "limegreen" : "gray";
+    ctx.fillRect(volText.x, volText.y + 20, 85 * Math.max(0, Math.min(1, masterVolume)), 10);
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(volText.x,volText.y + 20, 85, 10);
+    ctx.restore();
+}
 function drawFrame(frame) {
     if (frame === menu) {
         menu.height = gameMode === "sandbox" ? 350 : 250;
     }
     frame.update();
     frame.draw(ctx);
-
+    if (frame === settings && settings.visible) drawVolumeBar();
     if (frame === menu && menu.visible && gameMode === "sandbox") {
         clearEnemiesButton.x = menu.x + 15;
         clearEnemiesButton.y = menu.y + 250;
@@ -10097,6 +10118,7 @@ function animate(now = performance.now()) {
         if (settings.visible) {
             settings.update();
             settings.draw(ctx);
+            drawVolumeBar();
             if (clickedFrame === settings) {
                 if (saveButton.isPressed()) saveGame();
                 if (loadButton.isPressed()) loadGame();
@@ -10108,6 +10130,10 @@ function animate(now = performance.now()) {
             if (mouseButton.isPressed()) {
                 mouseCombat = !mouseCombat;
                 mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
+            }
+            if (healthbarButton.isPressed()) {
+                showEnemyHealthbars = !showEnemyHealthbars;
+                healthbarButton.text = `Enemy Healthbars: ${showEnemyHealthbars ? "On" : "Off"}`;
             }
             if (bgButton.isPressed() && !bgCooldown) {
                 isDarkMode = !isDarkMode;
@@ -11437,6 +11463,10 @@ if(settings.visible&&clickedFrame===settings){
     if(mouseButton.isPressed()){
         mouseCombat=!mouseCombat;
         mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
+    }
+    if (healthbarButton.isPressed()){
+        showEnemyHealthbars = !showEnemyHealthbars;
+        healthbarButton.text = `Enemy Healthbars: ${showEnemyHealthbars ? "On" : "Off"}`;
     }
     if(bgButton.isPressed()&& !bgCooldown){
         isDarkMode=!isDarkMode;
