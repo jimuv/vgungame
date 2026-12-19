@@ -2072,8 +2072,8 @@ weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/spear.png";
 weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
-weaponImages["Chainsaw"].src = "assets/Katana.png";
-weaponImages["War Hammer"].src = "assets/DragonSlayer.png";
+weaponImages["Chainsaw"].src = "assets/chainsaw.png";
+weaponImages["War Hammer"].src = "assets/warhammer.png";
 
 const itemImages = {
     "Medkit": new Image(),
@@ -2112,7 +2112,7 @@ monster.src = "assets/monster.png";
 const greenWallImage = new Image();
 greenWallImage.src = "assets/greenwall.png";
 const batteryImage = new Image();
-batteryImage.src = "assets/battery.png"; //placeholder img
+batteryImage.src = "assets/battery.png";
 const generatorImage = new Image();
 generatorImage.src = "assets/generator.png";
 const ammocrateImage = new Image();
@@ -4456,7 +4456,7 @@ function spawnAlly(weapon, pos=null) {
         stuckTimer: 0,
         weapon: weapon
     });
-} //reminder: use this for the ally part later (placeholder/unused for now)
+}
 function getNearestEnemy(ballFrom){
     let best = null;
     let bestDistance = Infinity;
