@@ -264,6 +264,7 @@ function saveGame(){
         equippedMelee,
         bestEndlessWave,
         autoSave,
+        mouseCombat,
         skills,
         careerStats
     }))
@@ -293,9 +294,11 @@ function loadGame() {
     equippedMelee = data.equippedMelee || null;
     bestEndlessWave = data.bestEndlessWave || 0;
     autoSave = data.autoSave || false;
+    mouseCombat = data.mouseCombat || false;
     if (data.skills) skills = {...skills, ...data.skills};
     if (data.careerStats) careerStats = {...careerStats, ...data.careerStats};
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
+    mouseButton.text = `Mouse Combat: ${mouseCombat ? "ON" : "OFF"}`;
     // if (data.selectedClass) applyClass(data.selectedClass);
     const player = balls.find(b => b.isPlayer);
     const prevHp = player ? player.health : null;
@@ -5658,7 +5661,7 @@ if (!hoveredLoadoutItem) {
 
 const name = hoveredLoadoutItem.name;
 const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw].find(w => w.name === name);
+const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer].find(w => w.name === name);
 
 ctx.fillStyle = isDarkMode ? "white" : "black";
 ctx.font = "16px Arial";
@@ -6479,7 +6482,8 @@ class melee {
                 if (distanceSq <= enemy.radius * enemy.size * enemy.radius * enemy.size) {                    
                     this.hitEnemies.add(enemy);
                     const meleeMult = ((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly) ? 1.5 : 1;
-                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
+                    const shieldMult = (enemy.shielded && (this.name === "War Hammer" || this.name === "Dragon Slayer")) ? 2 : 1;
+                    enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * shieldMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
                     if (this.name === "War Hammer") {
@@ -6816,9 +6820,9 @@ const overheat = {
         coolRate: 0.08
     }
 }
-function updateOverheat(player) {
-    const firingMinigun = player && !player.isDead && currentWeapon.name === "Minigun" && keys[binds.shoot] && !overheat.Minigun.locked && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly);
-    const sawing = player && !player.isDead && currentMelee.name === "Chainsaw" && keys[binds.melee] && !overheat.Chainsaw.locked;
+function updateOverheat(player, shootHeld, meleeHeld) {
+    const firingMinigun = player && !player.isDead && currentWeapon.name === "Minigun" && shootHeld && !overheat.Minigun.locked && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly);
+    const sawing = player && !player.isDead && currentMelee.name === "Chainsaw" && meleeHeld && !overheat.Chainsaw.locked;
 
     for (const [name, state] of globalThis.Object.entries(overheat)) {
         const active = (name === "Minigun" && firingMinigun) || (name === "Chainsaw" && sawing);
@@ -6872,7 +6876,8 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1)
         
         if (distance <= radius + enemy.radius * enemy.size) {
             aggroScav(enemy);
-            enemy.health -= damage * enemyMult;
+            const shieldMult = enemy.shielded ? 2 : 1;
+            enemy.health -= damage * enemyMult * shieldMult;
             enemy.color = "orange";
             checkShieldBreak(enemy);
             if (enemy.health <= 0) {
@@ -9616,7 +9621,7 @@ const saveButton = new Button(410, 405, 85, 35, "Save", "lightgreen", 0.5);
 const loadButton = new Button(505, 405, 85, 35, "Load", "lightblue", 0.5);
 const clearButton = new Button(600, 405, 85, 35, "Clear", "lightcoral", 0.5);
 const autoSaveButton = new Button(420, 445, 275, 30, "Auto Save", "lightgray", 0.5);
-const mouseButton = new Button(420, 480, 275, 30, "Click to Shoot: Off", "lightgray", 0.5);
+const mouseButton = new Button(420, 480, 275, 30, "Mouse Combat: Off", "lightgray", 0.5);
 settings.addButton(saveButton);
 settings.addButton(loadButton);
 settings.addButton(clearButton);
@@ -10073,7 +10078,7 @@ function animate(now = performance.now()) {
             }
             if (mouseButton.isPressed()) {
                 mouseCombat = !mouseCombat;
-                mouseButton.text = `Click to Shoot: ${mouseCombat ? "On" : "Off"}`;
+                mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
             }
             if (bgButton.isPressed() && !bgCooldown) {
                 isDarkMode = !isDarkMode;
@@ -11110,6 +11115,9 @@ if (clickedFrame === menu && buttonSettings.isPressed()) {
 
 
 
+const overUI = getTopFrameAtMouse() !== null || clickedFrame !== null || showUpgradePrompt || (mouseX >= menubutton.x && mouseX <= menubutton.x + menubutton.width && mouseY >= menubutton.y && mouseY <= menubutton.y + menubutton.height);
+const shootHeld = keys[binds.shoot] || (mouseCombat && leftMouseDown && !overUI);
+const meleeHeld = keys[binds.melee] || (mouseCombat && rightMouseDown && !overUI);
 
 if (player) {
     currentWeapon.x = player.x - currentWeapon.width / 2;
@@ -11153,7 +11161,7 @@ if (player) {
     updateGrapple(player);
     updateMedicPassive(player);
     drawConsumeAnim(player);
-    updateOverheat(player);
+    updateOverheat(player, shootHeld, meleeHeld);
     drawOverheatBar(player);
     for (let i = 0; i < abilities.length; i++) {
         const down = keys[binds["ability" + (i + 1)]];
@@ -11186,9 +11194,7 @@ if (player) {
 }
 //info.draw(ctx);
 drawHUD(player);
-const overUI = getTopFrameAtMouse() !== null || clickedFrame !== null || showUpgradePrompt || (mouseX >= menubutton.x && mouseX <= menubutton.x + menubutton.width && mouseY >= menubutton.y && mouseY <= menubutton.y + menubutton.height);
-const shootHeld = keys[binds.shoot] || (mouseCombat && leftMouseDown && !overUI);
-const meleeHeld = keys[binds.melee] || (mouseCombat && rightMouseDown && !overUI);
+
 
 // if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
 if (shootHeld && player && !player.isDead && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly)) {
