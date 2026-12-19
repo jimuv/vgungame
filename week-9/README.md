@@ -105,10 +105,10 @@ For every other waves, there is a prompt given to upgrade HP, speed, or damage.
 
 On the mode selection screen, there are also achievements that can be viewed on the top right corner. Same for the modifiers, which can increase the game difficulty but gives more rewards.
 
-The scav mode is a 2500x2500 map, with storm, looting, hunger/thrist, scrapping, crafting, and 10 waves.
+The scav mode is a 2500x2500 map, with storm, looting, hunger/thrist, scrapping, crafting, and 10 waves. Scavs wander the map, and create danger.
 
 # Notes
-As of now, there are multiple modes, I am currently working on the Story modes (now at 10 chapters). This is a game updated on top of multiple weeks.
+As of now, there are multiple modes, I am currently working on the Story modes (now at 11 chapters). This is a game updated on top of multiple weeks.
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 

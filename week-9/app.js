@@ -2199,6 +2199,30 @@ const classImages = {
     medic: MedicImage,
     sniper: sniperImage
 }
+
+const mapPreviewImages = {
+    default: new Image(),
+    map1: new Image(),
+    map2: new Image(),
+    map3: new Image(),
+    InteractiveMap: new Image(),
+    InteractiveMap2: new Image(),
+    SpawnerMap: new Image(),
+    InteractiveMap3: new Image(),
+    testMap101: new Image(),
+}
+mapPreviewImages.default.src = "assets/defaultMAP.png";
+mapPreviewImages.map1.src = "assets/map1.png";
+mapPreviewImages.map2.src = "assets/map2MAP.png";
+mapPreviewImages.map3.src = "assets/map3.png";
+mapPreviewImages.InteractiveMap.src = "assets/interactive1.png";
+mapPreviewImages.InteractiveMap2.src = "assets/interactive2.png";
+mapPreviewImages.SpawnerMap.src = "assets/spawnermap.png";
+mapPreviewImages.InteractiveMap3.src = "assets/interactive3.png";
+mapPreviewImages.testMap101.src = "assets/testmap101.png";
+const mapPreviewPlaceHolder = new Image();
+mapPreviewPlaceHolder.src = "assets/placeholder.png";
+
 function updateAndDrawSpeech(enemy){
     if(enemy.weapon!== "Minigun" || enemy.isDead || enemy.remove) return;
     const now = Date.now();
@@ -3262,7 +3286,8 @@ const bindNames = [
     ["ability3","Use ability 3"],
     ["ability4","Use ability 4"],
     ["ability5","Use ability 5"],
-    ["ability6","Use ability 6"]
+    ["ability6","Use ability 6"],
+    ["ability7","Use ability 7"],
 ]
 let rebinding = null;
 
@@ -5832,16 +5857,61 @@ else if (gameMode === "endless") {
     startEndlessWave(1);
 }
 }
+function drawMapPreview(mapKey) {
+    if (!mapKey){
+        if (mapPreviewPlaceHolder.complete && mapPreviewPlaceHolder.naturalWidth > 0) {
+            ctx.save();
+            ctx.drawImage(mapPreviewPlaceHolder, 30, 150, 240, 180);
+            ctx.strokeStyle = isDarkMode ? "white" : "black";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(30, 150, 240, 180);
+            ctx.restore();
+        }
+        return;
+    }
+    const img = mapPreviewImages[mapKey];
+    if (!img || !img.complete || img.naturalWidth === 0) {
+        if (mapPreviewPlaceHolder.complete && mapPreviewPlaceHolder.naturalWidth > 0) {
+            ctx.save();
+            ctx.drawImage(mapPreviewPlaceHolder, 30, 150, 240, 180);
+            ctx.strokeStyle = isDarkMode ? "white" : "black";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(30, 150, 240, 180);
+            ctx.restore();
+        }
+        return;
+    } else {
+    ctx.save();
+    ctx.drawImage(img, 30, 150, 240, 180);
+    ctx.strokeStyle = isDarkMode ? "white" : "black";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(30, 150, 240, 180);
+    ctx.restore();
+    }
+}
 function drawMapSelect() {
-    ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "24px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    ctx.fillText("Select Map", canvas.width / 2, 100);
-    for (const button of mapSelectButtons) {
-        button.draw(ctx);
-    }
+    ctx.fillText("Select a Map", canvas.width / 2, 50);
 
+    ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+    ctx.font = "16px Arial";
+    ctx.fillText("Map Preview", 150, 130);
+    // for (const button of mapSelectButtons) {
+    //     button.draw(ctx);
+    // }
+    const mapKeys = ["default", "map1", "map2", "map3", null, "InteractiveMap", "InteractiveMap2","SpawnerMap", "InteractiveMap3", "testMap101"];
+    let hoveredMap = null;
+    for (let i = 0; i < mapSelectButtons.length; i++) {
+        const b = mapSelectButtons[i];
+        b.draw(ctx);
+        if (mapKeys[i] && mouseX >= b.x && mouseX <= b.x + b.width && mouseY >= b.y && mouseY <= b.y + b.height) {
+            hoveredMap = mapKeys[i];
+        }
+    }
+    drawMapPreview(hoveredMap);
     if(justClicked){
         if (mapSelectButtons[0].isPressed()) {
             // selectedMap = "default";
@@ -9555,28 +9625,87 @@ const volText = new Text(
     610, 260, "Vol: 100%", "black", 14
 );
 
+// const keybindsmenu = new Frame(
+//     200, 120, 400, 450, "lightgray", 0.5, null, true, "Keybinds"
+// );
+
+
+// for (let i=0; i<bindNames.length; i++) {
+//     const [key, name] = bindNames[i];
+//     const button = new Button(
+//         keybindsmenu.x + 10 + Math.floor(i / 9) * 195,
+//         keybindsmenu.y + 45 + (i % 9) * 40,
+//         185, 32, name, "lightgray", 0.5
+//     );
+//     keybindsmenu.addButton(button);
+//     bindButtons[key] = button;
+// }
+// const resetBindsButton = new Button(
+//     keybindsmenu.x + 100, keybindsmenu.y + 400,
+//     200, 30, "Reset to Default", "lightcoral", 0.75
+// );
+// keybindsmenu.addButton(resetBindsButton);
+// updateBindText();
+
 const keybindsmenu = new Frame(
-    200, 120, 400, 450, "lightgray", 0.5, null, true, "Keybinds"
+    200, 120, 400, 290, "lightgray", 0.5, null, true, "Keybinds"
 );
+let keybindsTab = "combat";
+const keybindCombatTab = new Button(210, 160, 120, 30, "Combat", "lightgreen", 0.8);
+const keybindAbilityTab = new Button(340, 160, 120, 30, "Abilities", "lightgray", 0.8);
+const keybindUITab = new Button(470, 160, 120, 30, "UI", "lightgray", 0.8);
 
-
-for (let i=0; i<bindNames.length; i++) {
+const keybindTabs = {
+    combat: ["up", "down", "left", "right", "shoot", "melee", "dodge", "speed"],
+    abilities: ["ability", "ability1", "ability2", "ability3", "ability4", "ability5", "ability6", "ability7"],
+    ui: ["menu", "shop", "health"]
+}
+for (let i = 0; i < bindNames.length; i++) {
     const [key, name] = bindNames[i];
-    const button = new Button(
-        keybindsmenu.x + 10 + Math.floor(i / 9) * 195,
-        keybindsmenu.y + 45 + (i % 9) * 40,
-        185, 32, name, "lightgray", 0.5
-    );
-    keybindsmenu.addButton(button);
-    bindButtons[key] = button;
+    bindButtons[key] = new Button(0, 0, 180, 30, name, "lightgray", 0.5);
 }
 const resetBindsButton = new Button(
-    keybindsmenu.x + 100, keybindsmenu.y + 400,
-    200, 30, "Reset to Default", "lightcoral", 0.75
-);
-keybindsmenu.addButton(resetBindsButton);
-updateBindText();
+    keybindsmenu.x + 100, keybindsmenu.y + 240, 200, 30, "Reset to Default", "lightcoral", 0.75
+)
 
+function setKeybindsTab(tab) {
+    keybindsTab = tab;
+    rebinding = null;
+    keybindsmenu.buttons = [];
+
+    keybindCombatTab.x = keybindsmenu.x + 10;
+    keybindCombatTab.y = keybindsmenu.y + 40;
+    keybindCombatTab.color = keybindsTab === "combat" ? "lightgreen" : "lightgray";
+
+    keybindAbilityTab.x = keybindsmenu.x + 140;
+    keybindAbilityTab.y = keybindsmenu.y + 40;
+    keybindAbilityTab.color = keybindsTab === "abilities" ? "lightgreen" : "lightgray";
+
+    keybindUITab.x = keybindsmenu.x + 270;
+    keybindUITab.y = keybindsmenu.y + 40;
+    keybindUITab.color = keybindsTab === "ui" ? "lightgreen" : "lightgray";
+
+    keybindsmenu.addButton(keybindCombatTab);
+    keybindsmenu.addButton(keybindAbilityTab);
+    keybindsmenu.addButton(keybindUITab);
+
+    const list = keybindTabs[keybindsTab] || [];
+    for (let i = 0; i < list.length; i++) {
+        const key = list[i];
+        const btn = bindButtons[key];
+        btn.x = keybindsmenu.x + 10 + Math.floor(i / 4) * 200;
+        btn.y = keybindsmenu.y + 80 + (i % 4) * 40;
+        btn.width = 180;
+        btn.height = 30;
+        keybindsmenu.addButton(btn);
+    }
+
+    resetBindsButton.x = keybindsmenu.x + 100;
+    resetBindsButton.y = keybindsmenu.y + 240;
+    keybindsmenu.addButton(resetBindsButton);
+    updateBindText();
+}
+setKeybindsTab("combat");
 
 const button = new Button(
     265, 295, 130, 40, "Move Ball", "darkgray", 0.5
@@ -11679,15 +11808,23 @@ if(settings.visible&&clickedFrame===settings){
 }
 
 if (keybindsmenu.visible && clickedFrame === keybindsmenu) {
-    if (resetBindsButton.isPressed()) {
+    // if (resetBindsButton.isPressed()) {
+    if (keybindCombatTab.isPressed()) {
+        setKeybindsTab("combat");
+    } else if (keybindAbilityTab.isPressed()) {
+        setKeybindsTab("abilities");
+    } else if (keybindUITab.isPressed()) {
+        setKeybindsTab("ui");
+    } else if (resetBindsButton.isPressed()) {
         binds = {...defaultBinds};
         rebinding = null;
         updateBindText();
-    }
-    for (const [key] of bindNames) {
+    } else {
+    for (const key of keybindTabs[keybindsTab]) {
         if (bindButtons[key].isPressed()) {
             rebinding = key;
             updateBindText();
+        }
         }
     }
 }
