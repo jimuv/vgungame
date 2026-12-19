@@ -3142,7 +3142,7 @@ function enemyAttackWalls(enemy){
 }
 
 function drawBuildPreview(player){
-    if (selectedClass !== "engineer") return;
+    if (selectedClass !== "engineer" && !(gameMode === "scav" && scavSlots[scavActiveSlot]?.type === "barricade")) return;
     const spot = getBuildSpot(player);
     ctx.save();
     ctx.globalAlpha = 0.5;
@@ -9343,6 +9343,11 @@ function quitGame() {
     wave = 1;
     money = 0;
     waveIndicator = null;
+    waveSpawnTimers.forEach(clearTimeout);
+    waveSpawnTimers = [];
+    pendingWaveSpawns = 0;
+    waveStart = false;
+    storyTimerEnd = null;
     showUpgradePrompt = false;
     gameMode = null;
     doubleCashWave = false
@@ -9669,6 +9674,11 @@ function showCategory(category) {
             1
         )
     }));
+    itemButtons.forEach(e => {
+    if (currentWeapon.name === e.item.name || currentMelee.name === e.item.name || balls[0].accessory === e.item.name) {
+        e.button.text = `${e.item.name} (Equipped)`;
+    }
+});
 }
 
 function updateShopHover() {
@@ -10295,7 +10305,8 @@ function animate(now = performance.now()) {
         waveIndicator = {
             wave: wave,
             reward: rewards[wave - 1] ?? (50 + 50 * (wave - 5)),
-            endsAt: Date.now() + 5000
+            endsAt: Date.now() + 5000,
+            extended: false
         };
         wave++;
         if (gameMode === "endless" && wave > bestEndlessWave){
@@ -10312,13 +10323,18 @@ function animate(now = performance.now()) {
         }
 
         const nextWave = wave;
-        setTimeout(() => {
+        // setTimeout(() => {
+            const start = () => {
+                if (waveIndicator && Date.now() < waveIndicator.endsAt) {
+                    return setTimeout(start, 100);
+                }
             if (gameMode === "wave") {
                 startWave(nextWave);
             } else if (gameMode === "endless") {
                 startEndlessWave(nextWave);
             }
-        }, 5000);
+        };
+        setTimeout(start, 5000);
     } else if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 && gameMode === "wave" && wave >= maxWaves){
         // ctx.save()
         // ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -11163,6 +11179,7 @@ if (player) {
     drawConsumeAnim(player);
     updateOverheat(player, shootHeld, meleeHeld);
     drawOverheatBar(player);
+    if (gameMode === "scav" && !keys[binds.ability] && scavSlots[scavActiveSlot]?.type === "barricade") drawBuildPreview(player);
     for (let i = 0; i < abilities.length; i++) {
         const down = keys[binds["ability" + (i + 1)]];
         if (keys[binds.ability] && down && !abilityKey[i] && !player.isDead) {
@@ -11270,6 +11287,10 @@ if (skinsmenu.visible) {
     // }
 }
 if (shopmenu.visible) {
+    if (waveIndicator && !waveIndicator.extended) {
+        waveIndicator.extended = true;
+        waveIndicator.endsAt = Date.now() + 15000;
+    }
     if (buttonshopGun.isPressed()) {
         shopPage=0;
         showCategory("Guns");
