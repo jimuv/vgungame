@@ -4767,7 +4767,7 @@ function spawnRoamingScavs(count = 6){
 // function wanderScav(scav) {
 //     const now = Date.now();
 // }
-// function aggroScav(enemy){
+function aggroScav(enemy){
     if (!enemy.isRoamingScav || enemy.isDead || enemy.remove) return;
     enemy.aggro = true;
     enemy.following = true;
