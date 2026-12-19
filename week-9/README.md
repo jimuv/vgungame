@@ -49,7 +49,9 @@ Other buttons on the menu includes the Settings and Skins, which as of now are b
 
 On settings, you can change the background (only if its black/white), toggle or adjust sound, and toggle walls (for testing)
 
-There is also a button on settings called "keybinds" which opens a keybinds menu, that you can change different keybinds.
+There is also a button on settings called "keybinds" which opens a keybinds menu, that you can change different keybinds, with tabs.
+
+Settings have tabs, which contain game settings, and data settings
 
 For sandbox mode, theres a hidden 8th button, which is clear all enemies.
 
