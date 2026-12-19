@@ -1741,6 +1741,22 @@ const storyChapters = {
 
 let storyTimerEnd = null;
 let trainingPrevClass = null;
+let introStart = 0;
+    function drawIntroTitle(){
+        const title = storyChapters[storyChapter]?.title;
+        const elapsed = Date.now() - introStart;
+        if (gameMode !== "story" || !title || elapsed > 4000) return;
+        ctx.save();
+        ctx.globalAlpha = Math.min(elapsed / 200, 1) * (elapsed > 3000 ? Math.max(0, (4000 - elapsed) / 1000) : 1);
+        ctx.fillStyle = isDarkMode ? "white" : "black";
+        ctx.font = "bold 32px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(title, canvas.width / 2, 150);
+        ctx.strokeStyle = isDarkMode ? "rgba(0, 0, 0, 0.5)" : "rgba(255, 255, 255, 0.5)";
+        ctx.lineWidth = 1;
+        ctx.strokeText(title, canvas.width / 2, 150);
+        ctx.restore();
+    }
 function releaseMonster() {
     const i = walls.findIndex(w => w.image === monster);
     if (i !== -1) {
@@ -2159,7 +2175,8 @@ unknownImage.src = "assets/unknown.png";
 const speakerImages = {
     "Commander": commanderImage,
     "Researcher": researcherImage,
-    "Unknown": unknownImage
+    "Unknown": unknownImage,
+    "Outpost Commander": unknownImage // PLACE HOLDER!!! placeholder image
 };
 function updateAndDrawSpeech(enemy){
     if(enemy.weapon!== "Minigun" || enemy.isDead || enemy.remove) return;
@@ -2286,6 +2303,7 @@ function startStoryChapter(n){
     storyObjectiveComplete = false;
     storyTimerEnd = null;
     Map();
+    introStart = Date.now();
     if (n === 7){
         money = 140;
         storyPhase = "preshop";
@@ -9348,6 +9366,7 @@ function quitGame() {
     pendingWaveSpawns = 0;
     waveStart = false;
     storyTimerEnd = null;
+    introStart = 0;
     showUpgradePrompt = false;
     gameMode = null;
     doubleCashWave = false
@@ -10325,6 +10344,7 @@ function animate(now = performance.now()) {
         const nextWave = wave;
         // setTimeout(() => {
             const start = () => {
+                if (gameScreen !== "game" || !gameMode || !waveIndicator) return;
                 if (waveIndicator && Date.now() < waveIndicator.endsAt) {
                     return setTimeout(start, 100);
                 }
@@ -11958,6 +11978,7 @@ canvas.style.cursor = "default"
         drawCaptureProgress();
         drawCrossHair();
         drawAlarm();
+        drawIntroTitle();
         drawStoryTimer();
         drawTrainingHint();
         drawTrainingUI();
