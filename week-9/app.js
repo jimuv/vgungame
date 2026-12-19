@@ -1958,7 +1958,8 @@ const weaponDescriptions = {
     "Frost Blade": "Freezes enemies on hit",
     "Vampire Dagger": "Heals per kill",
     "Spear": "Thrust on hold",
-    "Chainsaw": "Hold to melee"
+    "Chainsaw": "Hold to melee",
+    "War Hammer": "Heavy, with knockback and shockwave"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -1968,7 +1969,8 @@ const UtilityDescriptions = {
     "Refill Ammo": "Fully refills current gun",
     "Ammo Pack": "Partial refill of current gun",
     "Med Station": "Places a heal station",
-    "Sandevistan": "Slows 5 seconds, while player is normal speed (Unlocks ability T+#)"
+    "Sandevistan": "Slows 5 seconds, while player is normal speed (Unlocks ability T+#)",
+    "Molotov": "Throws a fire bomb that burns enemies (Unlocks ability T+#)",
 }
 const AccessoryDescriptions = {
     "Glasses": "Cool factor, aura",
@@ -2019,7 +2021,8 @@ const weaponImages= {
     "Spear": new Image(),
     "Fist": new Image(),
     "Vampire Dagger": new Image(),
-    "Chainsaw": new Image()
+    "Chainsaw": new Image(),
+    "War Hammer": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -2047,7 +2050,8 @@ weaponImages["Frost Blade"].src = "assets/FrostBlade.png";
 weaponImages["Spear"].src = "assets/spear.png";
 weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
-weaponImages["Chainsaw"].src = "assets/katana.png";
+weaponImages["Chainsaw"].src = "assets/Katana.png";
+weaponImages["War Hammer"].src = "assets/DragonSlayer.png";
 
 const itemImages = {
     "Medkit": new Image(),
@@ -2733,6 +2737,7 @@ const abilities = [
     {name: "Speed", cooldown: 5000, lastUsed:-Infinity},
     {name: "Shield", cooldown: 10000, lastUsed:-Infinity},
     {name: "Sandevistan", owned: true, cooldown: 5000, lastUsed:-Infinity},
+    {name: "Molotov", owned: true, cooldown: 9000, lastUsed:-Infinity},
     {name: "Build", class: "engineer", cooldown: 1500, lastUsed:-Infinity},
     {name: "Demolish", class: "engineer", cooldown: 300, lastUsed:-Infinity},
     {name: "Turret", class: "engineer", cooldown: 10000, lastUsed:-Infinity},
@@ -2780,6 +2785,17 @@ function useAbility(index, player){
             placeTurret(player);
         } else if (ability.name === "Sandevistan") {
             sandevistanUntil = Date.now() + 5000;
+        } else if (ability.name === "Molotov") {
+            const angle = Math.atan2(aimY - player.y, aimX - player.x);
+            grenades.push({
+                x: player.x,
+                y: player.y,
+                dx: Math.cos(angle) * 5,
+                dy: Math.sin(angle) * 5,
+                explodeAt: Date.now() + 2000,
+                isMolotov: true,
+                done: false
+            });
         }
     }
 }
@@ -2927,12 +2943,17 @@ function updateAbilities(player){
         g.dx *= Math.pow(0.92, dt);
         g.dy *= Math.pow(0.92, dt);
         if (Date.now() > g.explodeAt) {
+            if (g.isMolotov){
+                addFirePool(g.x - 55, g.y - 55, 110, 110, 4 * (stats.damage / 10));
+            }
+            else{
             createExplosion(g.x, g.y,100,80);
+            }
             g.done = true;
         } else {
             ctx.beginPath();
             ctx.arc(g.x, g.y, 5, 0, Math.PI * 2);
-            ctx.fillStyle = "green";
+            ctx.fillStyle = g.isMolotov ? "orangered" : "green";
             ctx.fill();
         }
     }
@@ -5626,7 +5647,7 @@ if (!hoveredLoadoutItem) {
 
 const name = hoveredLoadoutItem.name;
 const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger].find(w => w.name === name);
+const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw].find(w => w.name === name);
 
 ctx.fillStyle = isDarkMode ? "white" : "black";
 ctx.font = "16px Arial";
@@ -6369,6 +6390,7 @@ class melee {
         this.swingStart=Date.now();
         this.charge = charge;
         this.hitEnemies.clear();
+        this.shockwaveDone = false;
         careerStats.melee++;
         if (gameMode === "tutorial" && tutorialStep === 6) {
             tutorialMelee++;
@@ -6394,11 +6416,18 @@ class melee {
             if (image.complete && image.naturalWidth > 0) {
                 ctx.drawImage(image, thrust, -20, this.range, 40);
             }
+        } else if (this.name === "Chainsaw") {
+            const shakeX = (Math.random() - 0.5) * 4;
+            const shakeY = (Math.random() - 0.5) * 4;
+            ctx.rotate(aimAngle);
+            if (image.complete && image.naturalWidth > 0) {
+                ctx.drawImage(image, shakeX, shakeY - 20, this.range, 40);
+            }
         } else {
             ctx.rotate(swingAngle);
         }
         
-        if (this.name !== "Spear" && image.complete && image.naturalWidth > 0) {
+        if (this.name !== "Spear" && this.name !== "Chainsaw"&& image.complete && image.naturalWidth > 0) {
             if(this.name==="Dragon Slayer"){
                 Slayer=40;
             }
@@ -6442,6 +6471,18 @@ class melee {
                     enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
+                    if (this.name === "War Hammer") {
+                        const dist = Math.hypot(dx, dy) || 1;
+                        enemy.dx = (dx / dist) * 10;
+                        enemy.dy = (dy / dist) * 10;
+                        enemy.knockbackUntil = Date.now() + 300;
+                        if (!this.shockwaveDone) {
+                            this.shockwaveDone = true;
+                            createExplosion(enemy.x, enemy.y, 85, 25 * (stats.damage / 10), false);
+                            explosions[explosions.length - 1].color = "rgb(120, 120, 120)";
+                        }
+                    
+                    }
                     checkShieldBreak(enemy);
                     if(enemy.health <= 0){
                         if (this.name === "Vampire Dagger" && player && !player.isDead){
@@ -6743,10 +6784,62 @@ const frostblade = new melee("Frost Blade", 35, 75);
 const spear = new melee("Spear", 30, 60);
 const fist = new melee("Fist", 10, 35);
 const vampiredagger = new melee("Vampire Dagger", 25, 40);
-const chainsaw = new melee("Chainsaw");
+const chainsaw = new melee("Chainsaw", 8, 65);
+chainsaw.swingDuration = 80;
+const warhammer = new melee("War Hammer", 65, 85);
+warhammer.swingDuration = 480;
 let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
+const overheat = {
+    Minigun: {
+        heat: 0,
+        locked: false,
+        heatRate: 0.05,
+        coolRate: 0.05
+    },
+    Chainsaw: {
+        heat: 0,
+        locked: false,
+        heatRate: 0.1,
+        coolRate: 0.08
+    }
+}
+function updateOverheat(player) {
+    const firingMinigun = player && !player.isDead && currentWeapon.name === "Minigun" && keys[binds.shoot] && !overheat.Minigun.locked && !((gameMode === "wave" || gameMode === "endless") && modifiers.meleeOnly);
+    const sawing = player && !player.isDead && currentMelee.name === "Chainsaw" && keys[binds.melee] && !overheat.Chainsaw.locked;
+
+    for (const [name, state] of globalThis.Object.entries(overheat)) {
+        const active = (name === "Minigun" && firingMinigun) || (name === "Chainsaw" && sawing);
+        if (active) {
+            state.heat = Math.min(100, state.heat + state.heatRate * dt);
+            if (state.heat >= 100) state.locked = true;
+        } else {
+            state.heat = Math.max(0, state.heat - state.coolRate * dt);
+            if (state.heat <= 0) state.locked = false;
+        }
+    }
+}
+function drawOverheatBar(player) {
+    if (!player || player.isDead) return;
+    const state = (currentMelee.name === "Chainsaw" && overheat.Chainsaw.heat > 0) ? overheat.Chainsaw : (currentWeapon.name === "Minigun" && overheat.Minigun.heat > 0) ? overheat.Minigun : null;
+    if (!state) return;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+    ctx.fillRect(player.x - 20, player.y - 40, 40, 5);
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(player.x - 20, player.y - 40, 40, 5);
+    ctx.fillStyle = state.locked ? "red" : state.heat > 70 ? "orangered" : "orange";
+    ctx.fillRect(player.x - 20, player.y - 40, (state.heat / 100) * 40, 5);
+    if (state.locked) {
+        ctx.fillStyle = "red";
+        ctx.font = "bold 12px Arial";
+        ctx.fillText("OVERHEATED", player.x - 30, player.y -45);
+    }
+    ctx.restore();
+}
 
 function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1) {
     explosions.push({ x, y, radius, damage, createdAt: Date.now(),duration: 250});
@@ -7304,6 +7397,9 @@ function addPlayerAcid(x, y, w, h, dmgTick = 4){
         hazards.splice(hazards.indexOf(playerPools[0]), 1);
     }
 }
+function addFirePool(x, y, w, h, dmgTick = 4) {
+    hazards.push({x, y, width: w, height: h, type: "fire", damage: dmgTick, active: true, isPlayerAcid: true, isFire: true, expiresAt: Date.now() + 5000});
+}
 function updateHazards(player) {
     const now = Date.now();
     for (let i = hazards.length - 1; i >= 0; i--) {
@@ -7321,7 +7417,11 @@ function updateHazards(player) {
     if (hazard.type === "acid") {
         ctx.fillStyle = "rgba(0, 255, 0, 0.5)";
         ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
-    } else if (hazard.type === "laser") {
+    } else if (hazard.type === "fire") {
+        ctx.fillStyle = "rgba(255, 69, 0, 0.5)";
+        ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
+    }
+        else if (hazard.type === "laser") {
         ctx.fillStyle = hazard.active ? "rgba(255, 0, 0, 0.7)" : "rgba(255, 0, 0, 0.3)";
         ctx.fillRect(hazard.x, hazard.y, hazard.width, hazard.height);
     }
@@ -7337,6 +7437,7 @@ function updateHazards(player) {
             if ((enemy.x - ex) ** 2 + (enemy.y - ey) ** 2 < er * er) {
                 enemy.acidTick = now + acidTick;
                 enemy.health = Math.max(0, enemy.health - hazard.damage);
+                if (hazard.isFire) enemy.burnUntil = now + 2000;
                 checkShieldBreak(enemy);
                 if (enemy.health <= 0){
                     addCombo();
@@ -8858,6 +8959,8 @@ const loadoutItems = [
     {name: "Spear", cost: 15, isMelee : true, action: () => currentMelee = spear},
     {name: "Vampire Dagger", cost: 40, isMelee : true, action: () => currentMelee = vampiredagger},
     {name: "Double Barrel", cost: 35, action: () => currentWeapon = weapons.DoubleBarrel},
+    {name: "Chainsaw", cost: 50, isMelee : true, action: () => currentMelee = chainsaw},
+    {name: "War Hammer", cost: 45, isMelee : true, action: () => currentMelee = warhammer},
     
 ];
 
@@ -8924,6 +9027,9 @@ const shopItems = {
         { name: "Spear", price: 15, oneTime: true, action: () => currentMelee = spear},
         { name: "Vampire Dagger", price: 45, oneTime: true, action: () => currentMelee = vampiredagger},
         { name: "Double Barrel", price: 45, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
+        { name: "Chainsaw", price: 60, oneTime: true, action: () => currentMelee = chainsaw},
+        { name: "War Hammer", price: 55, oneTime: true, action: () => currentMelee = warhammer},
+
     ],
 
     Utility: [
@@ -8935,6 +9041,7 @@ const shopItems = {
         { name: "Refill Ammo (25%)", price: 4, oneTime: false, canBuy: () => canBuyAmmo(), action: () => refillAmmo(0.25) },
         { name: "Med Station", price: 25, oneTime: false, action: () => addMedStation(Math.max(20, Math.min(canvas.width - 54, balls[0].x - 17)), Math.max(20, Math.min(canvas.height - 54, balls[0].y - 17))) },
         { name: "Sandevistan", price: 1, oneTime: true, action: () => {} },
+        { name: "Molotov", price: 25, oneTime: true, action: () => {} }
     ],
     Skins: [
         { name: "Red Ball", price: 0, oneTime: true, action: () => setSkin("red") },
@@ -9197,6 +9304,10 @@ function quitGame() {
     cutscene = null;
     combo = 0;
     comboTimer = 0;
+    for (const state of globalThis.Object.values(overheat)) {
+        state.heat = 0;
+        state.locked = false;
+    }
     for (const a of abilities) a.lastUsed = -Infinity;
     menu.visible = false;
     shopmenu.visible = false;
@@ -9690,7 +9801,7 @@ function drawShopTooltip() {
     const item = hoveredShopItem;
     const name = item.name;
     const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger].find(w => w.name === name);
+    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer].find(w => w.name === name);
     const x = shopmenu.x + 225;
     const y = shopmenu.y + 55;
     const width = 115;
@@ -11025,6 +11136,8 @@ if (player) {
     updateGrapple(player);
     updateMedicPassive(player);
     drawConsumeAnim(player);
+    updateOverheat(player);
+    drawOverheatBar(player);
     for (let i = 0; i < abilities.length; i++) {
         const down = keys[binds["ability" + (i + 1)]];
         if (keys[binds.ability] && down && !abilityKey[i] && !player.isDead) {
@@ -11069,12 +11182,14 @@ if (keys[binds.shoot] && player && !player.isDead && !((gameMode === "wave" || g
             tutorialShots++;
         }
 }else if (["AK47", "Minigun", "Flamethrower", "Freeze Ray", "Acid Gun", "Laser Rifle", "Uzi", "AA12"].includes(currentWeapon.name) || !fWasPressed) {
+    if (!(currentWeapon.name === "Minigun" && overheat.Minigun.locked)) {
     // const newProjectiles = currentWeapon.shoot(player, mouseX, mouseY);
     const newProjectiles = currentWeapon.shoot(player, aimX, aimY);
     balls.push(...newProjectiles);
     if (newProjectiles.length > 0 && gameMode === "tutorial" && tutorialStep === 5) {
         tutorialShots++;
     }
+}
 }
 }
 if (currentMelee.name === "Spear") {
@@ -11092,6 +11207,12 @@ if (currentMelee.name === "Spear") {
         currentMelee.swing(charge);
     }
 } 
+else if (currentMelee.name === "Chainsaw") {
+    spearCharge = 0;
+    if (keys[binds.melee] && player && !player.isDead && !overheat.Chainsaw.locked) {
+        currentMelee.swing();
+    }
+}
 
 else {
 spearCharge = 0;
