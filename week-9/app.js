@@ -2183,11 +2183,13 @@ const researcherImage = new Image();
 researcherImage.src = "assets/researcher.png";
 const unknownImage = new Image();
 unknownImage.src = "assets/unknown.png";
+const outpostCommanderImage = new Image();
+outpostCommanderImage.src = "assets/outpostCommander.png";
 const speakerImages = {
     "Commander": commanderImage,
     "Researcher": researcherImage,
     "Unknown": unknownImage,
-    "Outpost Commander": unknownImage // PLACE HOLDER!!! placeholder image
+    "Outpost Commander": outpostCommanderImage
 };
 const classImages = {
     default: defaultImage,
@@ -9517,8 +9519,15 @@ const menu = new Frame(
 );
 
 const settings = new Frame(
-    400, 200, 300, 330, "darkgray", 0.5, null, true, "Settings"
+    400, 200, 300, 240, "darkgray", 0.5, null, true, "Settings"
 );
+let settingsTab = "game";
+const settingsGameTab = new Button(
+    410, 235, 135, 30, "Game", "lightgreen", 0.8
+);
+const settingsDataTab = new Button(
+    555, 235, 135, 30, "Data", "lightgray", 0.8
+)
 const keybindsButton = new Button(
     610, 350, 90, 50, "Keybinds", "lightgray", 0.5
 );
@@ -9706,19 +9715,120 @@ const clearButton = new Button(600, 405, 85, 35, "Clear", "lightcoral", 0.5);
 const autoSaveButton = new Button(420, 445, 275, 30, "Auto Save", "lightgray", 0.5);
 const mouseButton = new Button(420, 480, 275, 30, "Mouse Combat: Off", "lightgray", 0.5);
 const healthbarButton = new Button(420, 515, 275, 30, "Enemy Healthbars: On", "lightgray", 0.5);
-settings.addButton(saveButton);
-settings.addButton(loadButton);
-settings.addButton(clearButton);
-settings.addButton(autoSaveButton);
-settings.addButton(mouseButton);
-settings.addButton(healthbarButton);
-settings.addButton(bgButton);
-settings.addButton(toggleWall);
-settings.addButton(toggleSound);
-settings.addButton(volDown);
-settings.addButton(volUp);
-settings.addText(volText);
-settings.addButton(keybindsButton);
+// settings.addButton(saveButton);
+// settings.addButton(loadButton);
+// settings.addButton(clearButton);
+// settings.addButton(autoSaveButton);
+// settings.addButton(mouseButton);
+// settings.addButton(healthbarButton);
+// settings.addButton(bgButton);
+// settings.addButton(toggleWall);
+// settings.addButton(toggleSound);
+// settings.addButton(volDown);
+// settings.addButton(volUp);
+// settings.addText(volText);
+// settings.addButton(keybindsButton);
+function setSettingsTab(tab) {
+    settingsTab = tab;
+    settings.buttons = [];
+    settings.texts = [];
+
+    settingsGameTab.x = settings.x + 10;
+    settingsGameTab.y = settings.y + 40;
+    settingsGameTab.width = 130;
+    settingsGameTab.height = 30;
+    settingsGameTab.color = settingsTab === "game" ? "lightgreen" : "lightgray";
+
+    settingsDataTab.x = settings.x + 160;
+    settingsDataTab.y = settings.y + 40;
+    settingsDataTab.width = 130;
+    settingsDataTab.height = 30;
+    settingsDataTab.color = settingsTab === "data" ? "lightgreen" : "lightgray";
+
+    settings.addButton(settingsGameTab);
+    settings.addButton(settingsDataTab);
+
+    if (settingsTab === "game") {
+        bgButton.x = settings.x + 10;
+        bgButton.y = settings.y + 80;
+        bgButton.width = 130;
+        bgButton.height = 30;
+
+        toggleWall.x = settings.x + 160;
+        toggleWall.y = settings.y + 80;
+        toggleWall.width = 130;
+        toggleWall.height = 30;
+
+        mouseButton.x = settings.x + 10;
+        mouseButton.y = settings.y + 120;
+        mouseButton.width = 130;
+        mouseButton.height = 30;
+
+        healthbarButton.x = settings.x + 160;
+        healthbarButton.y = settings.y + 120;
+        healthbarButton.width = 130;
+        healthbarButton.height = 30;
+
+        toggleSound.x = settings.x + 10;
+        toggleSound.y = settings.y + 160;
+        toggleSound.width = 130;
+        toggleSound.height = 30;
+
+        keybindsButton.x = settings.x + 160;
+        keybindsButton.y = settings.y + 160;
+        keybindsButton.width = 130;
+        keybindsButton.height = 30;
+
+        volText.x = settings.x + 10;
+        volText.y = settings.y + 200;
+
+        volDown.x = settings.x + 160;
+        volDown.y = settings.y + 200;
+        volDown.width = 60;
+        volDown.height = 30;
+
+        volUp.x = settings.x + 230;
+        volUp.y = settings.y + 200;
+        volUp.width = 60;
+        volUp.height = 30;
+
+        settings.addButton(bgButton);
+        settings.addButton(toggleWall);
+        settings.addButton(mouseButton);
+        settings.addButton(healthbarButton);
+        settings.addButton(toggleSound);
+        settings.addButton(keybindsButton);
+        settings.addButton(volDown);
+        settings.addButton(volUp);
+        settings.addText(volText);
+    } else if (settingsTab === "data") {
+        saveButton.x = settings.x + 10;
+        saveButton.y = settings.y + 80;
+        saveButton.width = 80;
+        saveButton.height = 40;
+
+        loadButton.x = settings.x + 106;
+        loadButton.y = settings.y + 80;
+        loadButton.width = 80;
+        loadButton.height = 40;
+
+        clearButton.x = settings.x + 210;
+        clearButton.y = settings.y + 80;
+        clearButton.width = 80;
+        clearButton.height = 40;
+
+        autoSaveButton.x = settings.x + 10;
+        autoSaveButton.y = settings.y + 130;
+        autoSaveButton.width = 280;
+        autoSaveButton.height = 40;
+
+        settings.addButton(saveButton);
+        settings.addButton(loadButton);
+        settings.addButton(clearButton);
+        settings.addButton(autoSaveButton);
+    }
+}
+setSettingsTab("game");
 shopmenu.addButton(buttonshopGun);
 shopmenu.addButton(buttonshopUtil);
 shopmenu.addButton(buttonshopSkins);
@@ -10010,16 +10120,16 @@ function bringFrameToFront(frame) {
     }
 }
 function drawVolumeBar() {
-    if (!settings.visible) return;
+    if (!settings.visible || settingsTab !== "game") return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = isDarkMode ? "white" : "black";
-    ctx.fillRect(volText.x, volText.y + 20, 85, 10);
+    ctx.fillRect(volText.x, volText.y + 20, 130, 10);
     ctx.fillStyle = soundEnabled ? "limegreen" : "gray";
-    ctx.fillRect(volText.x, volText.y + 20, 85 * Math.max(0, Math.min(1, masterVolume)), 10);
+    ctx.fillRect(volText.x, volText.y + 20, 130 * Math.max(0, Math.min(1, masterVolume)), 10);
     ctx.strokeStyle = "black";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(volText.x,volText.y + 20, 85, 10);
+    ctx.strokeRect(volText.x,volText.y + 20, 130, 10);
     ctx.restore();
 }
 function drawFrame(frame) {
@@ -10172,6 +10282,9 @@ function animate(now = performance.now()) {
             settings.draw(ctx);
             drawVolumeBar();
             if (clickedFrame === settings) {
+                if (settingsGameTab.isPressed()) setSettingsTab("game");
+                else if (settingsDataTab.isPressed()) setSettingsTab("data");
+                else if (settingsTab === "data") {
                 if (saveButton.isPressed()) saveGame();
                 if (loadButton.isPressed()) loadGame();
                 if (clearButton.isPressed()) clearGame();
@@ -10179,6 +10292,7 @@ function animate(now = performance.now()) {
                     autoSave = !autoSave;
                     autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
             }
+        } else if (settingsTab === "game") {
             if (mouseButton.isPressed()) {
                 mouseCombat = !mouseCombat;
                 mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
@@ -10207,6 +10321,8 @@ function animate(now = performance.now()) {
         if (volUp.isPressed()) {
             masterVolume = Math.min(1, masterVolume + 0.1);
             volText.text = `Vol: ${Math.round(masterVolume * 100)}%`;
+        }
+        
         }
     }
 }
@@ -11508,6 +11624,9 @@ if (workbenchMenu.visible) {
     
 }
 if(settings.visible&&clickedFrame===settings){
+    if (settingsGameTab.isPressed()) setSettingsTab("game");
+    else if (settingsDataTab.isPressed()) setSettingsTab("data");
+    else if (settingsTab === "data"){
     if(saveButton.isPressed()) saveGame();
     if(loadButton.isPressed()) loadGame();
     if(clearButton.isPressed()) clearGame();
@@ -11515,6 +11634,7 @@ if(settings.visible&&clickedFrame===settings){
         autoSave=!autoSave;
         autoSaveButton.text = `Auto Save: ${autoSave ? "On" : "Off"}`;
     }
+} else if (settingsTab === "game") {
     if(mouseButton.isPressed()){
         mouseCombat=!mouseCombat;
         mouseButton.text = `Mouse Combat: ${mouseCombat ? "On" : "Off"}`;
@@ -11555,6 +11675,7 @@ if(settings.visible&&clickedFrame===settings){
         if (keybindsmenu.visible) 
             {setTimeout(() => {tutorialAction("keybinds");}, 3500);}
     }
+}
 }
 
 if (keybindsmenu.visible && clickedFrame === keybindsmenu) {
