@@ -2165,8 +2165,19 @@ const scavImage = new Image();
 scavImage.src = "assets/scav.png";
 const story2Image = new Image();
 story2Image.src = "assets/story2.png";
-
+const defaultImage = new Image();
+defaultImage.src = "assets/default.png";
+const scoutImage = new Image();
+scoutImage.src = "assets/scout.png";
+const heavyImage = new Image();
+heavyImage.src = "assets/heavy.png";
+const engineerImage = new Image();
+engineerImage.src = "assets/engineer.png";
+const MedicImage = new Image();
+MedicImage.src = "assets/medic2.png";
 const commanderImage = new Image();
+const sniperImage = new Image();
+sniperImage.src = "assets/sniper2.png";
 commanderImage.src = "assets/commander.png";
 const researcherImage = new Image();
 researcherImage.src = "assets/researcher.png";
@@ -2178,6 +2189,14 @@ const speakerImages = {
     "Unknown": unknownImage,
     "Outpost Commander": unknownImage // PLACE HOLDER!!! placeholder image
 };
+const classImages = {
+    default: defaultImage,
+    scout: scoutImage,
+    heavy: heavyImage,
+    engineer: engineerImage,
+    medic: MedicImage,
+    sniper: sniperImage
+}
 function updateAndDrawSpeech(enemy){
     if(enemy.weapon!== "Minigun" || enemy.isDead || enemy.remove) return;
     const now = Date.now();
@@ -4583,7 +4602,7 @@ function drawClassCard(classKey){
     const x = 15;
     const y = 355;
     const width = 265;
-    const height = 195;
+    const height = 230;
     ctx.save();
     ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
     ctx.fillRect(x, y, width, height);
@@ -4594,16 +4613,20 @@ function drawClassCard(classKey){
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
-    ctx.font = "14px Arial";
+    ctx.font = "bold 14px Arial";
     ctx.fillText(classChose.name, x + width / 2, y + 10);
 
+    const img = classImages[classKey];
+    if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, x + width / 2 - 30, y + 30, 60, 60);
+    }
     const bars = [
         {label: "Health", value: classChose.health, max: 150, color: "#4caf50"},
         {label: "Speed", value: classChose.speed, max: 1.5, color: "#2196f3"},
         {label: "Damage", value: classChose.damage, max: 20, color: "#f44336"},
     ];
     bars.forEach((bar, index) => {
-        const by = y + 58 + index * 24;
+        const by = y + 96 + index * 24;
         ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
         ctx.fillText(bar.label, x + 50, by);
         ctx.fillStyle = "#ccc";
@@ -4611,11 +4634,11 @@ function drawClassCard(classKey){
         ctx.fillStyle = bar.color;
         ctx.fillRect(x + 100, by, (bar.value / bar.max) * 100, 16);
         ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
-        ctx.fillText(bar.value.toFixed(2), x + 210, by);
+        ctx.fillText(bar.value.toFixed(2), x + 230, by);
     });
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
-    ctx.fillText(`Gun: ${classChose.gun}`, x + width / 2, y + 150);
-    ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 170);
+    ctx.fillText(`Gun: ${classChose.gun}`, x + width / 2, y + 180);
+    ctx.fillText(`Special: ${classChose.ability}`, x + width / 2, y + 200);
     ctx.restore();
 }
 function equipScavSlot(index) {
