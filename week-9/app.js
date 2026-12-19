@@ -4757,16 +4757,45 @@ function spawnRoamingScavs(count = 6){
         scav.following = false;
         scav.aggro = false;
         scav.detectRadius = 260;
-        // scav.homeX = x;
-        // scav.homeY = y;
-        // scav.wandering = false;
-        // scav.nextWander = 0;
+        scav.homeX = x;
+        scav.homeY = y;
+        scav.wandering = false;
+        scav.nextWander = 0;
     }
 
 }
-// function wanderScav(scav) {
-//     const now = Date.now();
-// }
+function wanderScav(scav) {
+    const now = Date.now();
+    if (now >= scav.nextWander) {
+        if (scav.wandering) {
+            scav.wandering = false;
+            scav.dx = 0;
+            scav.dy = 0;
+            scav.nextWander = now + 1500 + Math.random() * 2500;
+        } else {
+            const angle = Math.random() * Math.PI * 2;
+            const dist = 20 + Math.random() * 100;
+            scav.wanderX = scav.homeX + Math.cos(angle) * dist;
+            scav.wanderY = scav.homeY + Math.sin(angle) * dist;
+            scav.wandering = true;
+            scav.nextWander = now + 2000 + Math.random() * 2000;
+        }
+    }
+    if (scav.wandering) {
+        const dx = scav.wanderX - scav.x;
+        const dy = scav.wanderY - scav.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 8) {
+            scav.wandering = false;
+            scav.dx = 0;
+            scav.dy = 0;
+            scav.nextWander = now + 1000 + Math.random() * 2000;
+        } else {
+            scav.dx = (dx / d) * scav.speed * 0.8;
+            scav.dy = (dy / d) * scav.speed * 0.8;
+        }
+    }
+}
 function aggroScav(enemy){
     if (!enemy.isRoamingScav || enemy.isDead || enemy.remove) return;
     enemy.aggro = true;
@@ -10592,6 +10621,9 @@ for (const ball of balls) {
         }
         if (!ball.aggro){
             ball.target = null;
+            wanderScav(ball);
+            if (Math.hypot(ball.dx, ball.dy) > 0.1) ball.wanderAim = Math.atan2(ball.dy, ball.dx);
+            ball.aimAngle = ball.wanderAim ?? 0;
         }
     
 }
