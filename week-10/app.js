@@ -2100,7 +2100,9 @@ const weaponDescriptions = {
     "Vampire Dagger": "Heals per kill",
     "Spear": "Thrust on hold",
     "Chainsaw": "Hold to melee",
-    "War Hammer": "Heavy, with knockback and shockwave"
+    "War Hammer": "Heavy, with knockback and shockwave",
+    "Snowball Launcher": "Fires snowballs that burst and freezes",
+    "Candy Cane": "Hooks enemies towards you"
 }
 const UtilityDescriptions = {
     "Speed Boost": "Increases movement speed",
@@ -2166,7 +2168,9 @@ const weaponImages= {
     "Fist": new Image(),
     "Vampire Dagger": new Image(),
     "Chainsaw": new Image(),
-    "War Hammer": new Image()
+    "War Hammer": new Image(),
+    "Snowball Launcher": new Image(),
+    "Candy Cane": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -2196,7 +2200,8 @@ weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
 weaponImages["Chainsaw"].src = "assets/chainsaw.png";
 weaponImages["War Hammer"].src = "assets/warhammer.png";
-
+weaponImages["Snowball Launcher"].src = "assets/freezeray.png";
+weaponImages["Candy Cane"].src = "assets/FrostBlade.png";
 const itemImages = {
     "Medkit": new Image(),
     "Bandage": new Image(),
@@ -5890,7 +5895,7 @@ if (!hoveredLoadoutItem) {
 
 const name = hoveredLoadoutItem.name;
 const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer].find(w => w.name === name);
+const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer, candycane].find(w => w.name === name);
 
 ctx.fillStyle = isDarkMode ? "white" : "black";
 ctx.font = "16px Arial";
@@ -6343,7 +6348,7 @@ class Gun {
             this.offsetX=0;
             this.offsetY=0;
         }
-        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle" || this.name === "AA12"){
+        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle" || this.name === "AA12" || this.name === "Snowball Launcher"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -6402,8 +6407,8 @@ class Gun {
                 y: player.y,
                 dx: Math.cos(projectileAngle)*this.projectileSpeed,
                 dy: Math.sin(projectileAngle)*this.projectileSpeed,
-                color: this.name === "Flamethrower" ? "orangered" : this.name === "Freeze Ray" ? "deepskyblue" : this.name === "Acid Gun" ? "limegreen" : "yellow",
-                radius: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 7 : this.name === "Acid Gun" ? 7 : 5,
+                color: this.name === "Flamethrower" ? "orangered" : this.name === "Freeze Ray" ? "deepskyblue" : this.name === "Acid Gun" ? "limegreen" : this.name === "Snowball Launcher" ? "white" : "yellow",
+                radius: this.name === "Snowball Launcher" ? 8 : this.name === "Flamethrower" || this.name === "Freeze Ray" ? 7 : this.name === "Acid Gun" ? 7 : 5,
                 life: this.name === "Flamethrower" || this.name === "Freeze Ray" ? 350 : this.name === "Grenade Launcher" ? 1000 : this.name === "Acid Gun" ? 450 : 3000,
                 size: 1,
                 isProjectile: true,
@@ -6413,7 +6418,7 @@ class Gun {
 
                 isStun: this.name === "Stun Gun",
                 isAcid: this.name === "Acid Gun",
-                isFreeze: this.name === "Freeze Ray",
+                isFreeze: this.name === "Freeze Ray" || this.name === "Snowball Launcher",
                 isFlame: this.name === "Flamethrower",
                 hitSet: new Set(),
                 isExplosive: this.explosive,
@@ -6760,6 +6765,23 @@ class melee {
                     enemy.health -= this.damage * (player.isPlayer ? (stats.damage / 10) : 1) * meleeMult * shieldMult * (this.name === "Spear" ? 1 + (this.charge || 0) * 0.75 * getScavMods().dmgDealt : 1);
                     enemy.color = enemy.weapon === "Medic" ? "lightgreen" : "lightcoral";
                     if (this.name === "Frost Blade") enemy.freezeUntil = Date.now() + 2500;
+                    if (this.name === "Candy Cane") {
+                        const dist = Math.hypot(dx, dy) || 1;
+                        enemy.dx = -(dx / dist) * 9;
+                        enemy.dy = -(dy / dist) * 9;
+                        enemy.knockbackUntil = Date.now() + 250;
+                        player.hookInvulUntil = Date.now() + 450;
+                        if (Date.now() >= (enemy.stunCooldownUntil || 0)) {
+                            const stunMs = enemy.size >= 1.5 ? 200 : 400;
+                            enemy.stunCooldownUntil = Date.now() + 3000;
+                            setTimeout(() => {
+                                if (!enemy.isDead && !enemy.remove) {
+                                    enemy.stunUntil = Date.now() + stunMs;
+                                }
+                            }, 250)
+                            
+                        }
+                    }
                     if (this.name === "War Hammer") {
                         const dist = Math.hypot(dx, dy) || 1;
                         enemy.dx = (dx / dist) * 10;
@@ -7077,6 +7099,8 @@ const chainsaw = new melee("Chainsaw", 8, 65);
 chainsaw.swingDuration = 80;
 const warhammer = new melee("War Hammer", 65, 85);
 warhammer.swingDuration = 480;
+const candycane = new melee("Candy Cane", 30, 80);
+candycane.swingDuration = 220;
 let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
@@ -7130,8 +7154,8 @@ function drawOverheatBar(player) {
     ctx.restore();
 }
 
-function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1) {
-    explosions.push({ x, y, radius, damage, createdAt: Date.now(),duration: 250});
+function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1, isFreeze = false) {
+    explosions.push({ x, y, radius, damage, createdAt: Date.now(),duration: 250, color: isFreeze ? "white" : null});
     for (const wall of walls) {
         if (wall.hp === undefined) continue;
         const cx = Math.max(wall.x, Math.min(x, wall.x + wall.width));
@@ -7152,7 +7176,8 @@ function createExplosion(x, y, radius, damage, hurtPlayer = true, enemyMult = 1)
             aggroScav(enemy);
             const shieldMult = enemy.shielded ? 2 : 1;
             enemy.health -= damage * enemyMult * shieldMult;
-            enemy.color = "orange";
+            enemy.color = isFreeze ? "deepskyblue" : "orange";
+            if (isFreeze) enemy.freezeUntil = Date.now() + 3000;
             checkShieldBreak(enemy);
             if (enemy.health <= 0) {
                 addCombo();
@@ -9335,6 +9360,8 @@ const loadoutItems = [
     {name: "Double Barrel", cost: 35, action: () => currentWeapon = weapons.DoubleBarrel},
     {name: "Chainsaw", cost: 50, isMelee : true, action: () => currentMelee = chainsaw},
     {name: "War Hammer", cost: 45, isMelee : true, action: () => currentMelee = warhammer},
+    {name: "Snowball Launcher", cost: 45, action: () => currentWeapon = weapons.SnowballLauncher},
+    {name: "Candy Cane", cost: 25, isMelee : true, action: () => currentMelee = candycane}
     
 ];
 
@@ -9372,6 +9399,7 @@ const weapons = {
     AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45),
     None: new Gun("None", 0, 0, 0),
     DoubleBarrel: new Gun("Double Barrel", 14, 0.65, 40, 6, 7, 0.65),
+    SnowballLauncher: new Gun("Snowball Launcher", 18, 1.4, 40, 6, 1, 0.05, true, 75, 25)
 };
 
 const shopItems = {
@@ -9403,6 +9431,8 @@ const shopItems = {
         { name: "Double Barrel", price: 45, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
         { name: "Chainsaw", price: 60, oneTime: true, action: () => currentMelee = chainsaw},
         { name: "War Hammer", price: 55, oneTime: true, action: () => currentMelee = warhammer},
+        { name: "Snowball Launcher", price: 45, oneTime: true, action: () => currentWeapon = weapons.SnowballLauncher},
+        { name: "Candy Cane", price: 25, oneTime: true, action: () => currentMelee = candycane}
 
     ],
 
@@ -9483,9 +9513,9 @@ function drawEnemyHat(enemy) {
         height= enemy.radius*3;
     }
     if (enemy.accessory === "Santa Hat") {
-        y = enemy.y - enemy.radius - 25;
-        width = enemy.radius * 2;
-        height = enemy.radius * 2;
+        y = enemy.y - enemy.radius * enemy.size - 25 * enemy.size;
+        width = enemy.radius * 2 * enemy.size;
+        height = enemy.radius * 2 * enemy.size;
     }
     ctx.drawImage(image, x, y, width, height);
 }
@@ -9535,7 +9565,7 @@ function getAccessory() {
         width= player.radius*2;
         height= player.radius*2;
     }
-    if (player.accessorry === "Santa Hat") {
+    if (player.accessory === "Santa Hat") {
         y = player.y - player.radius - 25;
         width = player.radius * 2;
         height = player.radius * 2;
@@ -10369,7 +10399,7 @@ function drawShopTooltip() {
     const item = hoveredShopItem;
     const name = item.name;
     const gun = globalThis.Object.values(weapons).find(w => w.name === name);
-    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer].find(w => w.name === name);
+    const meleeWeapon = [katana, nodachi, dragonslayer, frostblade, spear, vampiredagger, chainsaw, warhammer, candycane].find(w => w.name === name);
     const x = shopmenu.x + 225;
     const y = shopmenu.y + 55;
     const width = 115;
@@ -11385,7 +11415,10 @@ if (ball1.isProjectile && !ball2.isProjectile) {
                         projectile.x,
                         projectile.y,
                         projectile.explosionRadius,
-                        projectile.explosionDamage
+                        projectile.explosionDamage,
+                        true,
+                        1,
+                        projectile.isFreeze
                     );
                 }
 
@@ -11462,7 +11495,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
 
             const overlap =
                 ball1.radius * ball1.size + ball2.radius * ball2.size - distance;
-            if(ball1.isPlayer&&ball2.isEnemy&&ball1.hit==false){
+            if(ball1.isPlayer&&ball2.isEnemy&&ball1.hit==false && Date.now() >= (ball1.hookInvulUntil || 0) && !(ball2.stunUntil && Date.now() < ball2.stunUntil)){
                 ball1.hit=true;
                 ball1.health -= ball2.damage * getScavMods().dmgTaken;
                 ball1.color = "lightblue";
