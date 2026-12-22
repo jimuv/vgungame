@@ -37,6 +37,7 @@ let rightMouseDown = false;
 let mouseCombat = false;
 let justClicked = false;
 let isDarkMode = false;
+let festiveMode = true;
 let bgCooldown = false;
 const BG_COOLDOWN_MS = 1000;
 
@@ -93,7 +94,7 @@ let winCountdown = 5;
 let storyChapter = 0;
 let storyStage = 0;
 let storyPhase = null;
-let accessories = ["Top Hat", "Glasses", "Monocle", "Crown", "Shield"];
+let accessories = ["Top Hat", "Glasses", "Monocle", "Crown", "Shield", "Santa Hat"];
 const enemyAccessories = {
     "Sniper": "Glasses",
     "Dragon Slayer": "Crown",
@@ -1736,6 +1737,124 @@ const storyChapters = {
         ["Commander", "We need to stop him..."]],
             map: "map15p4"
         }]
+    },
+    12: {
+        title: "Chapter 12: The Archives",
+        map: "map16p1",
+        stages: [{
+            map: "map16p1",
+            dialogue: [
+                ["Commander", "We're now imside the labs, the researcher should be heading near here"],
+                ["Unknown", "Hahhaha, you think you can stop me? This is planned, everthing, you being here is part of my plan"],
+                ["Commander", "Be careful, theres glass... bullets can break through it."]
+            ],
+            enemies: ["AK47", "AK47", "Shotgun", "Shotgun", "Shielder"],
+            reward: 35,
+        },
+    
+    {
+        map: "map16p2",
+        dialogue: [
+            ["Commander", "Looks like this is an assembly line, conveyors are moving"],
+            ["Commander", "Theres lasers, so watch your step"]
+        ],
+        enemies: ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Sniper"],
+        reward: 40,
+        alarm: true
+    },
+    {
+        map: "map16p3",
+        dialogue: [
+            ["Commander", "Hey look, theres a data console..."],
+            ["Commander", "Hmmm..."],
+            ["Commander", "Project... live test!?!?!"],
+            ["Commander", "Hold the area, I need to go deeper into this!"]
+        ],
+        enemies: ["Summoner", "Medic", "AK47", "AK47", "Katana", "Katana"],
+        reward: 50,
+        objective: {
+            type: "capture",
+            x: 400,
+            y: 300,
+            radius: 65,
+            duration: 8
+        },
+        alarm: true
+    },
+    {
+        map: "map16p4",
+        dialogue: [
+            ["Commander", "Im reading the data logs"],
+            ["Commander", "... Every fight since chapter 1, has been recorded..."],
+            ["Unknown", "Hahaha, i've been watching you, see? All of this was part of training data"],
+            ["Commander", "Crap! quick hes trying to wipe all of the evidence now!"]
+        ],
+        enemies: ["Minigun", "Sniper", "Sniper", "Bomber", "Bomber"],
+        reward: 50,
+        alarm: true,
+        objective: {
+            type: "terminal",
+            x: 400,
+            y: 110,
+            timer: 45
+        }
+    },
+    {
+        map: "map16p5",
+        dialogue: [
+            ["Commander", "Just in time! I've got the data, lets go push"],
+            ["Commander", "Watch out, theres traps EVERYWHERE!!"]
+        ],
+        enemies: ["Tank", "Medic", "Shielder", "Flamethrower", "AK47"],
+        reward: 60,
+        alarm: true
+    },
+    {
+        map: "map16p6",
+        dialogue: [
+            ["Commander", "There he is, this should be a dead end, hes at the end over there..."]
+        ],
+        enemies: [],
+        reward: 0,
+        objective: {
+            type: "cutscene",
+            vent: false,
+            actors: [
+                {name: "researcher", x: 400, y: 140, color: "black"},
+                {name: "guard1", x: 300, y: 180, color: "red"},
+                {name: "guard2", x: 500, y: 180, color: "red"}
+            ],
+            steps: [
+                {type: "dialogue", speaker: "Unknown", text: "Hah, seems like you've survived, yes... very good"},
+                {type: "dialogue", speaker: "Commander", text: "Give up already, we know everything, we've been getting close to you..."},
+                {type: "dialogue", speaker: "Unknown", text: "Then you'll face what I've been working on... welcome to the chambers >:D"},
+                {type: "move", actor: "researcher", x: 400, y: -40, speed: 3},
+                {type: "wait", ms: 800}
+            ]
+
+        }
+    },
+    {
+        map: "map16p6",
+        dialogue: [
+            ["Commander", "He has sealed us once again... darn"],
+            ["Commander", "Looks like we've got things to deal with... a headache"]
+        ],
+        enemies: ["Outpost Commander", "Mutant", "Medic", "Sniper", "Sniper"],
+        reward: 100,
+        alarm: true
+    },
+    
+    ],
+        outro: [{
+            dialogue: [
+                ["Commander", "We need to find a way through this door... behind it was the researcher"],
+        ["Unknown", "This is just the beginning..."],
+        ["Commander", "We'll fight our way in the next chapter"]
+        ],
+        
+            map: "map16p6"
+        }]
     }
 }
 
@@ -1999,6 +2118,7 @@ const AccessoryDescriptions = {
     "Top Hat": "Fancy hat",
     "Monocle": "Fancy eye",
     "Crown": "Royalty",
+    "Santa Hat": "Ho ho ho, merry christmas"
 }
 const SHOP_ITEMS_PER_PAGE = 6;
 const accessoryImages = {
@@ -2007,7 +2127,8 @@ const accessoryImages = {
     "Monocle": new Image(),
     "Crown": new Image(),
     "Shield": new Image(),
-    "Cool Armor": new Image()
+    "Cool Armor": new Image(),
+    "Santa Hat": new Image()
 }
 accessoryImages["Glasses"].src = "assets/glasses.png";
 accessoryImages["Top Hat"].src = "assets/Top_Hat.png";
@@ -2015,6 +2136,7 @@ accessoryImages["Monocle"].src = "assets/monocle.png";
 accessoryImages["Crown"].src = "assets/Crown.png";
 accessoryImages["Cool Armor"].src = "assets/glasses.png";
 accessoryImages["Shield"].src = "assets/Shield.png";
+accessoryImages["Santa Hat"].src = "assets/santa hat.png";
 
 const weaponImages= {
     "Pistol": new Image(),
@@ -3995,7 +4117,7 @@ function drawChapterSelect() {
     ctx.textBaseline = "top";
     ctx.fillText("Story Mode", canvas.width / 2, 80);
     for (const b of chapterSelectButtons) b.draw(ctx);
-    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10, 11];
+    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10, 11, 12];
     for (let i = 0; i < chapterSelectButtons.length; i++) {
         const b = chapterSelectButtons[i];
         const chapterNum = chapterMap[i];
@@ -4032,6 +4154,8 @@ function drawChapterSelect() {
             startStoryChapter(10);
         } else if (chapterSelectButtons[11].isPressed()) {
             startStoryChapter(11);
+        } else if (chapterSelectButtons[12].isPressed()) {
+            startStoryChapter(12);
         }
         justClicked = false;
     }
@@ -4110,6 +4234,7 @@ const chapterSelectButtons = [
     new Button(550, 400, 200, 50, "Chapter 9", "lightblue", 0.5),
     new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5),
     new Button(550, 500, 200, 50, "Chapter 11", "lightblue", 0.5),
+    new Button(300, 350, 200, 50, "Chapter 12", "lightblue", 0.5),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -4426,7 +4551,7 @@ function spawnEnemy(weapon, pos=null) {
         stuckTimer: 0,
         weapon: weapon,
         gunName: stats.gun || weapon,
-        accessory: enemyAccessories[weapon] || null,
+        accessory: enemyAccessories[weapon] || (festiveMode ? "Santa Hat" : null),
         shielded: weapon === "Shielder"
     });
 }
@@ -8819,6 +8944,84 @@ function Map() {
         addBarrel(385, 260);
         addAmmoCrate(120, 480);
     }
+    if (selectedMap === "map16p1") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 220, 180, 20);
+        addGlass(180, 220, 440, 20);
+        addWall(concrete, 620, 220, 180, 20);
+        addProp(server, 120, 80, 60, 60);
+        addProp(server, 620, 80, 60, 60);
+        addProp(crate, 220, 380, 50, 50);
+        addProp(crate, 530, 380, 50, 50);
+        addBarrel(385, 300);
+        addAmmoCrate(120, 480);
+    }
+        if (selectedMap === "map16p2") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addConveyor(80, 180, 280, 60, 1.8, 0);
+        addConveyor(440, 180, 280, 60, -1.8, 0);
+        addConveyor(80, 360, 280, 60, -1.8, 0);
+        addConveyor(440, 360, 280, 60, 1.8, 0);
+        addLaser(0, 295, 320, 10, 1800);
+        addLaser(480, 295, 320, 10, 1800);
+        addProp(crate, 375, 275, 50, 50);
+        addBarrel(220, 280);
+        addBarrel(550, 280);
+    }
+        if (selectedMap === "map16p3") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addAcidPool(100, 140, 160, 100);
+        addAcidPool(540, 140, 160, 100);
+        addAcidPool(100, 380, 160, 100);
+        addAcidPool(540, 380, 160, 100);
+        addGlass(280, 200, 240, 20);
+        addGlass(280, 380, 240, 20);
+        addProp(server, 370, 80, 60, 60);
+        addAmmoCrate(380, 480);
+    }
+        if (selectedMap === "map16p4") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 220, 260, 20);
+        addWall(concrete, 540, 220, 260, 20);
+        addLaser(260, 220, 280, 10, 1500);
+        addProp(server, 140, 80, 60, 60);
+        addProp(server, 600, 80, 60, 60);
+        addProp(server, 140, 360, 60, 60);
+        addProp(server, 600, 360, 60, 60);
+        addProp(crate, 375, 350, 50, 50);
+        addBarrel(290, 340);
+        addBarrel(480, 340);
+    }
+        if (selectedMap === "map16p5") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addBouncePad(150, 300, 26, 14);
+        addBouncePad(650, 300, 26, 14);
+        addConveyor(260, 260, 280, 80, 0, 1.6);
+        addLaser(0, 180, 260, 10, 2000);
+        addLaser(540, 180, 260, 10, 2000);
+        addWall(concrete, 240, 420, 100, 20);
+        addWall(concrete, 460, 420, 100, 20);
+        addAmmoCrate(380, 480);
+    }
+    if (selectedMap === "map16p6") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, metal));
+        addWall(concrete, 0, 80, 340, 20);
+        addWall(concrete, 460, 80, 340, 20);
+        addProp(door, 340, 70, 120, 40, "deflect");
+        addWall(concrete, 160, 240, 60, 60);
+        addWall(concrete, 580, 240, 60, 60);
+        addProp(server, 120, 420, 60, 60);
+        addProp(server, 620, 420, 60, 60);
+        addBarrel(280, 250);
+        addBarrel(490, 250);
+        addAmmoCrate(380, 490);
+    }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -9070,6 +9273,12 @@ const mapSpawns = {
     map15p2: { player: [650, 510], enemies: []}, 
     map15p3: { player: [400, 520], enemies: [[80, 80], [400, 70], [720, 80], [80, 300], [720, 300]]}, 
     map15p4: { player: [400, 530], enemies: [[120, 200], [400, 200], [680, 200]]}, 
+    map16p1: { player: [400, 530], enemies: [[140, 150], [400, 140], [660, 150]]},
+    map16p2: { player: [400, 530], enemies: [[120, 90], [400, 90], [720, 80], [680, 90]]},
+    map16p3: { player: [400, 530], enemies: [[100, 80], [700, 80], [100, 300], [700, 300]]},
+    map16p4: { player: [400, 530], enemies: [[150, 140], [650, 140], [400, 160]]},
+    map16p5: { player: [400, 530], enemies: [[150, 100], [400, 100], [650, 100]]},
+    map16p6: { player: [400, 530], enemies: [[180, 160], [400, 160], [620, 160]]}
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -9273,6 +9482,11 @@ function drawEnemyHat(enemy) {
         width= enemy.radius*3;
         height= enemy.radius*3;
     }
+    if (enemy.accessory === "Santa Hat") {
+        y = enemy.y - enemy.radius - 25;
+        width = enemy.radius * 2;
+        height = enemy.radius * 2;
+    }
     ctx.drawImage(image, x, y, width, height);
 }
 function getAccessory() {
@@ -9320,6 +9534,11 @@ function getAccessory() {
     if(player.accessory==="Monocle"){
         width= player.radius*2;
         height= player.radius*2;
+    }
+    if (player.accessorry === "Santa Hat") {
+        y = player.y - player.radius - 25;
+        width = player.radius * 2;
+        height = player.radius * 2;
     }
     ctx.drawImage(image, x, y, width, height);
 }
@@ -9545,7 +9764,7 @@ pauseMenu.addButton(pauseMenuButton2);
 pauseMenu.addButton(pauseMenuButton1);
 pauseMenu.addButton(pauseMenuButton3);
 const mainmenu = new Frame(
-    250, 250, 300, 250, "lightgray", 0.5, null, false, "Main Menu"
+    250, 250, 300, 300, "lightgray", 0.5, null, false, "Main Menu"
 );
 const mainmenuButton1 = new Button(
     300, 300, 200, 50, "Start Game", "lightgreen", 0.5
@@ -9553,7 +9772,9 @@ const mainmenuButton1 = new Button(
 const mainmenuLoadButton = new Button(
     300, 365, 200, 50, "Start game and load data", "lightblue", 0.75
 )
-
+const festiveModeButton = new Button(
+    300, 460, 200, 45, "Festive Mode: ON", "lightgreen", 0.85
+);
 const menubutton = new Button(
     25, 300, 50, 50, "Menu", "lightgreen", 1
 );
@@ -10479,6 +10700,13 @@ function animate(now = performance.now()) {
     if (gameScreen === "mainMenu") {
         clearDialogue();
         mainmenu.draw(ctx);
+
+        festiveModeButton.text = `Festive Mode: ${festiveMode ? "ON" : "OFF"}`;
+        festiveModeButton.color = festiveMode ? "lightgreen" : "lightcoral";
+        festiveModeButton.draw(ctx);
+        if (festiveModeButton.isPressed()) {
+            festiveMode = !festiveMode;
+        }
 
     if (mainmenuButton1.isPressed()) {
         gameScreen = "modeSelect";
