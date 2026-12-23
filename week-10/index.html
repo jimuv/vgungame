@@ -116,7 +116,14 @@
         <h3>Welcome to My Game</h3>
     </div>
 </body>
-<canvas id="myCanvas"></canvas>
+<div style="position:relative;display:flex;justify-content:center;align-items:center">
+    <div style="position:absolute;inset:0;display:flex;justify-content:space-between;pointer-events:none;z-index:0">
+        <img src="assets/deco 1000x1000.png" style="height:600px;mix-blend-mode:multiply">
+        <img src="assets/deco 1000x1000side.png" style="height:600px;mix-blend-mode:multiply">
+        </div>
+        <canvas id="myCanvas" style="position:relative;z-index:1;margin:0 220px"></canvas>
+    </div>
+<!-- <canvas id="myCanvas"></canvas> -->
  <div class="info">
       <div class="tab-header">
         <button class="tab-button active" onclick="openTab('overview', this)">Overview</button>
@@ -693,6 +700,7 @@
             <li>Festive mode (not gamemode, this is a theme button)</li>
             <li>Snowball launcher</li>
             <li>Candy cane melee</li>
+            <li>Index christmas background</li>
         </ul>
     </details>
     <p>Made by jimuv</p>

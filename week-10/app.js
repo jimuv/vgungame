@@ -2200,8 +2200,8 @@ weaponImages["Fist"].src = "assets/fist.png";
 weaponImages["Vampire Dagger"].src = "assets/vamp.png";
 weaponImages["Chainsaw"].src = "assets/chainsaw.png";
 weaponImages["War Hammer"].src = "assets/warhammer.png";
-weaponImages["Snowball Launcher"].src = "assets/freezeray.png";
-weaponImages["Candy Cane"].src = "assets/FrostBlade.png";
+weaponImages["Snowball Launcher"].src = "assets/snowball launcher.png";
+weaponImages["Candy Cane"].src = "assets/candycane.png";
 const itemImages = {
     "Medkit": new Image(),
     "Bandage": new Image(),
