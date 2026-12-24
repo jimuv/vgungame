@@ -1864,31 +1864,93 @@ const storyChapters = {
 
     "xmas": {
         title: "Xmas story: save christmas",
-        map: "mapXmas",
+        map: "mapXmasp1",
         stages: [{
-            map: "mapXmas",
-            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
+            map: "mapXmasp1",
+            dialogue: [["Santa", "Ho ho ho, Merry Christmas!"],
+        ["Santa", "Wait... who is that green guy!?!"]],
+            enemies: [],
+            reward: 9999,
+            objective: {
+                type: "cutscene",
+                vent: false,
+                actors: [
+                    {name: "santa", x: 540, y: 300, color: "red"},
+                    {name: "grinch", x: 1040, y: 440, color: "limegreen"}
+                ],
+                steps: [
+                    {type: "move", actor: "grinch", x: 660, y: 440, speed: 3},
+                    {type: "wait", ms: 1000},
+                    {type: "move", actor: "grinch", x: 660, y: 270, speed: 3},
+                    {type: "steal", actor: "grinch"},
+                    {type: "dialogue", speaker: "Grinch", text: "These presents... are MINE!!!"},
+                    {type: "dialogue", speaker: "Santa", text: "Hey! Put those back!"},
+                    {type: "dialogue", speaker: "Grinch", text: "Nope, Christmas is cancelled >:D"},
+                    {type: "move", actor: "grinch", x: 660, y: 440, speed: 4},
+                    {type: "move", actor: "grinch", x: 1040, y: 440, speed: 4},
+                    {type: "wait", ms: 1000}
+                ]
+            }
+        },
+    {
+            map: "mapXmasp1",
+            dialogue: [["Santa", "He just stole all... all of the presents!"],
+        ["Commander", "Hey... theres an elf, an evil one! get him!"]],
             enemies: ["Evil Elf"],
             reward: 9999
         },
     {
-            map: "mapXmas",
-            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
-            enemies: ["Snowman"],
-            reward: 9999
+            map: "mapXmasp2",
+            dialogue: [["Commander", "He ran off into the workshop, it looks like he also locked the doors"],
+        ["Santa", "The power is out, we need to get battery for the generator"],
+    ["Commander", "Hurry, we need to get the power back!! Press E to pick it up, E to drop it"]],
+            enemies: [],
+            reward: 9999,
+            objective: {
+                type: "power",
+                bx: 120,
+                by: 560, 
+                gx: 1060,
+                gy: 540
+            }
         },
-    {
-            map: "mapXmas",
-            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
-            enemies: ["Nutcracker"],
+        {
+            map: "mapXmasp2",
+            dialogue: [["Commander", "Power is back on, go go go!! Open the door press E to open!!"],
+        ["Santa", "Hey, watch out! That nutcracker has also turned evil!"]],
+            enemies: ["Nutcracker", "Evil Elf"],
             reward: 9999
         },
         {
-            map: "mapXmas",
-            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
-            enemies: ["Grinch"],
+            map: "mapXmasp3",
+            dialogue: [["Grinch", "Hahaha, welcome to my lair! say goodbye to the presents!!!"],
+        ["Santa", "Oh no, he has a shredder"],
+    ["Commander", "Get to the terminal to turn it off!"]],
+            enemies: ["Snowman", "Evil Elf", "Evil Elf", "Bomber"],
+            reward: 9999,
+            alarm: true,
+            objective: {
+                type: "terminal",
+                x: 600,
+                y: 220,
+                timer: 60,
+                msg: "Shredder turned off!"
+            }
+        },
+        {
+            map: "mapXmasp4",
+            dialogue: [["Commander", "Power is back on, go go go!! Open the door press E to open!!"],
+        ["Santa", "Hey, watch out! That nutcracker has also turned evil!"]],
+            enemies: ["Nutcracker", "Evil Elf"],
             reward: 9999
-        }
+        },
+        {
+            map: "mapXmasp5",
+            dialogue: [["Commander", "Power is back on, go go go!! Open the door press E to open!!"],
+        ["Santa", "Hey, watch out! That nutcracker has also turned evil!"]],
+            enemies: ["Nutcracker", "Evil Elf"],
+            reward: 9999
+        },
     ],
 
             outro: [{
@@ -1981,7 +2043,18 @@ function updateCutscene() {
                 cutscene.started = false;
                 cutscene.index++;
             }
-        } else if (step.type === "color") {
+        } 
+                    else if (step.type === "steal"){
+                const actor = cutscene.actors.find(a => a.name === step.actor);
+                actor.sack = true;
+                for (let i = walls.length - 1; i >= 0; i--) {
+                    if (walls[i].image === presentsImage) {
+                        walls.splice(i, 1);
+                    }
+                }
+                cutscene.index++;
+            }
+            else if (step.type === "color") {
             const actor = cutscene.actors.find(a => a.name === step.actor);
             if (actor) {
                 actor.color = step.color;
@@ -2000,6 +2073,9 @@ function drawCutscene() {
         ctx.arc(actor.x, actor.y, 20 * (actor.size || 1), 0, Math.PI * 2);
         ctx.fillStyle = actor.color;
         ctx.fill();
+        if (actor.sack) {
+            ctx.drawImage(giftsackImage, actor.x + 5, actor.y - 35, 40, 40);
+        }
         ctx.restore();
     }
     if (cutscene.vent) {
@@ -2567,6 +2643,10 @@ function startStoryChapter(n){
     storyObjectiveComplete = false;
     storyTimerEnd = null;
     Map();
+    if (n === "xmas") {
+        player.x = 600;
+        player.y = 450;
+    }
     introStart = Date.now();
     if (n === 7){
         money = 140;
@@ -2684,7 +2764,7 @@ function updateStory(){
                 prop.used = true;
                 prop.active = true;
                 storyObjectiveComplete = true;
-                interactionMessage = "Self destruction disabled!";
+                interactionMessage = stage.objective.msg || "Self destruction disabled!";
             }));
             storyPhase = "collect";
         } else if (stage.objective?.type === "power") {
@@ -9208,6 +9288,116 @@ function Map() {
         bomb.height = 40;
         bomb.image = giftbombImage;
     }
+    if (selectedMap === "mapXmasp1") {
+        wallsVisible = true;
+        worldW = 1200;
+        worldH = 900;
+        
+        floors.push(new Floor(0, 0, 1200, 900, snowfloorImage));
+        floors.push(new Floor(500, 400, 200, 40, icefloorImage));
+
+        addWall(candyWallImage, 0, 0, 1200, 40);
+        addWall(candyWallImage, 60, 90, 260, 40);
+        addWall(candyWallImage, 60, 130, 40, 160);
+        addWall(candyWallImage, 280, 130, 40, 160);
+        addProp(fireplaceImage, 110, 135, 70, 70);
+        addWall(candyWallImage, 880, 90, 260, 40);
+        addWall(candyWallImage, 880, 130, 40, 160);
+        addWall(candyWallImage, 1100, 130, 40, 160);
+        addProp(fireplaceImage, 930, 135, 70, 70);
+
+        addProp(xmasTreeImage, 530, 100, 140, 140);
+        addProp(presentsImage, 460, 180, 60, 60);
+        addProp(presentsImage, 680, 180, 60, 60);
+        addProp(rudolphImage, 700, 310, 80, 80);
+        addProp(reindeerImage, 790, 310, 80, 80);
+        addProp(snowmanImage, 330, 480, 70, 70);
+        addProp(snowmanImage, 800, 480, 70, 70);
+        addProp(cocoastationImage, 564, 690, 70, 70);
+        addProp(xmasTreeImage, 40, 420, 100, 100);
+        addProp(xmasTreeImage, 1060, 420, 100, 100);
+
+        addBarrel(420, 620);
+        const bomb = walls[walls.length - 1];
+        bomb.width = 40;
+        bomb.height = 40;
+        bomb.image = giftbombImage;
+    }
+    if (selectedMap === "mapXmasp2") {
+        wallsVisible = true;
+        worldW = 1200;
+        worldH = 800;
+        floors.push(new Floor(0, 0, 1200, 800, woodImage));
+
+        addWall(candyWallImage, 0, 200, 560, 80);
+        addWall(candyWallImage, 640, 200, 560, 80);
+        addDoor(560, 200, 80, 80, true);
+        walls[walls.length - 1].image = xmasdoorImage;
+
+        addConveyor(300, 400, 200, 80, 1.5, 0);
+        addConveyor(700, 400, 200, 80, -1.5, 0);
+
+        addProp(fireplaceImage, 80, 320, 80, 80);
+        addProp(cocoastationImage, 1040, 320, 70, 70);
+        addProp(snowmanImage, 420, 560, 70, 70);
+        addProp(snowmanImage, 710, 560, 70, 70);
+        addProp(xmasTreeImage, 80, 660, 100, 100);
+        addProp(xmasTreeImage, 1020, 660, 100, 100);
+        addProp(xmasTreeImage, 100, 50, 100, 100);
+        addProp(xmasTreeImage, 1000, 50, 100, 100);
+    }
+    if (selectedMap === "mapXmasp3") {
+        wallsVisible = true;
+        worldW = 1200;
+        worldH = 900;
+        floors.push(new Floor(0, 0, 1200, 900, lairfloorImage));
+
+        addProp(shredderImage, 530, 40, 140, 140);
+        addConveyor(330, 80, 200, 60, 1.2, 0);
+        addConveyor(670, 80, 200, 60, -1.2, 0);
+        addProp(presentsImage, 200, 70, 70, 70);
+        addProp(presentsImage, 930, 70, 70, 70);
+        addWall(iceWallImage, 0, 300, 350, 40);
+        addWall(iceWallImage, 850, 300, 350, 40);
+        addWall(iceWallImage, 500, 300, 200, 40);
+        addWall(iceWallImage, 250, 560, 40, 140);
+        addWall(iceWallImage, 910, 560, 40, 140);
+        addLaser(350, 314, 150, 12, 1500);
+        addLaser(700, 314, 150, 12, 1500);
+        addBouncePad(150, 480, 28, 14);
+        addBouncePad(1050, 480, 28, 14);
+        addProp(cocoastationImage, 565, 780, 70, 70);
+    }
+        if (selectedMap === "mapXmasp4") {
+        wallsVisible = true;
+        worldW = 1200;
+        worldH = 900;
+        floors.push(new Floor(0, 0, 1200, 900, snowfloorImage));
+        floors.push(new Floor(300, 250, 600, 400, icefloorImage));
+        addSpeedPad(300, 250, 600, 400, 1.3);
+
+        addWall(candyWallImage, 380, 320, 60, 60);
+        addWall(candyWallImage, 760, 320, 60, 60);
+        addWall(candyWallImage, 380, 520, 60, 60);
+        addWall(candyWallImage, 760, 520, 60, 60);
+
+        addProp(xmasTreeImage, 520, 30, 160, 160);
+        addProp(presentsImage, 430, 120, 70, 70);
+        addProp(presentsImage, 700, 120, 70, 70);
+        addProp(snowmanImage, 230, 720, 70, 70);
+        addProp(snowmanImage, 900, 720, 70, 70);
+        addProp(cocoastationImage, 60, 760, 70, 70);
+        addProp(cocoastationImage, 1070, 760, 70, 70);
+
+        addBouncePad(150, 300, 28, 14);
+        addBouncePad(1050, 300, 28, 14);
+    }
+        if (selectedMap === "mapXmasp5") {
+        wallsVisible = true;
+    }
+        if (selectedMap === "mapXmasp6") {
+        wallsVisible = true;
+    }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -9274,6 +9464,8 @@ class interactable {
             ctx.drawImage(batteryImage, this.x, this.y, this.width, this.height);
         } else if (this.type === "generator" && generatorImage.complete && generatorImage.naturalWidth > 0) {
             ctx.drawImage(generatorImage, this.x, this.y, this.width, this.height);
+        } else if (this.type === "generator" && selectedMap === "mapXmasp2"){
+            ctx.drawImage(xmasgeneratorImage, this.x, this.y, this.width, this.height);
         }
         else if (this.type === "medbox"){
             ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
@@ -9465,7 +9657,11 @@ const mapSpawns = {
     map16p4: { player: [400, 530], enemies: [[150, 140], [650, 140], [400, 160]]},
     map16p5: { player: [400, 530], enemies: [[150, 100], [400, 100], [650, 100]]},
     map16p6: { player: [400, 530], enemies: [[180, 160], [400, 160], [620, 160]]},
-    mapXmas: { player: [400, 300], enemies: [[240, 120], [570, 140], [720, 220], [80, 430]]}
+    mapXmas: { player: [400, 300], enemies: [[240, 120], [570, 140], [720, 220], [80, 430]]},
+    mapXmasp1: { player: [600, 450], enemies: [[200, 370], [1000, 370], [200, 680], [1000, 680], [600, 830]]},
+    mapXmasp2: { player: [600, 700], enemies: [[500, 100], [700, 100]]},
+    mapXmasp3: { player: [600, 700], enemies: [[200, 420], [1000, 420], [350, 220], [850, 220]]},
+    mapXmasp4: { player: [600, 780], enemies: [[600, 250], [300, 200], [900, 200], [180, 480], [1020, 480]]}
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
