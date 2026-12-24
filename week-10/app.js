@@ -94,12 +94,16 @@ let winCountdown = 5;
 let storyChapter = 0;
 let storyStage = 0;
 let storyPhase = null;
-let accessories = ["Top Hat", "Glasses", "Monocle", "Crown", "Shield", "Santa Hat"];
+let accessories = ["Top Hat", "Glasses", "Monocle", "Crown", "Shield", "Santa Hat", "Elf Hat", "Elf Hat W/ Ears"];
 const enemyAccessories = {
     "Sniper": "Glasses",
     "Dragon Slayer": "Crown",
     "Shielder": "Shield",
-    "Outpost Commander": "Crown"
+    "Outpost Commander": "Crown",
+    "Evil Elf": "Elf Hat W/ Ears",
+    "Snowman": "Top Hat",
+    "Nutcracker": "Shield",
+    "Grinch": "Santa Hat"
 }
 let Owned = ["Blue Ball"];
 let shopPage = 0;
@@ -1855,6 +1859,45 @@ const storyChapters = {
         
             map: "map16p6"
         }]
+    },
+
+
+    "xmas": {
+        title: "Xmas story: save christmas",
+        map: "mapXmas",
+        stages: [{
+            map: "mapXmas",
+            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
+            enemies: ["Evil Elf"],
+            reward: 9999
+        },
+    {
+            map: "mapXmas",
+            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
+            enemies: ["Snowman"],
+            reward: 9999
+        },
+    {
+            map: "mapXmas",
+            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
+            enemies: ["Nutcracker"],
+            reward: 9999
+        },
+        {
+            map: "mapXmas",
+            dialogue: ["Santa", "Ho ho ho, Merry Christmas!"],
+            enemies: ["Grinch"],
+            reward: 9999
+        }
+    ],
+
+            outro: [{
+            dialogue: [
+                ["Commander", "hmmm"],
+        ],
+        
+            map: "mapXmas"
+        }]
     }
 }
 
@@ -2130,7 +2173,9 @@ const accessoryImages = {
     "Crown": new Image(),
     "Shield": new Image(),
     "Cool Armor": new Image(),
-    "Santa Hat": new Image()
+    "Santa Hat": new Image(),
+    "Elf Hat": new Image(),
+    "Elf Hat W/ Ears": new Image()
 }
 accessoryImages["Glasses"].src = "assets/glasses.png";
 accessoryImages["Top Hat"].src = "assets/Top_Hat.png";
@@ -2139,6 +2184,8 @@ accessoryImages["Crown"].src = "assets/Crown.png";
 accessoryImages["Cool Armor"].src = "assets/glasses.png";
 accessoryImages["Shield"].src = "assets/Shield.png";
 accessoryImages["Santa Hat"].src = "assets/santa hat.png";
+accessoryImages["Elf Hat"].src = "assets/elf hat.png";
+accessoryImages["Elf Hat W/ Ears"].src = "assets/elf hatears.png";
 
 const weaponImages= {
     "Pistol": new Image(),
@@ -2312,11 +2359,56 @@ const unknownImage = new Image();
 unknownImage.src = "assets/unknown.png";
 const outpostCommanderImage = new Image();
 outpostCommanderImage.src = "assets/outpostCommander.png";
+
+
+const grinchImage = new Image();
+grinchImage.src = "assets/grinch.png";
+const elfhatImage = new Image();
+elfhatImage.src = "assets/elf hat.png";
+
+const xmasTreeImage = new Image();
+xmasTreeImage.src = "assets/xmasTreeImage.png";
+const presentsImage = new Image();
+presentsImage.src = "assets/presents.png";
+const snowmanImage = new Image();
+snowmanImage.src = "assets/snowman.png";
+const reindeerImage = new Image();
+reindeerImage.src = "assets/reindeer.png";
+const rudolphImage = new Image();
+rudolphImage.src = "assets/rudolph.png";
+const fireplaceImage = new Image();
+fireplaceImage.src = "assets/fireplace.png";
+const shredderImage = new Image();
+shredderImage.src = "assets/shredder.png";
+const candyWallImage = new Image();
+candyWallImage.src = "assets/candywall.png";
+const iceWallImage = new Image();
+iceWallImage.src = "assets/icewall.png";
+const giftbombImage = new Image();
+giftbombImage.src = "assets/giftbomb.png";
+const xmasdoorImage = new Image();
+xmasdoorImage.src = "assets/xmasdoor.png";
+const giftsackImage = new Image();
+giftsackImage.src = "assets/giftsack.png";
+const xmasgeneratorImage = new Image();
+xmasgeneratorImage.src = "assets/xmasgenerator.png";
+const cocoastationImage = new Image();
+cocoastationImage.src = "assets/cocoastation.png";
+const snowfloorImage = new Image();
+snowfloorImage.src = "assets/snowfloor.png";
+const icefloorImage = new Image();
+icefloorImage.src = "assets/icefloor.png";
+const lairfloorImage = new Image();
+lairfloorImage.src = "assets/lairfloor.png";
+const santaImage = new Image();
+santaImage.src = "assets/santa.png";
 const speakerImages = {
     "Commander": commanderImage,
     "Researcher": researcherImage,
     "Unknown": unknownImage,
-    "Outpost Commander": outpostCommanderImage
+    "Outpost Commander": outpostCommanderImage,
+    "Grinch": grinchImage,
+    "Santa": santaImage
 };
 const classImages = {
     default: defaultImage,
@@ -2910,6 +3002,10 @@ const bounty = {
     Mutant: 50,
     "Outpost Commander": 60,
     Researcher: 0,
+    "Evil Elf": 15,
+    "Snowman": 18,
+    "Nutcracker": 30,
+    "Grinch": 120
 }
 function payBounty(enemy){
     if (gameMode === "scav"){
@@ -4122,7 +4218,7 @@ function drawChapterSelect() {
     ctx.textBaseline = "top";
     ctx.fillText("Story Mode", canvas.width / 2, 80);
     for (const b of chapterSelectButtons) b.draw(ctx);
-    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10, 11, 12];
+    const chapterMap = [1, 2, 3, 4, 5, 6, 7, null, 8, 9, 10, 11, 12, "xmas"];
     for (let i = 0; i < chapterSelectButtons.length; i++) {
         const b = chapterSelectButtons[i];
         const chapterNum = chapterMap[i];
@@ -4161,6 +4257,8 @@ function drawChapterSelect() {
             startStoryChapter(11);
         } else if (chapterSelectButtons[12].isPressed()) {
             startStoryChapter(12);
+        } else if (chapterSelectButtons[13].isPressed()) {
+            startStoryChapter("xmas");
         }
         justClicked = false;
     }
@@ -4240,6 +4338,7 @@ const chapterSelectButtons = [
     new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5),
     new Button(550, 500, 200, 50, "Chapter 11", "lightblue", 0.5),
     new Button(300, 350, 200, 50, "Chapter 12", "lightblue", 0.5),
+    new Button(300, 405, 200, 50, "Xmas Special", "lightgreen", 0.65),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -4388,6 +4487,38 @@ const enemyStats = {
             shootDelay: 8,
             size: 1.5,
             gun: "Minigun"
+        },
+        "Evil Elf": {
+            health: 35,
+            speed: 1.25,
+            damage: 6,
+            shootDelay: 350,
+            size: 0.8,
+            gun: "Pistol"
+        },
+        "Snowman": {
+            health: 95,
+            speed: 0.45,
+            damage: 10,
+            shootDelay: 180,
+            size: 1.15,
+            gun: "Snowball Launcher"
+        },
+        "Nutcracker": {
+            health: 220,
+            speed: 0.35,
+            damage: 12,
+            shootDelay: 600,
+            size: 1.15,
+            gun: "Shotgun"
+        },
+        "Grinch": {
+            health: 850,
+            speed: 0.5,
+            damage: 15,
+            shootDelay: 7,
+            size: 1.6,
+            gun: "Minigun"
         }
 }
 const allyStats = {
@@ -4490,7 +4621,11 @@ const keepDistance = {
     "Flamethrower": 70,
     "Summoner": 250,
     "Minigun": 160,
-    "Outpost Commander": 180
+    "Outpost Commander": 180,
+    "Evil Elf": 100,
+    "Snowman": 180,
+    "Nutcracker": 60,
+    "Grinch": 180
 }
 
 function drawArrow(x1, y1, x2, y2, color,txt,txt2){
@@ -4531,7 +4666,7 @@ function summonerUpdate(summoner) {
 }
 function spawnEnemy(weapon, pos=null) {
     const stats = enemyStats[weapon] || enemyStats["Katana"];
-    const color = weapon === "Medic" ? "limegreen" : (weapon === "Researcher" ? "plum" : weapon === "Mutant" ? "darkred" : weapon === "Flamethrower" ? "orange" : weapon === "Summoner" ? "purple" : "red");
+    const color = weapon === "Medic" ? "limegreen" : (weapon === "Researcher" ? "plum" : weapon === "Mutant" ? "darkred" : weapon === "Flamethrower" ? "orange" : weapon === "Summoner" ? "purple" : weapon === "Evil Elf" ? "seagreen" : weapon === "Snowman" ? "aliceblue" : weapon === "Nutcracker" ? "firebrick" : weapon === "Grinch" ? "limegreen" : "red");
     enemyCounter++;
     balls.push({
         x: pos ? pos[0] : 100,
@@ -4557,7 +4692,7 @@ function spawnEnemy(weapon, pos=null) {
         weapon: weapon,
         gunName: stats.gun || weapon,
         accessory: enemyAccessories[weapon] || (festiveMode ? "Santa Hat" : null),
-        shielded: weapon === "Shielder"
+        shielded: weapon === "Shielder" || weapon === "Nutcracker"
     });
 }
 function spawnAlly(weapon, pos=null) {
@@ -6901,7 +7036,7 @@ function enemyMelee(enemy){
     }
 }
 function mutantSlam(enemy){
-    if (!enemy.isEnemy || enemy.isDead || enemy.remove || enemy.weapon !== "Mutant" && enemy.weapon !== "Outpost Commander") {
+    if (!enemy.isEnemy || enemy.isDead || enemy.remove || enemy.weapon !== "Mutant" && enemy.weapon !== "Outpost Commander" && enemy.weapon !== "Grinch") {
         return;
     }
     const player = balls.find(ball => ball.isPlayer);
@@ -6948,13 +7083,13 @@ function mutantSlam(enemy){
 }
 function drawMutantIndicator(enemy){
     for (const enemy of balls) {
-        if (enemy.weapon !=="Mutant" && enemy.weapon !== "Outpost Commander" || !enemy.slamStart || enemy.isDead) continue;
+        if (enemy.weapon !=="Mutant" && enemy.weapon !== "Outpost Commander" && enemy.weapon !== "Grinch" || !enemy.slamStart || enemy.isDead) continue;
         const progress = Math.min((Date.now() - enemy.slamStart) / 1000, 1);
         ctx.save();
         ctx.globalAlpha = 0.3;
         ctx.fillStyle = "rgb(78, 82, 85)";
         ctx.beginPath();
-        ctx.arc(enemy.x, enemy.y, 150 * progress, 0, Math.PI * 2);
+        ctx.arc(enemy.x, enemy.y, 200 * progress, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     }
@@ -9047,6 +9182,32 @@ function Map() {
         addBarrel(490, 250);
         addAmmoCrate(380, 490);
     }
+    if (selectedMap === "mapXmas") {
+        wallsVisible = true;
+        floors.push(new Floor(0, 0, 800, 600, snowfloorImage));
+
+        addWall(candyWallImage, 0, 0, 800, 40);
+
+        addProp(fireplaceImage, 350, 40, 80, 80);
+        addProp(cocoastationImage, 450, 45, 70, 70);
+        addProp(xmasTreeImage, 20, 50, 100, 100);
+        addProp(presentsImage, 130, 90, 60, 60);
+        addProp(snowmanImage, 210, 180, 70, 70);
+        addProp(reindeerImage, 30, 300, 80, 80);
+        addProp(rudolphImage, 120, 300, 80, 80);
+
+        addWall(iceWallImage, 560, 360, 240, 40);
+        addProp(xmasdoorImage, 540, 440, 80, 80, "destroy");
+        addProp(shredderImage, 700, 400, 100, 100);
+        addProp(xmasgeneratorImage, 725, 520, 70, 70);
+        addProp(giftsackImage, 610, 530, 60, 60);
+
+        addBarrel(250, 440);
+        const bomb = walls[walls.length - 1];
+        bomb.width = 40;
+        bomb.height = 40;
+        bomb.image = giftbombImage;
+    }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -9303,7 +9464,8 @@ const mapSpawns = {
     map16p3: { player: [400, 530], enemies: [[100, 80], [700, 80], [100, 300], [700, 300]]},
     map16p4: { player: [400, 530], enemies: [[150, 140], [650, 140], [400, 160]]},
     map16p5: { player: [400, 530], enemies: [[150, 100], [400, 100], [650, 100]]},
-    map16p6: { player: [400, 530], enemies: [[180, 160], [400, 160], [620, 160]]}
+    map16p6: { player: [400, 530], enemies: [[180, 160], [400, 160], [620, 160]]},
+    mapXmas: { player: [400, 300], enemies: [[240, 120], [570, 140], [720, 220], [80, 430]]}
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -9512,7 +9674,7 @@ function drawEnemyHat(enemy) {
         width= enemy.radius*3;
         height= enemy.radius*3;
     }
-    if (enemy.accessory === "Santa Hat") {
+    if (enemy.accessory === "Santa Hat" || enemy.accessory === "Elf Hat W/ Ears" || enemy.accessory === "Top Hat") {
         y = enemy.y - enemy.radius * enemy.size - 25 * enemy.size;
         width = enemy.radius * 2 * enemy.size;
         height = enemy.radius * 2 * enemy.size;
@@ -9565,7 +9727,7 @@ function getAccessory() {
         width= player.radius*2;
         height= player.radius*2;
     }
-    if (player.accessory === "Santa Hat") {
+    if (player.accessory === "Santa Hat" || player.accessory === "Elf Hat" || player.accessory === "Elf Hat W/ Ears") {
         y = player.y - player.radius - 25;
         width = player.radius * 2;
         height = player.radius * 2;
