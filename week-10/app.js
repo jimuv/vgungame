@@ -293,6 +293,7 @@ function loadGame() {
     if (!raw) return;
     const data = JSON.parse(raw);
     Owned = data.owned || Owned;
+    Owned = Owned.filter(name => shopItems.Skins.some(item => item.name === name));
     unlockedAchievements.clear();
     (data.achievements || []).forEach(id => unlockedAchievements.add(id));
     warcoins = data.warcoins ?? warcoins;
@@ -4498,7 +4499,8 @@ const mapSelectButtons = [
     new Button(550, 180, 200, 50, "Interactive Map Test2", "lightblue", 0.5),
     new Button(550, 260, 200, 50, "Spawner Map", "lightblue", 0.5),
     new Button(550, 340, 200, 50, "Interactive Map Test3", "lightblue", 0.5),
-        new Button(550, 420, 200, 50, "Interactive Map 101", "lightblue", 0.5),
+    new Button(550, 420, 200, 50, "Interactive Map 101", "lightblue", 0.5),
+    new Button(550, 500, 200, 50, "Frozen Lake", "lightblue", 0.5),
 ]
 let upgradeButtons = [
     new Button( 150,300, 150, 100, "Increase HP", "lightgreen", 0.75),
@@ -4973,6 +4975,16 @@ function applyWaveModifiers(config, waveNumber){
     if(modifiers.doubleEnemies){
         config = [...config, ...config];
     }
+    if (modifiers.xmas){
+        config = [...config];
+        for (let i = 0; i < config.length; i++) {
+            if (config[i] === "Pistol") config[i] = "Evil Elf";
+            if (config[i] === "Shotgun") config[i] = "Snowman";
+            if (config[i] === "Shielder") config[i] = "Nutcracker";
+            if (config[i] === "Dragon Slayer") config[i] = "Giant Snowman";
+            if (config[i] === "Mutant" || config[i] === "Outpost Commander") config[i] = "Grinch";
+        }
+    }
     if (modifiers.mysteryGun){
         const pool = ["Pistol", "Shotgun", "Sniper", "DualWield", "AK47", "Minigun", "Flamethrower", "BurstRifle", "FreezeRay", "AcidGun", "LaserRifle"];
         currentWeapon = weapons[pool[Math.floor(Math.random() * pool.length)]];
@@ -4998,7 +5010,7 @@ function startWave(waveNumber) {
     enemyCounter = 0;
     enemyCountMax = config.length;
     // bossFightActive = (waveNumber === 5 || config.includes("Dragon Slayer"));
-    bossFightActive = config.some(w => ["Dragon Slayer", "Tank", "Mutant", "Outpost Commander"].includes(w));
+    bossFightActive = config.some(w => ["Dragon Slayer", "Tank", "Mutant", "Outpost Commander", "Giant Snowman", "Grinch"].includes(w));
     // for (const weapon of config) {
     //     spawnEnemy(weapon);
     // }
@@ -5007,7 +5019,7 @@ function startWave(waveNumber) {
     for (let i = 0; i < config.length; i++) {
         const spawnTimer = setTimeout(() => {
             if (gameMode !== "wave" || gameScreen !== "game") return;
-            spawnEnemy(config[i]);
+            spawnEnemy(config[i], pickEnemySpawn());
             pendingWaveSpawns = Math.max(0, pendingWaveSpawns - 1);
         }, i * 200);
         waveSpawnTimers.push(spawnTimer);
@@ -5041,7 +5053,7 @@ function startEndlessWave(waveNumber) {
     enemyCountMax = config.length;
     bossFightActive = (waveNumber % 5 === 0);
     for (const weapon of config) {
-        spawnEnemy(weapon);
+        spawnEnemy(weapon, pickEnemySpawn());
     }
     waveStart = false;
 }
@@ -6324,7 +6336,7 @@ function drawMapSelect() {
     // for (const button of mapSelectButtons) {
     //     button.draw(ctx);
     // }
-    const mapKeys = ["default", "map1", "map2", "map3", null, "InteractiveMap", "InteractiveMap2","SpawnerMap", "InteractiveMap3", "testMap101"];
+    const mapKeys = ["default", "map1", "map2", "map3", null, "InteractiveMap", "InteractiveMap2","SpawnerMap", "InteractiveMap3", "testMap101", "mapXmasp4"];
     let hoveredMap = null;
     for (let i = 0; i < mapSelectButtons.length; i++) {
         const b = mapSelectButtons[i];
@@ -6365,6 +6377,8 @@ function drawMapSelect() {
             startMap("InteractiveMap3");
         }else if (mapSelectButtons[9].isPressed()) {
             startMap("testMap101");
+        } else if (mapSelectButtons[10].isPressed()) {
+            startMap("mapXmasp4");
         }
     }
 }
@@ -10174,6 +10188,7 @@ function resumeGame() {
 }
 
 function quitGame() {
+    Owned = Owned.filter(name => shopItems.Skins.some(item => item.name === name));
     resumeGame();
     balls = balls.filter(ball => ball.isPlayer);
     const player = balls[0];
@@ -10517,6 +10532,15 @@ const shopPrevButton = new Button(
 const shopPageText = new Text(
     475,420, "Page 1/1", "black", 14
 );
+const filterButton = new Button(
+    410, 240, 90, 30, "Filter: All", "lightblue", 1
+);
+const sortButton = new Button(
+    510, 240, 90, 30, "Sort: Default", "lightblue", 1
+);
+let shopFilter = "All";
+let shopSort = "Normal";
+const meleeNames = ["Katana", "Nodachi", "Dragon Slayer", "Frost Blade", "Spear", "Vampire Dagger", "Chainsaw", "War Hammer", "Candy Cane"];
 
 // const button5 = new Button(
 //     500, 500, 50, 50, "red ball", "red", 0.5
@@ -10702,12 +10726,35 @@ shopmenu.addButton(buttonshopArmor);
 shopmenu.addButton(shopNextButton);
 shopmenu.addButton(shopPrevButton);
 shopmenu.addText(shopPageText);
+shopmenu.addButton(filterButton);
+shopmenu.addButton(sortButton);
+
+function getShopItems(category) {
+    let items = shopItems[category];
+    if (category === "Guns" && shopFilter === "Guns") {
+        items = items.filter(item => !meleeNames.includes(item.name));
+    }
+    if (category === "Guns" && shopFilter === "Melee") {
+        items = items.filter(item => meleeNames.includes(item.name));
+    }
+    if (shopFilter === "Owned") {
+        items = items.filter(item => Owned.includes(item.name) || item.price === 0);
+    }
+    if (shopSort === "Cheap") {
+        items = [...items].sort((a, b) => a.price - b.price);
+    }
+    if (shopSort === "Expensive") {
+        items = [...items].sort((a, b) => b.price - a.price);
+    }
+    return items;
+}
 
 function showCategory(category) {
     currentCategory = category;
 
-    const items = shopItems[category];
-    const totalPages = Math.ceil(items.length / SHOP_ITEMS_PER_PAGE);
+    // const items = shopItems[category];
+    const items = getShopItems(category);
+    const totalPages = Math.max(1, Math.ceil(items.length / SHOP_ITEMS_PER_PAGE));
 
     shopPage = Math.max(0, Math.min(shopPage, totalPages - 1));
 
@@ -12402,6 +12449,22 @@ if (shopmenu.visible) {
         shopPage=0;
         showCategory("Armor");
     }
+    else if (filterButton.isPressed()) {
+        if (shopFilter === "All") shopFilter = "Guns";
+        else if (shopFilter === "Guns") shopFilter = "Melee";
+        else if (shopFilter === "Melee") shopFilter = "Owned";
+        else shopFilter = "All";
+        filterButton.text = `Filter: ${shopFilter}`;
+        shopPage = 0;
+        showCategory(currentCategory);
+    } else if (sortButton.isPressed()) {
+        if (shopSort === "Normal") shopSort = "Cheap";
+        else if (shopSort === "Cheap") shopSort = "Expensive";
+        else shopSort = "Normal";
+        sortButton.text = `Sort: ${shopSort}`;
+        shopPage = 0;
+        showCategory(currentCategory);
+    }
 
     for (const entry of itemButtons) {
         if (entry.button.isPressed()) {
@@ -12429,9 +12492,9 @@ if (shopmenu.visible) {
 
     if (shopNextButton.isPressed()) {
         const totalPages = Math.ceil(
-            shopItems[currentCategory].length / SHOP_ITEMS_PER_PAGE
-        );
-
+        //     shopItems[currentCategory].length / SHOP_ITEMS_PER_PAGE
+        // );
+        getShopItems(currentCategory).length / SHOP_ITEMS_PER_PAGE);
         shopPage = Math.min(totalPages - 1, shopPage + 1);
         showCategory(currentCategory);
     }
