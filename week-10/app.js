@@ -2945,10 +2945,11 @@ function updateStory(){
             }
             storyPhase = "outro";
         
-        }
+        
     } else {
         beginStoryStage();
     }
+}
 
 } else if (storyPhase === "airstrike") {
         if (updateAirstrike()) {
