@@ -11191,6 +11191,11 @@ function animate(now = performance.now()) {
         if (festiveModeButton.isPressed()) {
             festiveMode = !festiveMode;
         }
+        if (festiveMode) {
+            document.getElementById("festiveDeco").style.display = "flex";
+        } else {
+            document.getElementById("festiveDeco").style.display = "none";
+        }
 
     if (mainmenuButton1.isPressed()) {
         gameScreen = "modeSelect";
