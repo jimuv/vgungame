@@ -3143,13 +3143,13 @@ const bounty = {
     Summoner: 20,
     Bomber: 5,
     Mutant: 50,
-    "Outpost Commander": 60,
+    "Outpost Commander": 75,
     Researcher: 0,
-    "Evil Elf": 15,
-    "Snowman": 18,
-    "Giant Snowman": 75,
-    "Nutcracker": 30,
-    "Grinch": 120
+    "Evil Elf": 10,
+    "Snowman": 12,
+    "Giant Snowman": 40,
+    "Nutcracker": 25,
+    "Grinch": 80
 }
 function payBounty(enemy){
     if (enemy.weapon === "Giant Snowman") {
@@ -4006,7 +4006,25 @@ window.addEventListener("keydown", (event)=>{
         return;
     }
     keys[event.key.toLowerCase()] = true;
-
+    
+    if (shopmenu.visible && !keys[binds.ability] && !event.repeat) {
+        if (event.key === "1") {
+            shopPage = 0;
+            showCategory("Guns");
+        }
+        if (event.key === "2") {
+            shopPage = 0;
+            showCategory("Utility");
+        }
+        if (event.key === "3") {
+            shopPage = 0;
+            showCategory("Skins");
+        }
+        if (event.key === "4") {
+            shopPage = 0;
+            showCategory("Armor");
+        }
+    }
     if (gameMode === "scav" && !paused && !event.repeat){
         if (!keys[binds.ability] && ["1", "2", "3", "4", "5"].includes(event.key)) {
             equipScavSlot(Number(event.key) - 1);
@@ -4071,6 +4089,26 @@ canvas.addEventListener('mousedown', (e) => {
     }
 } else if (e.button === 2) {
     rightMouseDown = true;
+
+if (shopmenu.visible) {
+    if (mouseX >= filterButton.x && mouseX <= filterButton.x + filterButton.width && mouseY >= filterButton.y && mouseY <= filterButton.y + filterButton.height) {
+        if (shopFilter === "All") shopFilter = "Owned";
+        else if (shopFilter === "Owned") shopFilter = "Melee";
+        else if (shopFilter === "Melee") shopFilter = "Guns";
+        else shopFilter = "All";
+        filterButton.text = `Filter: ${shopFilter}`;
+        shopPage = 0;
+        showCategory(currentCategory);
+    }
+    if (mouseX >= sortButton.x && mouseX <= sortButton.x + sortButton.width && mouseY >= sortButton.y && mouseY <= sortButton.y + sortButton.height) {
+        if (shopSort === "Normal") shopSort = "Expensive";
+        else if (shopSort === "Expensive") shopSort = "Cheap";
+        else shopSort = "Normal";
+        sortButton.text = `Sort: ${shopSort}`;
+        shopPage = 0;
+        showCategory(currentCategory);
+    }
+}
 }
 });
 
@@ -7360,7 +7398,8 @@ function drawMutantIndicator(enemy){
         if (!enemy.gun) {
             enemy.gun = new Gun(
                 baseGun.name, 
-                baseGun.damage, 
+                // baseGun.damage, 
+                baseGun.name === "Minigun" ? 6 : baseGun.damage,
                 baseGun.fireRate, 
                 Infinity,
                 baseGun.projectileSpeed, 
@@ -7395,18 +7434,21 @@ function drawMutantIndicator(enemy){
     }
 
 const katana = new melee("Katana", 20, 50);
-const nodachi = new melee("Nodachi", 50, 100);
-const dragonslayer = new melee("Dragon Slayer", 75, 150);
-const frostblade = new melee("Frost Blade", 35, 75);
+const nodachi = new melee("Nodachi", 40, 100);
+nodachi.swingDuration = 400;
+const dragonslayer = new melee("Dragon Slayer", 80, 150);
+dragonslayer.swingDuration = 500;
+const frostblade = new melee("Frost Blade", 30, 75);
+frostblade.swingDuration = 400;
 const spear = new melee("Spear", 30, 60);
 const fist = new melee("Fist", 10, 35);
 const vampiredagger = new melee("Vampire Dagger", 25, 40);
 const chainsaw = new melee("Chainsaw", 8, 65);
 chainsaw.swingDuration = 80;
 const warhammer = new melee("War Hammer", 65, 85);
-warhammer.swingDuration = 480;
+warhammer.swingDuration = 700;
 const candycane = new melee("Candy Cane", 30, 80);
-candycane.swingDuration = 220;
+candycane.swingDuration = 400;
 let currentMelee = katana;
 let spearCharge = 0;
 const spearMax = 1000;
@@ -9843,8 +9885,8 @@ const loadoutItems = [
     {name: "Burst Rifle", cost: 55, action: () => currentWeapon = weapons.BurstRifle},
     {name: "Railgun", cost: 100, action: () => currentWeapon = weapons.Railgun},
     {name: "Freeze Ray", cost: 70, action: () => currentWeapon = weapons.FreezeRay},
-    {name: "Nodachi", cost: 10, isMelee : true, action: () => currentMelee = nodachi},
-    {name: "Dragon Slayer", cost: 20, isMelee : true, action: () => currentMelee = dragonslayer},
+    {name: "Nodachi", cost: 25, isMelee : true, action: () => currentMelee = nodachi},
+    {name: "Dragon Slayer", cost: 50, isMelee : true, action: () => currentMelee = dragonslayer},
     {name: "Acid Gun", cost: 80, action: () => currentWeapon = weapons.AcidGun},
     {name: "Laser Rifle", cost: 90, action: () => currentWeapon = weapons.LaserRifle},
     {name: "Desert Eagle", cost: 35, action: () => currentWeapon = weapons.DesertEagle},
@@ -9878,57 +9920,57 @@ const weapons = {
     Shotgun: new Gun("Shotgun", 12, 1, 80, 5, 5, 0.5),
     Sniper: new Gun("Sniper", 100, 0.5, 50, 10, 1),
     ExplosiveSniper: new Gun("Explosive Sniper", 100, 0.5, 40, 10, 1,0,true,120,100),
-    DualWield: new Gun("Dual Wield", 8, 5, Infinity),
+    DualWield: new Gun("Dual Wield", 9, 5, Infinity),
     AK47: new Gun("AK47", 12, 5, 300, 7, 1, 0.1),
     Tank: new Gun("Tank", 25, 0.7, Infinity, 5, 3, 0.3),
-    Minigun: new Gun("Minigun", 6, 14, 400, 8, 1, 0.25),
+    Minigun: new Gun("Minigun", 10, 14, 400, 8, 1, 0.25),
     Flamethrower: new Gun("Flamethrower", 2, 18, 400, 8, 2, 0.4),
-    GrenadeLauncher: new Gun("Grenade Launcher", 5, 1, 24, 5, 1 ,0, false, 100, 60),
+    GrenadeLauncher: new Gun("Grenade Launcher", 5, 1.3, 24, 5, 1 ,0, false, 100, 80),
     StunGun: new Gun("Stun Gun", 3, 2, 100, 9, 1, 0),
-    BurstRifle: new Gun("Burst Rifle", 9, 2, 240, 8, 1, 0.04),
-    Railgun: new Gun("Railgun", 120, 0.7, 25, 0, 1),
+    BurstRifle: new Gun("Burst Rifle", 11, 2, 240, 8, 1, 0.04),
+    Railgun: new Gun("Railgun", 220, 0.7, 25, 0, 1),
     FreezeRay: new Gun("Freeze Ray", 3, 14, 350, 9, 1, 0.15),
     AcidGun: new Gun("Acid Gun", 2, 8, 240, 2, 1, 0.2),
-    LaserRifle: new Gun("Laser Rifle", 4, 25, 250, 0, 1),
+    LaserRifle: new Gun("Laser Rifle", 6, 25, 250, 0, 1),
     DesertEagle: new Gun("Desert Eagle", 45, 1.4, 70, 11, 1, 0),
-    Uzi: new Gun("Uzi", 6, 12, 320, 8, 1, 0.3),
+    Uzi: new Gun("Uzi", 5, 12, 320, 8, 1, 0.3),
     AA12: new Gun("AA12", 7, 3.2, 120, 6, 5, 0.45),
     None: new Gun("None", 0, 0, 0),
-    DoubleBarrel: new Gun("Double Barrel", 14, 0.65, 40, 6, 7, 0.65),
+    DoubleBarrel: new Gun("Double Barrel", 10, 0.65, 40, 6, 7, 0.65),
     SnowballLauncher: new Gun("Snowball Launcher", 18, 1.4, 40, 6, 1, 0.05, true, 75, 25)
 };
 
 const shopItems = {
     Guns: [
         { name: "Pistol", price: 0, oneTime: true,action: () => currentWeapon = weapons.Pistol },
-        { name: "Shotgun", price: 30, oneTime: true,action: () => currentWeapon = weapons.Shotgun },
+        { name: "Shotgun", price: 25, oneTime: true,action: () => currentWeapon = weapons.Shotgun },
         { name: "Sniper", price: 30, oneTime: true,action: () => currentWeapon = weapons.Sniper },
-        { name: "Explosive Sniper", price: 70, oneTime: true,action: () => currentWeapon = weapons.ExplosiveSniper },
-        { name: "Dual Wield", price: 30, oneTime: true,action: () => currentWeapon = weapons.DualWield },
-        { name: "AK47", price: 50, oneTime: true,action: () => currentWeapon = weapons.AK47 },
+        { name: "Explosive Sniper", price: 180, oneTime: true,action: () => currentWeapon = weapons.ExplosiveSniper },
+        { name: "Dual Wield", price: 20, oneTime: true,action: () => currentWeapon = weapons.DualWield },
+        { name: "AK47", price: 75, oneTime: true,action: () => currentWeapon = weapons.AK47 },
         { name: "Katana", price: 0, oneTime: true,action: () => currentMelee= katana },
-        { name: "Nodachi", price: 25, oneTime: true,action: () => currentMelee= nodachi },
-        { name: "Dragon Slayer", price: 60, oneTime: true,action: () => currentMelee= dragonslayer },
-        { name: "Minigun", price: 75, oneTime: true, action: () => currentWeapon = weapons.Minigun},
-        { name: "Flamethrower", price: 65, oneTime: true, action: () => currentWeapon = weapons.Flamethrower},
-        { name: "Grenade Launcher", price: 80, oneTime: true, action: () => currentWeapon = weapons.GrenadeLauncher},
-        { name: "Stun Gun", price: 45, oneTime: true, action: () => currentWeapon = weapons.StunGun},
-        { name: "Burst Rifle", price: 45, oneTime: true, action: () => currentWeapon = weapons.BurstRifle},
-        { name: "Railgun", price: 100, oneTime: true, action: () => currentWeapon = weapons.Railgun},
-        { name: "Freeze Ray", price: 70, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
-        { name: "Acid Gun", price: 80, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
-        { name: "Laser Rifle", price: 90, oneTime: true, action: () => currentWeapon = weapons.LaserRifle},
-        { name: "Desert Eagle", price: 40, oneTime: true, action: () => currentWeapon = weapons.DesertEagle},
-        { name: "Uzi", price: 40, oneTime: true, action: () => currentWeapon = weapons.Uzi},
-        { name: "AA12", price: 60, oneTime: true, action: () => currentWeapon = weapons.AA12},
-        { name: "Frost Blade", price: 45, oneTime: true, action: () => currentMelee = frostblade},
+        { name: "Nodachi", price: 70, oneTime: true,action: () => currentMelee= nodachi },
+        { name: "Dragon Slayer", price: 300, oneTime: true,action: () => currentMelee= dragonslayer },
+        { name: "Minigun", price: 325, oneTime: true, action: () => currentWeapon = weapons.Minigun},
+        { name: "Flamethrower", price: 160, oneTime: true, action: () => currentWeapon = weapons.Flamethrower},
+        { name: "Grenade Launcher", price: 180, oneTime: true, action: () => currentWeapon = weapons.GrenadeLauncher},
+        { name: "Stun Gun", price: 30, oneTime: true, action: () => currentWeapon = weapons.StunGun},
+        { name: "Burst Rifle", price: 75, oneTime: true, action: () => currentWeapon = weapons.BurstRifle},
+        { name: "Railgun", price: 450, oneTime: true, action: () => currentWeapon = weapons.Railgun},
+        { name: "Freeze Ray", price: 160, oneTime: true, action: () => currentWeapon = weapons.FreezeRay},
+        { name: "Acid Gun", price: 300, oneTime: true, action: () => currentWeapon = weapons.AcidGun},
+        { name: "Laser Rifle", price: 400, oneTime: true, action: () => currentWeapon = weapons.LaserRifle},
+        { name: "Desert Eagle", price: 65, oneTime: true, action: () => currentWeapon = weapons.DesertEagle},
+        { name: "Uzi", price: 60, oneTime: true, action: () => currentWeapon = weapons.Uzi},
+        { name: "AA12", price: 160, oneTime: true, action: () => currentWeapon = weapons.AA12},
+        { name: "Frost Blade", price: 75, oneTime: true, action: () => currentMelee = frostblade},
         { name: "Spear", price: 15, oneTime: true, action: () => currentMelee = spear},
-        { name: "Vampire Dagger", price: 45, oneTime: true, action: () => currentMelee = vampiredagger},
-        { name: "Double Barrel", price: 45, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
-        { name: "Chainsaw", price: 60, oneTime: true, action: () => currentMelee = chainsaw},
-        { name: "War Hammer", price: 55, oneTime: true, action: () => currentMelee = warhammer},
-        { name: "Snowball Launcher", price: 45, oneTime: true, action: () => currentWeapon = weapons.SnowballLauncher},
-        { name: "Candy Cane", price: 25, oneTime: true, action: () => currentMelee = candycane}
+        { name: "Vampire Dagger", price: 70, oneTime: true, action: () => currentMelee = vampiredagger},
+        { name: "Double Barrel", price: 90, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
+        { name: "Chainsaw", price: 160, oneTime: true, action: () => currentMelee = chainsaw},
+        { name: "War Hammer", price: 150, oneTime: true, action: () => currentMelee = warhammer},
+        { name: "Snowball Launcher", price: 75, oneTime: true, action: () => currentWeapon = weapons.SnowballLauncher},
+        { name: "Candy Cane", price: 30, oneTime: true, action: () => currentMelee = candycane}
 
     ],
 
@@ -9951,10 +9993,10 @@ const shopItems = {
         { name: "Yellow Ball", price: 0, oneTime: true, action: () => setSkin("yellow") },
     ],
     Armor: [
-        { name: "Leather Armor", price: 5, oneTime: true, action: () => equipArmor(5, "Leather Armor") },
-        { name: "Iron Armor", price: 10, oneTime: true, action: () => equipArmor(10, "Iron Armor") },
-        { name: "Gold Armor", price: 15, oneTime: true, action: () => equipArmor(15, "Gold Armor") },
-        { name: "Cool Armor", price: 20, oneTime: true, action: () => equipArmor(20, "Cool Armor") }
+        { name: "Leather Armor", price: 10, oneTime: true, action: () => equipArmor(5, "Leather Armor") },
+        { name: "Iron Armor", price: 20, oneTime: true, action: () => equipArmor(10, "Iron Armor") },
+        { name: "Gold Armor", price: 35, oneTime: true, action: () => equipArmor(15, "Gold Armor") },
+        { name: "Cool Armor", price: 50, oneTime: true, action: () => equipArmor(20, "Cool Armor") }
     ]
 };
 
@@ -10849,7 +10891,6 @@ function drawUpgradePrompt() {
 function drawWaveIndicator() {
     if (!waveIndicator) return;
     if (waveIndicator.endsAt-Date.now() <= 0) {
-        waveIndicator = null;
         return;
     }
 
@@ -11438,11 +11479,11 @@ function animate(now = performance.now()) {
     if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 &&(gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
         careerStats.waves++;
-        money += rewards[wave - 1] ?? (50 + 50 * (wave - 5));
+        money += rewards[wave - 1] ?? (50 + 15 * (wave - 5));
         warcoins += (modifiers.glassCannon ? 10 : 5);
         waveIndicator = {
             wave: wave,
-            reward: rewards[wave - 1] ?? (50 + 50 * (wave - 5)),
+            reward: rewards[wave - 1] ?? (50 + 15 * (wave - 5)),
             endsAt: Date.now() + 5000,
             extended: false
         };
@@ -11467,6 +11508,7 @@ function animate(now = performance.now()) {
                 if (waveIndicator && Date.now() < waveIndicator.endsAt) {
                     return setTimeout(start, 100);
                 }
+                waveIndicator = null;
             if (gameMode === "wave") {
                 startWave(nextWave);
             } else if (gameMode === "endless") {
