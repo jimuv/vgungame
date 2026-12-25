@@ -143,7 +143,8 @@ const modifiers = {
     meleeOnly: false,
     doubleEnemies: false,
     acidRain: false,
-    mysteryGun: false
+    mysteryGun: false,
+    xmas: false
 }
 let modifiersOpen = false;
 let doubleCashWave = false
@@ -156,7 +157,8 @@ const modifierList = [
     {key: "meleeOnly", label: "Melee Only"},
     {key: "doubleEnemies", label: "Double Enemies"},
     {key: "acidRain", label: "Acid Rain"},
-    {key: "mysteryGun", label: "Mystery Gun"}
+    {key: "mysteryGun", label: "Mystery Gun"},
+    {key: "xmas", label: "Xmas Enemies"}
 ]
 
 function triggerRandomEvent(){
@@ -2107,6 +2109,9 @@ function drawCutscene() {
         if (actor.sack) {
             ctx.drawImage(giftsackImage, actor.x + 5, actor.y - 35, 40, 40);
         }
+        if (actor.name === "santa" || actor.name === "grinch"){
+            ctx.drawImage(accessoryImages["Santa Hat"], actor.x - 20, actor.y - 45, 40, 40);
+        }
         ctx.restore();
     }
     if (cutscene.vent) {
@@ -2944,7 +2949,15 @@ function updateStory(){
                 showDialogue(text, speaker, speakerImages[speaker] || null, true);
             }
             storyPhase = "outro";
-        
+                } else if (storyChapter === "xmas") {
+                    money = 9999;
+                    storyPhase = "preshop";
+                    shopmenu.visible = true;
+                    shopPage = 0;
+                    showCategory("Guns");
+                    showDialogue("He got away with all the presents!", "Santa", santaImage, true);
+                    showDialogue("Here, take my money, its $9999. Go buy something good!", "Santa", santaImage, true);
+                    showDialogue("When you are ready, press 'Start Mission'","Commander", commanderImage, true);
         
     } else {
         beginStoryStage();
@@ -7898,6 +7911,21 @@ function addAmmoCrate(x, y){
     c.isAmmoCrate = true;
     walls.push(c);
 }
+function addCocoa(x, y) {
+    addProp(cocoastationImage, x, y, 70, 70);
+    const cocoa = new interactable(x + 18, y + 18, "cocoa", "Cocoa", (prop) => {
+        const player = balls.find(b => b.isPlayer);
+        if (player.health >= player.maxHealth) {
+            interactionMessage = "Health is full!";
+            return;
+        }
+        player.health = Math.min(player.maxHealth, player.health + 50);
+        prop.used = true;
+        interactionMessage = "+50 HP Yummy";
+    });
+    cocoa.active = true;
+    interactables.push(cocoa);
+}
 const bouncePads = [];
 function addBouncePad(x, y, r=26, power = 14){
     bouncePads.push({x, y, radius: r, power});
@@ -9333,7 +9361,8 @@ function Map() {
         addWall(candyWallImage, 0, 0, 800, 40);
 
         addProp(fireplaceImage, 350, 40, 80, 80);
-        addProp(cocoastationImage, 450, 45, 70, 70);
+        // addProp(cocoastationImage, 450, 45, 70, 70);
+        addCocoa(450, 45, 70, 70);
         addProp(xmasTreeImage, 20, 50, 100, 100);
         addProp(presentsImage, 130, 90, 60, 60);
         addProp(snowmanImage, 210, 180, 70, 70);
@@ -9377,7 +9406,7 @@ function Map() {
         addProp(reindeerImage, 790, 310, 80, 80);
         addProp(snowmanImage, 330, 480, 70, 70);
         addProp(snowmanImage, 800, 480, 70, 70);
-        addProp(cocoastationImage, 564, 690, 70, 70);
+        addCocoa(564, 690, 70, 70);
         addProp(xmasTreeImage, 40, 420, 100, 100);
         addProp(xmasTreeImage, 1060, 420, 100, 100);
 
@@ -9402,7 +9431,7 @@ function Map() {
         addConveyor(700, 400, 200, 80, -1.5, 0);
 
         addProp(fireplaceImage, 80, 320, 80, 80);
-        addProp(cocoastationImage, 1040, 320, 70, 70);
+        addCocoa(1040, 320, 70, 70);
         addProp(snowmanImage, 420, 560, 70, 70);
         addProp(snowmanImage, 710, 560, 70, 70);
         addProp(xmasTreeImage, 80, 660, 100, 100);
@@ -9430,7 +9459,7 @@ function Map() {
         addLaser(700, 314, 150, 12, 1500);
         addBouncePad(150, 480, 28, 14);
         addBouncePad(1050, 480, 28, 14);
-        addProp(cocoastationImage, 565, 780, 70, 70);
+        addCocoa(565, 780, 70, 70);
     }
         if (selectedMap === "mapXmasp4") {
         wallsVisible = true;
@@ -9450,8 +9479,8 @@ function Map() {
         addProp(presentsImage, 700, 120, 70, 70);
         addProp(snowmanImage, 230, 720, 70, 70);
         addProp(snowmanImage, 900, 720, 70, 70);
-        addProp(cocoastationImage, 60, 760, 70, 70);
-        addProp(cocoastationImage, 1070, 760, 70, 70);
+        addCocoa(60, 760, 70, 70);
+        addCocoa(1070, 760, 70, 70);
 
         addBouncePad(150, 300, 28, 14);
         addBouncePad(1050, 300, 28, 14);
@@ -9476,8 +9505,8 @@ function Map() {
         addProp(xmasTreeImage, 1040, 60, 100, 100);
         addProp(xmasTreeImage, 60, 640, 100, 100);
         addProp(xmasTreeImage, 1040, 640, 100, 100);
-        addProp(cocoastationImage, 250, 780, 70, 70);
-        addProp(cocoastationImage, 880, 780, 70, 70);
+        addCocoa(250, 780, 70, 70);
+        addCocoa(880, 780, 70, 70);
 
         addBouncePad(300, 280, 28, 14);
         addBouncePad(900, 280, 28, 14);
@@ -9553,11 +9582,13 @@ class interactable {
         if (this.type === "battery" && batteryImage.complete && batteryImage.naturalWidth > 0) {
             if (this.used) return;
             ctx.drawImage(batteryImage, this.x, this.y, this.width, this.height);
-        } else if (this.type === "generator" && generatorImage.complete && generatorImage.naturalWidth > 0) {
-            ctx.drawImage(generatorImage, this.x, this.y, this.width, this.height);
+        
         } else if (this.type === "generator" && selectedMap === "mapXmasp2"){
             ctx.drawImage(xmasgeneratorImage, this.x, this.y, this.width, this.height);
+            } else if (this.type === "generator" && generatorImage.complete && generatorImage.naturalWidth > 0) {
+            ctx.drawImage(generatorImage, this.x, this.y, this.width, this.height);
         }
+        
         else if (this.type === "medbox"){
             ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
             ctx.fillRect(this.x, this.y, this.width, this.height);
