@@ -3168,6 +3168,7 @@ function payBounty(enemy){
     }
     if (!enemy.summonedBy){
         let bountys = bounty[enemy.weapon] || 8;
+        if (skills.bounty) bountys = Math.round(bountys * (1 + skills.bounty * 0.15));
         if ((gameMode === "wave" || gameMode === "endless") && modifiers.doubleEnemies) bountys = Math.round(bountys * 1.5);
         if ((gameMode === "wave" || gameMode === "endless") && doubleCashWave) bountys *= 2;
         money+= bountys;
@@ -3203,6 +3204,7 @@ function useAbility(index, player){
     if (!ability) return;
     if (Date.now() - ability.lastUsed >= ability.cooldown) {
         ability.lastUsed = Date.now();
+        if (skills.cooldown) ability.lastUsed -= ability.cooldown * skills.cooldown * 0.08;
         tutorialAction(ability.name);
         if (ability.name === "Grenade") {
             // const angle = Math.atan2(mouseY - player.y, mouseX - player.x);
@@ -4735,6 +4737,9 @@ const allyStats = {
 }
 
 function updateMedicPassive(player){
+    if (skills.regen && player.health < player.maxHealth) {
+        player.health = Math.min(player.maxHealth, player.health + skills.regen * 0.005 * dt);
+    }
     if (selectedClass !== "medic") return;
     if (player.health < player.maxHealth) {
         player.health = Math.min(player.maxHealth, player.health + 0.015 * dt);
@@ -6017,14 +6022,20 @@ let skills = {
     damage: 0,
     dodge: 0,
     cash: 0,
+    regen: 0,
+    cooldown: 0,
+    bounty: 0,
 }
 
 const skillTree = [
-    {id: "hp", name: "Health", desc: "more max HP per lvl", max: 5, baseCost: 10, step: 10, x: 110, y: 150, req: null},
-    {id: "speed", name: "Speed", desc: "more speed per lvl", max: 5, baseCost: 10, step: 10, x: 315, y: 150, req: null},
-    {id: "damage", name: "Damage", desc: "more damage per lvl", max: 5, baseCost: 10, step: 10, x: 520, y: 150, req: null},
-    {id: "dodge", name: "Dodge", desc: "dodge has more iframes", max: 5, baseCost: 10, step: 10, x: 110, y: 250, req: {id: "speed", lvl: 1}},
-    {id: "cash", name: "Cash", desc: "more starting cash per lvl", max: 5, baseCost: 10, step: 10, x: 315, y: 250, req: {id: "damage", lvl: 1}}
+    {id: "hp", name: "Health", desc: "more max HP per lvl", max: 5, baseCost: 10, step: 10, x: 150, y: 110, req: null},
+    {id: "speed", name: "Speed", desc: "more speed per lvl", max: 5, baseCost: 10, step: 10, x: 350, y: 110, req: null},
+    {id: "damage", name: "Damage", desc: "more damage per lvl", max: 5, baseCost: 10, step: 10, x: 550, y: 110, req: null},
+    {id: "dodge", name: "Dodge", desc: "dodge has more iframes", max: 5, baseCost: 10, step: 10, x: 150, y: 200, req: {id: "speed", lvl: 1}},
+    {id: "cash", name: "Cash", desc: "more starting cash per lvl", max: 5, baseCost: 10, step: 10, x: 350, y: 200, req: {id: "damage", lvl: 1}},
+    {id: "regen", name: "Regen", desc: "slowly heals HP over time", max: 5, baseCost: 15, step: 10, x: 550, y: 200, req: {id: "hp", lvl: 1}},
+    {id: "cooldown", name: "Cooldown", desc: "faster ability cooldowns", max: 5, baseCost: 15, step: 10, x: 350, y: 290, y: 315, req: {id: "dodge", lvl: 1}},
+    {id: "bounty", name: "Bounty", desc: "more cash per kill", max: 5, baseCpst: 15, step: 10, x: 550, y: 290, req: {id: "cash", lvl: 1}}
 ];
 
 const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
@@ -6114,13 +6125,24 @@ function drawSkillTree() {
     for (const skill of skillTree) {
         if (!skill.req) continue;
         const parent = skillTree.find(s => s.id === skill.req.id);
-        if (parent) continue;
-        ctx.strokeStyle = isSkillUnlocked(skill) ? "white" : "gray";
-        ctx.lineWidth = 2;
+        if (!parent) continue;
+        // ctx.strokeStyle = isSkillUnlocked(skill) ? "white" : "gray";
+        // ctx.lineWidth = 2;
+        const unlocked = isSkillUnlocked(skill);
+        ctx.save();
+        ctx.strokeStyle = unlocked ? "gold" : "gray";
+        ctx.lineWidth = unlocked ? 4 : 2;
+        if (!unlocked) ctx.setLineDash([6, 6]);
+
         ctx.beginPath();
-        ctx.moveTo(parent.x + 50, parent.y + 25);
-        ctx.lineTo(skill.x + 50, skill.y + 25);
+        ctx.moveTo(parent.x + 50, parent.y + 50);
+        ctx.lineTo(skill.x + 50, skill.y);
         ctx.stroke();
+        ctx.fillStyle = unlocked ? "gold" : "gray";
+        ctx.beginPath();
+        ctx.arc(skill.x + 50, skill.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
     }
 
     let hoveredSkill = null;
@@ -6149,18 +6171,18 @@ function drawSkillTree() {
     }
 }
 ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
-ctx.fillRect(110, 350, 500, 150);
+ctx.fillRect(110, 380, 500, 110);
 ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
 ctx.lineWidth = 2;
-ctx.strokeRect(110, 350, 500, 150);
+ctx.strokeRect(110, 380, 500, 110);
 ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
 ctx.font = "14px Arial";
 if (hoveredSkill) {
-    ctx.fillText(`${hoveredSkill.name} (Lv ${skills[hoveredSkill.id]}/${hoveredSkill.max})`, 110 + 500 / 2, 350 + 150 / 2 - 10);
+    ctx.fillText(`${hoveredSkill.name} (Lv ${skills[hoveredSkill.id]}/${hoveredSkill.max})`, 400, 445);
     ctx.font = "12px Arial";
-    ctx.fillText(hoveredSkill.desc, 110 + 500 / 2, 350 + 150 / 2 + 15);
+    ctx.fillText(hoveredSkill.desc, 400, 415);
 } else {
-    ctx.fillText("Hover over a skill to see details", 110 + 500 / 2, 350 + 150 / 2);
+    ctx.fillText("Hover over a skill to see details", 400, 430);
 }
 skillTreeBack.draw(ctx);
 skillTreeReset.draw(ctx);
@@ -7010,6 +7032,7 @@ function playSound() {
     oscillator.start();
     oscillator.stop(audio.currentTime + 0.1);
 }
+let parryText = null;
 class melee {
     constructor(name, damage, range) {
         this.name = name;
@@ -7170,6 +7193,24 @@ class melee {
                     }
                 }
                 
+            }
+            if (this.name !== "Chainsaw" && elapsed <= 120) {
+                const parryAngle = Math.atan2(mouseY - player.y, mouseX - player.x);
+                for (const proj of balls) {
+                    if (!proj.isProjectile || !proj.isEnemyBullet || proj.remove || proj.parried) continue;
+                    if (Math.hypot(proj.x - player.x, proj.y - player.y) > Math.min(this.range, 65) + proj.radius) continue;
+                    const speed = Math.hypot(proj.dx, proj.dy) * 2;
+                    proj.dx = Math.cos(parryAngle) * speed;
+                    proj.dy = Math.sin(parryAngle) * speed;
+                    proj.isEnemyBullet = false;
+                    proj.parried = true;
+                    proj.color = "gold";
+                    proj.damage = (proj.damage || 10) * 3;
+                    proj.createdAt = Date.now();
+                    proj.owner = player;
+                    player.invulnerableUntil = Math.max(player.invulnerableUntil || 0, Date.now() + 200);
+                    parryText = { x: player.x, y: player.y - 35, until: Date.now() + 500};
+                }
             }
             for (const wall of walls) {
                 if (wall.hp !== undefined && wall.solid && !this.hitEnemies.has(wall)) {
@@ -10195,6 +10236,23 @@ function buyItem(item) {
         playSound();
     }
 }
+function sellItem(item) {
+    if (shopFree || currentCategory !== "Guns") return;
+    if (!item.oneTime || !Owned.includes(item.name) || (item.price ?? 0) <= 0) {
+        playSound();
+        return;
+    }
+    const refund = Math.floor(item.price / 2);
+    money += refund;
+    if (currentWeapon.name === item.name) currentWeapon = weapons.Pistol;
+    if (currentMelee.name === item.name) currentMelee = katana;
+    interactionMessage = `Sold ${item.name} for $${refund}`;
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => {
+        interactionMessage = "";
+    }, 2000);
+    showCategory(currentCategory);
+}
 function drawEnemyHealthBar(enemy) {
     if(!showEnemyHealthbars || (!enemy.isEnemy && !enemy.isAlly) || enemy.isDead || enemy.remove) return;
     
@@ -11037,6 +11095,10 @@ function drawShopTooltip() {
         ctx.fillText(`Damage: ${meleeWeapon.damage}`, left, textY);
         textY = textY + 17;
         ctx.fillText(`Range: ${meleeWeapon.range}`, left, textY);
+    }
+    if (!shopFree && currentCategory === "Guns" && Owned.includes(name) && (item.price ?? 0) > 0) {
+        ctx.fillStyle = "gold";
+        ctx.fillText(`Right click: sell for $${Math.floor(item.price / 2)}`, left, y + height - 16);
     }
     ctx.restore();
 }
@@ -12366,6 +12428,15 @@ if (player) {
     drawConsumeAnim(player);
     updateOverheat(player, shootHeld, meleeHeld);
     drawOverheatBar(player);
+
+    if (parryText && Date.now() < parryText.until) {
+        ctx.save();
+        ctx.fillStyle = "gold";
+        ctx.font = "bold 16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("PERFECT PARRY!", parryText.x, parryText.y);
+        ctx.restore();
+    }
     if (gameMode === "scav" && !keys[binds.ability] && scavSlots[scavActiveSlot]?.type === "barricade") drawBuildPreview(player);
     for (let i = 0; i < abilities.length; i++) {
         const down = keys[binds["ability" + (i + 1)]];
@@ -12506,6 +12577,15 @@ if (shopmenu.visible) {
         sortButton.text = `Sort: ${shopSort}`;
         shopPage = 0;
         showCategory(currentCategory);
+    }
+    if (currentCategory === "Guns") {
+        for (const entry of itemButtons) {
+            const b = entry.button;
+            if (mouseX >= b.x && mouseX <= b.x + b.width && mouseY >= b.y && mouseY <= b.y + b.height) {
+                sellItem(entry.item);
+                break;
+            }
+        }
     }
 
     for (const entry of itemButtons) {
