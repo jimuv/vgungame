@@ -6028,19 +6028,19 @@ let skills = {
 }
 
 const skillTree = [
-    {id: "hp", name: "Health", desc: "more max HP per lvl", max: 5, baseCost: 10, step: 10, x: 150, y: 110, req: null},
-    {id: "speed", name: "Speed", desc: "more speed per lvl", max: 5, baseCost: 10, step: 10, x: 350, y: 110, req: null},
-    {id: "damage", name: "Damage", desc: "more damage per lvl", max: 5, baseCost: 10, step: 10, x: 550, y: 110, req: null},
-    {id: "dodge", name: "Dodge", desc: "dodge has more iframes", max: 5, baseCost: 10, step: 10, x: 150, y: 200, req: {id: "speed", lvl: 1}},
-    {id: "cash", name: "Cash", desc: "more starting cash per lvl", max: 5, baseCost: 10, step: 10, x: 350, y: 200, req: {id: "damage", lvl: 1}},
-    {id: "regen", name: "Regen", desc: "slowly heals HP over time", max: 5, baseCost: 15, step: 10, x: 550, y: 200, req: {id: "hp", lvl: 1}},
-    {id: "cooldown", name: "Cooldown", desc: "faster ability cooldowns", max: 5, baseCost: 15, step: 10, x: 350, y: 290, y: 315, req: {id: "dodge", lvl: 1}},
-    {id: "bounty", name: "Bounty", desc: "more cash per kill", max: 5, baseCpst: 15, step: 10, x: 550, y: 290, req: {id: "cash", lvl: 1}}
+    {id: "hp", name: "Health", desc: "more max HP per lvl", max: 5, baseCost: 10, step: 10, x: 70, y: 90, color: "lightgreen", req: null},
+    {id: "speed", name: "Speed", desc: "more speed per lvl", max: 5, baseCost: 10, step: 10, x: 320, y: 90, color: "lightblue", req: null},
+    {id: "damage", name: "Damage", desc: "more damage per lvl", max: 5, baseCost: 10, step: 10, x: 570, y: 90, color: "lightcoral", req: null},
+    {id: "dodge", name: "Dodge", desc: "dodge has more iframes", max: 5, baseCost: 10, step: 10, x: 320, y: 190, color: "lightblue", req: {id: "speed", lvl: 1}},
+    {id: "cash", name: "Cash", desc: "more starting cash per lvl", max: 5, baseCost: 10, step: 10, x: 570, y: 190, color: "lightcoral", req: {id: "damage", lvl: 1}},
+    {id: "regen", name: "Regen", desc: "slowly heals HP over time", max: 5, baseCost: 15, step: 10, x: 70, y: 190, color: "lightgreen", req: {id: "hp", lvl: 1}},
+    {id: "cooldown", name: "Cooldown", desc: "faster ability cooldowns", max: 5, baseCost: 15, step: 10, x: 320, y: 290, color: "lightblue",req: {id: "dodge", lvl: 1}},
+    {id: "bounty", name: "Bounty", desc: "more cash per kill", max: 5, baseCost: 15, step: 10, x: 570, y: 290, color: "lightcoral", req: {id: "cash", lvl: 1}}
 ];
 
 const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
 const skillTreeBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
-const skillTreeReset = new Button(555, 535, 190, 50, "Refund All", "lightcoral", 0.65);
+const skillTreeReset = new Button(555, 525, 190, 50, "Refund All", "lightcoral", 0.65);
 let careerStats = {
     kills: 0,
     deaths: 0,
@@ -6124,25 +6124,13 @@ function drawSkillTree() {
 
     for (const skill of skillTree) {
         if (!skill.req) continue;
-        const parent = skillTree.find(s => s.id === skill.req.id);
-        if (!parent) continue;
-        // ctx.strokeStyle = isSkillUnlocked(skill) ? "white" : "gray";
-        // ctx.lineWidth = 2;
-        const unlocked = isSkillUnlocked(skill);
-        ctx.save();
-        ctx.strokeStyle = unlocked ? "gold" : "gray";
-        ctx.lineWidth = unlocked ? 4 : 2;
-        if (!unlocked) ctx.setLineDash([6, 6]);
+        ctx.fillStyle = skill.color;
+        if (!isSkillUnlocked(skill)) {
+            ctx.fillStyle = "gray";
+        }
 
-        ctx.beginPath();
-        ctx.moveTo(parent.x + 50, parent.y + 50);
-        ctx.lineTo(skill.x + 50, skill.y);
-        ctx.stroke();
-        ctx.fillStyle = unlocked ? "gold" : "gray";
-        ctx.beginPath();
-        ctx.arc(skill.x + 50, skill.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        ctx.fillRect(skill.x + 77, skill.y - 35, 6, 35);
+
     }
 
     let hoveredSkill = null;
@@ -6151,17 +6139,30 @@ function drawSkillTree() {
         const unlocked = isSkillUnlocked(skill);
         const maxed = lvl >= skill.max;
         const cost = getSkillCost(skill);
-        const color = maxed ? "gray" : unlocked ? "lightblue" : "gray";
-        const label = !unlocked ? `${skill.name} (Locked)` : maxed ? `${skill.name} (Max)` : `${skill.name} (${lvl}/${skill.max}) - ${cost} WC`;
-
-        const button = new Button(skill.x, skill.y, 100, 50, label, color, 0.5);
+        // const color = maxed ? "gray" : unlocked ? "lightblue" : "gray";
+        // const label = !unlocked ? `${skill.name} (Locked)` : maxed ? `${skill.name} (Max)` : `${skill.name} (${lvl}/${skill.max}) - ${cost} WC`;
+        let color = skill.color;
+        if (!unlocked) color = "lightgray";
+        let label = `${cost} WC`
+        if (!unlocked) label = `${skill.name} (Locked)`;
+        if (maxed) label = `${skill.name} (Max)`;
+        const button = new Button(skill.x, skill.y, 160, 65, "", color, 1);
         button.draw(ctx);
+
+        ctx.fillStyle = "black";
+        ctx.textBaseline = "top";
+        ctx.textAlign = "left";
+        ctx.font = "15px Arial";
+        ctx.fillText(skill.name, skill.x + 10, skill.y + 10);
+        ctx.font = "12px Arial";
+        ctx.fillText(`Lvl ${lvl}/${skill.max}`, skill.x + 10, skill.y + 30);
+        ctx.fillText(label, skill.x + 10, skill.y + 45);
 
         if (mouseX >= button.x && mouseX <= button.x + button.width && mouseY >= button.y && mouseY <= button.y + button.height) {
             hoveredSkill = skill;
         }
         if (justClicked && button.isPressed()) {
-            if (!unlocked || maxed || warcoins < cost) {
+            if (!unlocked || maxed || warcoins <= cost) {
                 playSound();
             } else {
                 warcoins -= cost;
@@ -6171,10 +6172,11 @@ function drawSkillTree() {
     }
 }
 ctx.fillStyle = isDarkMode ? "#2b2828" : "white";
-ctx.fillRect(110, 380, 500, 110);
+ctx.textAlign = "center";
+ctx.fillRect(150, 380, 500, 110);
 ctx.strokeStyle = isDarkMode ? "white" : "#2b2828";
 ctx.lineWidth = 2;
-ctx.strokeRect(110, 380, 500, 110);
+ctx.strokeRect(150, 380, 500, 110);
 ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
 ctx.font = "14px Arial";
 if (hoveredSkill) {
@@ -10244,6 +10246,7 @@ function sellItem(item) {
     }
     const refund = Math.floor(item.price / 2);
     money += refund;
+    Owned = Owned.filter(name => name !== item.name);
     if (currentWeapon.name === item.name) currentWeapon = weapons.Pistol;
     if (currentMelee.name === item.name) currentMelee = katana;
     interactionMessage = `Sold ${item.name} for $${refund}`;
