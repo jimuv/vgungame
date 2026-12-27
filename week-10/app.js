@@ -2713,6 +2713,7 @@ function beginStoryStage() {
         skinsmenu.visible = false;
         workbenchMenu.visible = false;
         spawnerMenu.visible = false;
+        coreMenu.visible = false;
     }
     captureProgress = 0;
     storyObjectiveComplete = false;
@@ -4900,6 +4901,9 @@ function spawnEnemy(weapon, pos=null) {
 }
 let coreMode = false;
 let core = null;
+let coreHealthLvl = 0;
+let coreRegenLvl = 0;
+let coreShieldUntil = 0;
 function spawnCore() {
     core = {
         x: worldW / 2,
@@ -4935,6 +4939,13 @@ function spawnCore() {
         if (core.health> core.maxHealth) core.health = core.maxHealth;
         interactionMessage = "Repaired core for $25!";
     }))
+    coreHealthLvl = 0;
+    coreRegenLvl = 0;
+    coreShieldUntil = 0;
+    interactables.push(new interactable(worldW / 2 - 104, worldH - 320, "upgrade", "Upgrade Core", () => {
+        coreMenu.visible = !coreMenu.visible;
+        if (coreMenu.visible) bringFrameToFront(coreMenu);
+    }));
 }
 function spawnAlly(weapon, pos=null) {
     const stats = allyStats[weapon];
@@ -10419,6 +10430,7 @@ function quitGame() {
     keybindsmenu.visible = false;
     workbenchMenu.visible = false;
     spawnerMenu.visible = false;
+    coreMenu.visible = false;
     sandboxGodMode = false;
     sandboxInfiniteAmmo = false;
 
@@ -10756,6 +10768,17 @@ const shopmenu = new Frame(
 
 );
 
+const coreMenu = new Frame(
+    250, 160, 300, 215, "lightgray", 0.85, null, true, "Core Upgrades"
+);
+const coreMoneyText = new Text(265, 200, "Money: 0", "black", 14);
+const coreHealthButton = new Button(265, 225, 270, 40, "", "lightgreen", 0.5);
+const coreRegenButton = new Button(265, 275, 270, 40, "", "lightcoral", 0.5);
+const coreShieldButton = new Button(265, 325, 270, 40, "", "lightblue", 0.5);
+coreMenu.addText(coreMoneyText);
+coreMenu.addButton(coreHealthButton);
+coreMenu.addButton(coreRegenButton);
+coreMenu.addButton(coreShieldButton);
 const workbenchMenu = new Frame(
     250, 160, 300, 315, "lightgray", 0.85, null, true, "Workbench"
 );
@@ -11195,7 +11218,7 @@ showCategory(currentCategory);
 
 
 let ballFrames = [];
-let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu, workbenchMenu, spawnerMenu];
+let frameOrder = [menu, skinsmenu, shopmenu, settings, keybindsmenu, workbenchMenu, spawnerMenu, coreMenu];
 let clickedFrame = null;
 
 function isInsideFrame(frame, x, y) {
@@ -11630,6 +11653,8 @@ function animate(now = performance.now()) {
             ctx.fillRect(250, 15, 300 * (core.health / core.maxHealth), 20);
             ctx.strokeStyle = "black";
             ctx.lineWidth = 2;
+            ctx.strokeRect(250, 15, 300, 20);
+            ctx.fillStyle = "14px Arial";
             ctx.font = "14px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -11895,7 +11920,7 @@ for (const ball of balls) {
             }
         }
         }
-        if (coreMode && best && best.isPlayer && bestDist > 150) {
+        if (coreMode && best && best.isPlayer && bestDist > 150 && Date.now() > coreShieldUntil) {
             best = core;
         }
         ball.target = best;
@@ -11938,6 +11963,13 @@ for (const ball of balls) {
     if (ball.isCore){
         if (festiveMode) ctx.drawImage(xmasTreeImage, ball.x - 50, ball.y - 50, 100, 100);
         else ctx.drawImage(generatorImage, ball.x - 50, ball.y - 50, 100, 100);
+        if (Date.now() < coreShieldUntil) {
+            ctx.strokeStyle = "cyan";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, 75, 0, Math.PI * 2);
+            ctx.stroke();
+        }
     }
     drawEnemyWeapon(ball);
     drawAllyWeapon(ball);
@@ -12079,6 +12111,10 @@ for (const ball of balls) {
     if (ball.isCore) {
         ball.x = worldW / 2;
         ball.y = worldH - 300;
+        ball.isAlly = Date.now() > coreShieldUntil;
+        if (coreRegenLvl >0 && !ball.isDead && ball.health < ball.maxHealth) {
+            ball.health += coreRegenLvl * 0.02 * dt;
+        }
     }
     if (ball.x + ball.radius * ball.size > worldW) {
     ball.x = worldW - ball.radius * ball.size;
@@ -12549,8 +12585,6 @@ if (player) {
         ctx.fillRect(player.x - 20, player.y - 40, 40, 5);
         ctx.strokeStyle = "black";
         ctx.lineWidth = 2;
-        ctx.strokeRect(250, 15, 300, 20);
-        ctx.fillStyle = "black";
         ctx.strokeRect(player.x - 20, player.y - 40, 40, 5);
         ctx.fillStyle = "blue";
         ctx.fillRect(player.x - 20, player.y - 40, 40 * charge, 5);
@@ -12770,6 +12804,31 @@ if (shopmenu.visible) {
         showCategory(currentCategory);
     }
 
+}
+if (coreMenu.visible) {
+    const healthCost = 50 + coreHealthLvl * 50;
+    const regenCost = 60 + coreRegenLvl * 60;
+    coreMoneyText.text = `Money: $${money}`;
+    coreHealthButton.text = `Core Health ${coreHealthLvl}/5 ($${healthCost})`;
+    coreRegenButton.text = `Core Regen ${coreRegenLvl}/3 ($${regenCost})`;
+    coreShieldButton.text = "Core Shield 30 sec ($100)";
+    if (Date.now() < coreShieldUntil) coreShieldButton.text = `Shield: ${Math.ceil((coreShieldUntil - Date.now()) / 1000)}s left`;
+    if (clickedFrame === coreMenu) {
+        if (coreHealthButton.isPressed() && coreHealthLvl <5 && money >= healthCost) {
+            money -= healthCost;
+            coreHealthLvl++;
+            core.maxHealth += 250;
+            core.health += 250;
+        }
+        else if (coreRegenButton.isPressed() && coreRegenLvl <3 && money >= regenCost) {
+            money -= regenCost;
+            coreRegenLvl++;
+        }
+        else if (coreShieldButton.isPressed() && Date.now() > coreShieldUntil && money >= 100) {
+            money -= 100;
+            coreShieldUntil = Date.now() + 30000;
+        }
+    }
 }
 if (workbenchMenu.visible) {
     workbenchScrapText.text = `Scrap: ${scavScrap}`;
