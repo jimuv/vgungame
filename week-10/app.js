@@ -3178,7 +3178,7 @@ const abilities = [
     {name: "Grenade", cooldown: 8000, lastUsed:-Infinity},
     {name: "Speed", cooldown: 5000, lastUsed:-Infinity},
     {name: "Shield", cooldown: 10000, lastUsed:-Infinity},
-    {name: "Sandevistan", owned: true, cooldown: 5000, lastUsed:-Infinity},
+    {name: "Sandevistan", owned: true, cooldown: 15000, lastUsed:-Infinity},
     {name: "Molotov", owned: true, cooldown: 9000, lastUsed:-Infinity},
     {name: "Build", class: "engineer", cooldown: 1500, lastUsed:-Infinity},
     {name: "Demolish", class: "engineer", cooldown: 300, lastUsed:-Infinity},
@@ -4480,7 +4480,7 @@ function setSkin(color) {
 }
 const achievementsButton = new Button(canvas.width - 195, 12, 180, 40, "Achievements", "gold", 0.85);
 let classDropdownOpen = false;
-const loadoutButton = new Button(305, 460, 190, 50, "Loadout", "gold", 0.75);
+const loadoutButton = new Button(305, 475, 190, 50, "Loadout", "gold", 0.75);
 const modifersButton = new Button(canvas.width - 195, 60, 180, 40, "Modifiers (0)", "purple", 0.75);
 
 const classDropdownButton = new Button(15, 12, 190, 40, "Class: Default >", "lightblue", 0.75);
@@ -4493,16 +4493,17 @@ const classSelectButtons = [
     new Button(25, 270, 170, 40, "Sniper", "lightblue", 0.75),
 ]
 const modeSelectButtons = [
-    new Button(555, 210, 190, 50, "Sandbox Mode", "lightblue", 0.5),
-    new Button(305, 210, 190, 50, "5 Waves Mode", "lightblue", 0.5),
-    new Button(305, 270, 190,50, "Normal Mode", "yellow", 0.5),
-    new Button(305, 330, 190, 50, "Hard Mode", "red", 0.5), 
-    new Button(305, 390, 190, 50, "Endless Mode", "lightblue", 0.5),
-    new Button(305, 535, 190, 50, "Back", "lightblue", 0.5),
-    new Button(555, 270, 190, 50, "Tutorial", "blue", 0.5),
-    new Button(555, 330, 190, 50, "Story Mode", "orange", 0.5),
-    new Button(555, 390, 190, 50, "Advanced Tutorial", "purple", 0.5),
-    new Button(555, 450, 190, 50, "Scav Mode", "lightblue", 0.5),
+    new Button(555, 225, 190, 45, "Sandbox Mode", "lightblue", 0.5),
+    new Button(305, 215, 190, 50, "5 Waves Mode", "lightblue", 0.5),
+    new Button(305, 280, 190,50, "Normal Mode", "yellow", 0.5),
+    new Button(305, 345, 190, 50, "Hard Mode", "red", 0.5), 
+    new Button(305, 410, 190, 50, "Endless Mode", "lightblue", 0.5),
+    new Button(305, 540, 190, 50, "Back", "lightblue", 0.5),
+    new Button(555, 285, 190, 45, "Tutorial", "blue", 0.5),
+    new Button(555, 345, 190, 45, "Story Mode", "orange", 0.5),
+    new Button(555, 405, 190, 45, "Advanced Tutorial", "purple", 0.5),
+    new Button(555, 465, 190, 45, "Scav Mode", "lightblue", 0.5),
+    new Button(555, 165, 190, 45, "Protect the Core", "lightblue", 0.5),
 ]
 modeSelectButtons[1].image = easyImage;
 modeSelectButtons[2].image = normalImage;
@@ -4896,6 +4897,44 @@ function spawnEnemy(weapon, pos=null) {
         accessory: enemyAccessories[weapon] || (festiveMode ? "Santa Hat" : null),
         shielded: weapon === "Shielder" || weapon === "Nutcracker"
     });
+}
+let coreMode = false;
+let core = null;
+function spawnCore() {
+    core = {
+        x: worldW / 2,
+        y: worldH - 300,
+        dx: 0,
+        dy: 0,
+        baseColor: "cyan",
+        color: "cyan",
+        radius: radius,
+        size: 2,
+        health: 1000,
+        maxHealth: 1000,
+        speed: 0,
+        damage: 0,
+        hit: false,
+        isDead: false,
+        isAlly: true,
+        isCore: true
+    };
+    balls.push(core);
+
+    interactables.push(new interactable(worldW/ 2 + 70, worldH - 320, "repair", "Repair Core", prop => {
+        if (core.health >= core.maxHealth) {
+            interactionMessage = "Core is full health!";
+            return;
+        }
+        if (money <25) {
+            interactionMessage = "Need $25 to repair!";
+            return;
+        }
+        money -=25;
+        core.health += 200;
+        if (core.health> core.maxHealth) core.health = core.maxHealth;
+        interactionMessage = "Repaired core for $25!";
+    }))
 }
 function spawnAlly(weapon, pos=null) {
     const stats = allyStats[weapon];
@@ -5942,6 +5981,7 @@ function drawModeSelect() {
             classDropdownOpen = false;
             return;
         }
+        coreMode = false
         if (modeSelectButtons[0].isPressed()) {
             gameScreen = "mapSelect";
             gameMode = "sandbox";
@@ -6008,6 +6048,16 @@ function drawModeSelect() {
             startStoryChapter("training");
         } else if (modeSelectButtons[9].isPressed()) {
             startScav();
+        } else if (modeSelectButtons[10].isPressed()) {
+            coreMode = true;
+            balls = balls.filter(ball => ball.isPlayer);
+            wave = 1;
+            waveDifficulty = "normal";
+            shopFree = false;
+            coreMode = true;
+            gameMode = "wave";
+            if (festiveMode) startMap("coreMapXmas");
+            else startMap("coreMap");
         }
     }
 }
@@ -6038,7 +6088,7 @@ const skillTree = [
     {id: "bounty", name: "Bounty", desc: "more cash per kill", max: 5, baseCost: 15, step: 10, x: 570, y: 290, color: "lightcoral", req: {id: "cash", lvl: 1}}
 ];
 
-const skillTreeButton = new Button(555, 535, 190, 50, "Skill Tree", "gold", 0.75);
+const skillTreeButton = new Button(555, 540, 190, 50, "Skill Tree", "gold", 0.75);
 const skillTreeBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
 const skillTreeReset = new Button(555, 525, 190, 50, "Refund All", "lightcoral", 0.65);
 let careerStats = {
@@ -6345,6 +6395,7 @@ function startMap(mapName) {
         p.dx = 0;
         p.dy = 0;
 }
+if (coreMode) spawnCore();
 if (gameMode === "wave") {startWave(1);
     money = skills.cash * 15 + (selectedClass === "default" ? 15: 0);
 }
@@ -8583,7 +8634,7 @@ function Map() {
         addBarrel(700, 400);
         interactables.push(
             new interactable(600, 400, "mystery box", "Mystery Box", prop => {
-                const cost = shopFree ? 0 : 20;
+                const cost = shopFree ? 0 : 100;
                 if (money < cost) {
                     interactionMessage = "Not enough money!";
                     playSound();
@@ -9617,6 +9668,38 @@ function Map() {
         addProp(presentsImage, 720, 110, 60, 60);
         addProp(presentsImage, 750, 180, 60, 60);
     }
+    if (selectedMap === "coreMap") {
+        wallsVisible = true;
+        worldW = 1000;
+        worldH = 2000;
+        floors.push(new Floor(0, 0, 1000, 1000, sandFloorImage));
+        floors.push(new Floor(0, 1000, 1000, 1000, sandFloorImage));
+        addWall(concrete, 0, 450, 350, 20);
+        addWall(concrete, 650, 450, 350, 20);
+        addWall(concrete, 650, 1250, 350, 20);
+        addWall(concrete, 0, 1250, 350, 20);
+        addWall(concrete, 350, 850, 300, 20);
+        addProp(crate, 200, 700, 50, 50);
+        addProp(crate, 750, 700, 50, 50);
+        addProp(crate, 250, 1500, 50, 50);
+        addProp(crate, 700, 1500, 50, 50);
+    }
+    if (selectedMap === "coreMapXmas") {
+        wallsVisible = true;
+        worldW = 1000;
+        worldH = 2000;
+        floors.push(new Floor(0, 0, 1000, 1000, snowfloorImage));
+        floors.push(new Floor(0, 1000, 1000, 1000, snowfloorImage));
+        addWall(candyWallImage, 0, 450, 350, 20);
+        addWall(candyWallImage, 650, 450, 350, 20);
+        addWall(candyWallImage, 650, 1250, 350, 20);
+        addWall(candyWallImage, 0, 1250, 350, 20);
+        addWall(candyWallImage, 350, 850, 300, 20);
+        addProp(presentsImage, 200, 700, 60, 60);
+        addProp(presentsImage, 750, 700, 60, 60);
+        addProp(snowmanImage, 250, 1500, 70, 70);
+        addProp(snowmanImage, 700, 1500, 70, 70);
+    }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -9885,6 +9968,8 @@ const mapSpawns = {
     mapXmasp4: { player: [600, 780], enemies: [[600, 250], [300, 200], [900, 200], [180, 480], [1020, 480]]},
     mapXmasp5: { player: [600, 780], enemies: [[600, 260], [220, 200], [980, 200], [260, 480], [940, 480]]},
     mapXmasp6: { player: [600, 450], enemies: [[600, 830]]},
+    coreMap: { player: [500, 1000], enemies: [[200, 100], [500, 100], [800, 100]]},
+    coreMapXmas: { player: [500, 1000], enemies: [[200, 100], [500, 100], [800, 100]]},
 }
 function pickEnemySpawn() {
     const list = mapSpawns[selectedMap]?.enemies;
@@ -10025,7 +10110,7 @@ const shopItems = {
         { name: "Refill Ammo", price: 15, oneTime: false, canBuy: () => canBuyAmmo(), action: () => refillAmmo(1) },
         { name: "Refill Ammo (25%)", price: 4, oneTime: false, canBuy: () => canBuyAmmo(), action: () => refillAmmo(0.25) },
         { name: "Med Station", price: 25, oneTime: false, action: () => addMedStation(Math.max(20, Math.min(canvas.width - 54, balls[0].x - 17)), Math.max(20, Math.min(canvas.height - 54, balls[0].y - 17))) },
-        { name: "Sandevistan", price: 1, oneTime: true, action: () => {} },
+        { name: "Sandevistan", price: 40, oneTime: true, action: () => {} },
         { name: "Molotov", price: 25, oneTime: true, action: () => {} }
     ],
     Skins: [
@@ -11537,7 +11622,52 @@ function animate(now = performance.now()) {
     ctx.fillText(`Combo: ${combo}`, canvas.width - 15, canvas.height - 30);
     ctx.restore();
     }
-    if (gameMode === "wave" || gameMode === "endless") {
+    if (coreMode && core && !core.isDead) {
+        screenSpace(() => {
+            ctx.fillStyle = "red";
+            ctx.fillRect(250, 15, 300, 20);
+            ctx.fillStyle = "green";
+            ctx.fillRect(250, 15, 300 * (core.health / core.maxHealth), 20);
+            ctx.strokeStyle = "black";
+            ctx.lineWidth = 2;
+            ctx.font = "14px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(`Core: ${Math.ceil(core.health)}/${core.maxHealth}`, 400, 25);
+        });
+    }
+    if (coreMode && core && core.isDead) {
+        balls = balls.filter(ball => ball.isPlayer);
+        screenSpace(() => {
+            ctx.fillStyle = "red";
+            ctx.font = "bold 36px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("Core Destroyed!", canvas.width / 2, canvas.height / 2);
+            ctx.fillStyle = "white";
+            ctx.font = "20px Arial";
+            ctx.fillText(`Deaths: ${deaths} | War Coins: ${warcoins}`, canvas.width / 2, canvas.height / 2 + 40);
+        });
+        playAgain.draw(ctx);
+        modeSelect.draw(ctx);
+
+        if (justClicked && !clickedFrame) {
+            if (playAgain.isPressed()) {
+                objects = [];
+                wave = 1;
+                money = 0;
+                deaths = 0;
+                Owned = Owned.filter(name => shopItems.Skins.some(item => item.name === name));
+                applyClass(selectedClass);
+                startMap(selectedMap);
+                justClicked = false;
+            } else if (modeSelect.isPressed()) {
+                quitGame();
+                gameScreen = "modeSelect";
+                justClicked = false;
+            }
+        }
+    }
+    else if (gameMode === "wave" || gameMode === "endless") {
 
 
     const maxWaves = waveConfigs[waveDifficulty] ? waveConfigs[waveDifficulty].length : 5;
@@ -11615,6 +11745,8 @@ function animate(now = performance.now()) {
                 wave = 1;
                 money = 0;
                 deaths = 0;
+                Owned = Owned.filter(name => shopItems.Skins.some(item => item.name === name));
+                applyClass(selectedClass);
                 startMap(selectedMap);
                 justClicked = false;
             } else if (nextDiff.isPressed()) {
@@ -11623,7 +11755,9 @@ function animate(now = performance.now()) {
                 wave = 1;
                 money = 0;
                 deaths = 0;
-                
+                Owned = Owned.filter(name => shopItems.Skins.some(item => item.name === name));
+                applyClass(selectedClass);
+
                 if (waveDifficulty === "easy") {
                     waveDifficulty = "normal";
                     startMap(selectedMap);
@@ -11761,6 +11895,9 @@ for (const ball of balls) {
             }
         }
         }
+        if (coreMode && best && best.isPlayer && bestDist > 150) {
+            best = core;
+        }
         ball.target = best;
         if (best) {
             const swinging = ball.swingProgress > 0 && ball.swingProgress < 1;
@@ -11798,6 +11935,10 @@ for (const ball of balls) {
         }
     
 }
+    if (ball.isCore){
+        if (festiveMode) ctx.drawImage(xmasTreeImage, ball.x - 50, ball.y - 50, 100, 100);
+        else ctx.drawImage(generatorImage, ball.x - 50, ball.y - 50, 100, 100);
+    }
     drawEnemyWeapon(ball);
     drawAllyWeapon(ball);
     drawEnemyHat(ball);
@@ -11935,7 +12076,10 @@ for (const ball of balls) {
     if (ball.isAlly && ball.following && !ball.isDead && !player.isDead && player.isDead === false) {
         startFollowing(ball, getNearestEnemy(ball) || player);
     }
-    
+    if (ball.isCore) {
+        ball.x = worldW / 2;
+        ball.y = worldH - 300;
+    }
     if (ball.x + ball.radius * ball.size > worldW) {
     ball.x = worldW - ball.radius * ball.size;
     ball.dx = -Math.abs(ball.dx);
@@ -12405,6 +12549,8 @@ if (player) {
         ctx.fillRect(player.x - 20, player.y - 40, 40, 5);
         ctx.strokeStyle = "black";
         ctx.lineWidth = 2;
+        ctx.strokeRect(250, 15, 300, 20);
+        ctx.fillStyle = "black";
         ctx.strokeRect(player.x - 20, player.y - 40, 40, 5);
         ctx.fillStyle = "blue";
         ctx.fillRect(player.x - 20, player.y - 40, 40 * charge, 5);

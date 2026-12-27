@@ -83,7 +83,7 @@ In the gun section, there are different unique guns you can try out
 
 In the skins section, there is many items that costs money, you can obtain these by killing enemies (the red balls), which you can now equip the item once buying it and owning it. Utilities are not one time purchase (with exceptions), which you can buy multiple times, costing you money each time.
 
-Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded (War Coins is used as currency).
+Outside of the ingame shop, is the loadout shop seen from the mode selection page, which is permanent when saved and loaded (War Coins is used as currency). You can right click to sell, filters, and use a 1-4 shortcut for shop
 
 #### Enemies
 So there are a variety of enemies, they have the same weapons that are provided in the shop, the bosses as of now is the "Dragon Slayer", "Mutant", and "Outpost Commander" ball. They each have a healthbar, which you can toggle off and on with 'h' (Refer to Keybinds). The following feature uses BFS pathfinding, so enemies wont be stuck against a wall. Once an enemy dies, they have a chance of dropping ammo, war coins, and a bounty amount based on the difficulty of the enemy. (refer to the index/web bounty tab for further info) 
@@ -110,7 +110,7 @@ On the mode selection screen, there are also achievements that can be viewed on 
 The scav mode is a 2500x2500 map, with storm, looting, hunger/thrist, scrapping, crafting, and 10 waves. Scavs wander the map, and create danger.
 
 # Notes
-As of now, there are multiple modes, I am currently working on the Story modes (now at 11 chapters). This is a game updated on top of multiple weeks.
+As of now, there are multiple modes, I am currently working on the Story modes (now at 12 chapters). This is a game updated on top of multiple weeks.
 
 If you are trying to review a specific week, on the web page (the demo link), if you scroll down, there should be a list of features added in specific weeks (I may miss some)
 
