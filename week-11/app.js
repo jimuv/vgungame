@@ -52,7 +52,8 @@ let enemyCountMax=2;
 let enemyCounter=0;
 let money=0;
 let warcoins=0;
-let bestEndlessWave = 0
+let bestEndlessWave = 0;
+let bestCoreWave = 0;
 let autoSave = false;
 let deaths=0;
 let combo = 0;
@@ -270,6 +271,7 @@ function saveGame(){
         equippedGun,
         equippedMelee,
         bestEndlessWave,
+        bestCoreWave,
         autoSave,
         mouseCombat,
         skills,
@@ -301,6 +303,7 @@ function loadGame() {
     equippedGun = data.equippedGun || null;
     equippedMelee = data.equippedMelee || null;
     bestEndlessWave = data.bestEndlessWave || 0;
+    bestCoreWave = data.bestCoreWave || 0;
     autoSave = data.autoSave || false;
     mouseCombat = data.mouseCombat || false;
     if (data.skills) skills = {...skills, ...data.skills};
@@ -1994,7 +1997,129 @@ const storyChapters = {
         
             map: "mapXmasp6"
         }]
-    }
+    },
+
+    13: {
+        title: "Chapter 13: The Gauntlet",
+        map: "map17p1",
+        stages: [{
+            map: "map17p1",
+            dialogue: [
+                ["Commander", "We're through the blast door... wait... ermmmmm..."],
+                ["Commander", "The exit is locked behind us, we are trapped"],
+                ["Unknown", "Welcome to the chambers, this is only the first one! Lets see how long you can last, you are now my test subjects."],
+                ["Commander", "He's watching us, we need to be smart about this, each and every second, hes taking data of us, every moves"]
+            ],
+            enemies: ["Shielder", "Shielder", "Shotgun", "Shotgun", "Flamethrower", "AK47"],
+            reward: 35,
+            alarm: true
+        },
+    
+    {
+        map: "map17p2",
+        dialogue: [
+            ["Commander", "Looks like this is an assembly line, conveyors are moving"],
+            ["Commander", "Theres lasers, so watch your step"]
+        ],
+        enemies: ["Flamethrower", "Flamethrower", "Bomber", "Bomber", "Sniper"],
+        reward: 40,
+        alarm: true
+    },
+    {
+        map: "map17p3",
+        dialogue: [
+            ["Commander", "Hey look, theres a data console..."],
+            ["Commander", "Hmmm..."],
+            ["Commander", "Project... live test!?!?!"],
+            ["Commander", "Hold the area, I need to go deeper into this!"]
+        ],
+        enemies: ["Summoner", "Medic", "AK47", "AK47", "Katana", "Katana"],
+        reward: 50,
+        objective: {
+            type: "capture",
+            x: 400,
+            y: 300,
+            radius: 65,
+            duration: 8
+        },
+        alarm: true
+    },
+    {
+        map: "map17p4",
+        dialogue: [
+            ["Commander", "Im reading the data logs"],
+            ["Commander", "... Every fight since chapter 1, has been recorded..."],
+            ["Unknown", "Hahaha, i've been watching you, see? All of this was part of training data"],
+            ["Commander", "Crap! quick hes trying to wipe all of the evidence now!"]
+        ],
+        enemies: ["Minigun", "Sniper", "Sniper", "Bomber", "Bomber"],
+        reward: 50,
+        alarm: true,
+        objective: {
+            type: "terminal",
+            x: 400,
+            y: 110,
+            timer: 45
+        }
+    },
+    {
+        map: "map17p5",
+        dialogue: [
+            ["Commander", "Just in time! I've got the data, lets go push"],
+            ["Commander", "Watch out, theres traps EVERYWHERE!!"]
+        ],
+        enemies: ["Tank", "Medic", "Shielder", "Flamethrower", "AK47"],
+        reward: 60,
+        alarm: true
+    },
+    {
+        map: "map17p6",
+        dialogue: [
+            ["Commander", "There he is, this should be a dead end, hes at the end over there..."]
+        ],
+        enemies: [],
+        reward: 0,
+        objective: {
+            type: "cutscene",
+            vent: false,
+            actors: [
+                {name: "researcher", x: 400, y: 140, color: "black"},
+                {name: "guard1", x: 300, y: 180, color: "red"},
+                {name: "guard2", x: 500, y: 180, color: "red"}
+            ],
+            steps: [
+                {type: "dialogue", speaker: "Unknown", text: "Hah, seems like you've survived, yes... very good"},
+                {type: "dialogue", speaker: "Commander", text: "Give up already, we know everything, we've been getting close to you..."},
+                {type: "dialogue", speaker: "Unknown", text: "Then you'll face what I've been working on... welcome to the chambers >:D"},
+                {type: "move", actor: "researcher", x: 400, y: -40, speed: 3},
+                {type: "wait", ms: 800}
+            ]
+
+        }
+    },
+    {
+        map: "map17p6",
+        dialogue: [
+            ["Commander", "He has sealed us once again... darn"],
+            ["Commander", "Looks like we've got things to deal with... a headache"]
+        ],
+        enemies: ["Outpost Commander", "Mutant", "Medic", "Sniper", "Sniper"],
+        reward: 100,
+        alarm: true
+    },
+    
+    ],
+        outro: [{
+            dialogue: [
+                ["Commander", "We need to find a way through this door... behind it was the researcher"],
+        ["Unknown", "This is just the beginning..."],
+        ["Commander", "We'll fight our way in the next chapter"]
+        ],
+        
+            map: "map17p6"
+        }]
+    },
+
 }
 
 let storyTimerEnd = null;
@@ -4516,20 +4641,21 @@ modeSelectButtons[8].image = advancedtutorialImage;
 modeSelectButtons[7].image = storyImage;
 modeSelectButtons[9].image = scavImage;
 const chapterSelectButtons = [
-    new Button(300,150, 200, 50, "Chapter 1", "lightblue", 0.5),
-    new Button(300, 200, 200, 50, "Chapter 2", "lightblue", 0.5),
-    new Button(300, 250, 200, 50, "Chapter 3", "lightblue", 0.5),
-    new Button(550, 150, 200, 50, "Chapter 4", "lightblue", 0.5),
-    new Button(550, 200, 200, 50, "Chapter 5", "lightblue", 0.5),
-    new Button(550, 250, 200, 50, "Chapter 6", "lightblue", 0.5),
-    new Button(550, 300, 200, 50, "Chapter 7", "lightblue", 0.5),
+    new Button(50,150, 200, 50, "Chapter 1", "lightblue", 0.5),
+    new Button(50, 200, 200, 50, "Chapter 2", "lightblue", 0.5),
+    new Button(50, 250, 200, 50, "Chapter 3", "lightblue", 0.5),
+    new Button(300, 150, 200, 50, "Chapter 4", "lightblue", 0.5),
+    new Button(300, 200, 200, 50, "Chapter 5", "lightblue", 0.5),
+    new Button(300, 250, 200, 50, "Chapter 6", "lightblue", 0.5),
+    new Button(550, 150, 200, 50, "Chapter 7", "lightblue", 0.5),
     new Button(300, 300, 200, 50, "Back", "lightblue", 0.5),
-    new Button(550, 350, 200, 50, "Chapter 8", "lightblue", 0.5),
-    new Button(550, 400, 200, 50, "Chapter 9", "lightblue", 0.5),
-    new Button(550, 450, 200, 50, "Chapter 10", "lightblue", 0.5),
-    new Button(550, 500, 200, 50, "Chapter 11", "lightblue", 0.5),
-    new Button(300, 350, 200, 50, "Chapter 12", "lightblue", 0.5),
+    new Button(550, 200, 200, 50, "Chapter 8", "lightblue", 0.5),
+    new Button(550, 250, 200, 50, "Chapter 9", "lightblue", 0.5),
+    new Button(550, 300, 200, 50, "Chapter 10", "lightblue", 0.5),
+    new Button(550, 350, 200, 50, "Chapter 11", "lightblue", 0.5),
+    new Button(550, 400, 200, 50, "Chapter 12", "lightblue", 0.5),
     new Button(300, 405, 200, 50, "Xmas Special", "lightgreen", 0.65),
+    new Button(550, 450, 200, 50, "Chapter 13", "lightblue", 0.5),
 ]
 const mapSelectButtons = [
     new Button(300, 100, 200, 50, "Default Map", "lightblue", 0.5),
@@ -5843,6 +5969,7 @@ function drawModeSelect() {
     ctx.font = "12px Arial";
     ctx.fillText(`War Coins: ${warcoins}`, canvas.width / 2, 25);
     ctx.fillText(`Best Endless Wave: ${bestEndlessWave}`, canvas.width / 2, 40);
+    ctx.fillText(`Best Core Wave: ${bestCoreWave}`, canvas.width / 2, 55);
     ctx.font = "16px Arial";
     ctx.fillText("Class" + ` ${playerClasses[selectedClass].name}: ${playerClasses[selectedClass].desc}`, canvas.width / 2, 150);
     for (const button of modeSelectButtons) {
@@ -6111,6 +6238,7 @@ let careerStats = {
     melee: 0,
     chapters: 0,
     time: 0,
+    core: 0,
 }
 const careerStatsButton = new Button(canvas.width - 195, 108, 180, 40, "Career Stats", "lightblue", 0.85);
 const careerStatsBack = new Button(305, 525, 190, 50, "Back", "lightblue", 0.5);
@@ -6143,6 +6271,7 @@ function drawCareerStats() {
         ["Endless Waves Survived", careerStats.waves],
         ["Total Chapters Completed", careerStats.chapters],
         ["Total Play Time", playTime(careerStats.time)],
+        ["Core Mode Waves Survived", careerStats.core],
     ];
     ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
     ctx.font = "16px Arial";
@@ -9711,6 +9840,24 @@ function Map() {
         addProp(snowmanImage, 250, 1500, 70, 70);
         addProp(snowmanImage, 700, 1500, 70, 70);
     }
+        if (selectedMap === "map17p1") {
+        wallsVisible = true;
+        }
+            if (selectedMap === "map17p2") {
+        wallsVisible = true;
+            }
+            if (selectedMap === "map17p3") {
+        wallsVisible = true;
+            }
+            if (selectedMap === "map17p4") {
+        wallsVisible = true;
+            }
+            if (selectedMap === "map17p5") {
+        wallsVisible = true;
+            }
+            if (selectedMap === "map17p6") {
+        wallsVisible = true;
+            }
     toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
 }
 const interactables = [];
@@ -10683,10 +10830,29 @@ const spawnerButton = new Button(
 const spawnerMenu = new Frame(
     150, 80, 460, 470, "lightgray", 0.85, null, true, "Sandbox Spawner"
 );
-const spawnerEnemies = [
+// const spawnerEnemies = [
+//     "Katana",
+//     "Nodachi",
+//     "Dragon Slayer",
+//     "Pistol",
+//     "Shotgun",
+//     "Sniper",
+//     "AK47",
+//     "Minigun",
+//     "Bomber",
+//     "Flamethrower",
+//     "Summoner",
+//     "Tank",
+//     "Mutant",
+//     "Outpost Commander",
+//     "Shielder",
+//     "Medic"
+// ]
+const spawnerTabs = {
+    Normal: [
     "Katana",
     "Nodachi",
-    "Dragon Slayer",
+    // "Dragon Slayer",
     "Pistol",
     "Shotgun",
     "Sniper",
@@ -10694,13 +10860,29 @@ const spawnerEnemies = [
     "Minigun",
     "Bomber",
     "Flamethrower",
-    "Summoner",
-    "Tank",
-    "Mutant",
-    "Outpost Commander",
+    // "Summoner",
+    // "Tank",
+    // "Mutant",
+    // "Outpost Commander",
     "Shielder",
-    "Medic"
-]
+    "Medic",
+    ],
+    Special: [
+        "Dragon Slayer",
+        "Summoner",
+        "Tank",
+        "Mutant",
+        "Outpost Commander"
+    ],
+    Christmas: [
+        "Evil Elf",
+        "Snowman",
+        "Giant Snowman",
+        "Nutcracker",
+        "Grinch"
+    ]
+};
+let spawnerTab = "Normal";
 let spawnerCount = 1;
 let sandboxGodMode = false;
 let sandboxInfiniteAmmo = false;
@@ -11275,10 +11457,18 @@ function drawFrame(frame) {
         spawnerButton.draw(ctx);
     }
     if (frame === spawnerMenu && spawnerMenu.visible) {
-        spawnerEnemies.forEach((type, index) => {
+        // spawnerEnemies.forEach((type, index) => {
+            globalThis.Object.keys(spawnerTabs).forEach((tab, index) => {
+                const tabButton = new Button(spawnerMenu.x + 15 + index * 145, spawnerMenu.y + 40, 140, 30, tab, spawnerTab === tab ? "lightgreen" : "lightgray", 0.8);
+                tabButton.draw(ctx);
+                if (clickedFrame === spawnerMenu && tabButton.isPressed()) {
+                    spawnerTab = tab;
+                }
+            });
+            spawnerTabs[spawnerTab].forEach((type, index) => {
             const button = new Button(
                 spawnerMenu.x + 15 + (index % 3) * 145,
-                spawnerMenu.y + 45 + Math.floor(index / 3) * 50,
+                spawnerMenu.y + 85 + Math.floor(index / 3) * 50,
                 140, 40, type, "lightcoral", 0.8
             );
             button.draw(ctx);
@@ -11647,6 +11837,7 @@ function animate(now = performance.now()) {
     }
     if (coreMode && core && !core.isDead) {
         screenSpace(() => {
+            ctx.save();
             ctx.fillStyle = "red";
             ctx.fillRect(250, 15, 300, 20);
             ctx.fillStyle = "green";
@@ -11658,10 +11849,16 @@ function animate(now = performance.now()) {
             ctx.font = "14px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
+            ctx.fillStyle = "black"
             ctx.fillText(`Core: ${Math.ceil(core.health)}/${core.maxHealth}`, 400, 25);
+            ctx.restore();
         });
     }
     if (coreMode && core && core.isDead) {
+        if (wave > bestCoreWave) {
+            bestCoreWave = wave;
+            saveGame();
+        }
         balls = balls.filter(ball => ball.isPlayer);
         screenSpace(() => {
             ctx.fillStyle = "red";
@@ -11671,6 +11868,7 @@ function animate(now = performance.now()) {
             ctx.fillStyle = "white";
             ctx.font = "20px Arial";
             ctx.fillText(`Deaths: ${deaths} | War Coins: ${warcoins}`, canvas.width / 2, canvas.height / 2 + 40);
+            ctx.fillText(`Wave: ${wave} | Best Core Wave: ${bestCoreWave}`, canvas.width / 2, canvas.height / 2 + 70);
         });
         playAgain.draw(ctx);
         modeSelect.draw(ctx);
@@ -11699,6 +11897,7 @@ function animate(now = performance.now()) {
     if (!waveStart && enemyCounter <= 0 && pendingWaveSpawns <= 0 &&(gameMode === "endless" || wave < maxWaves)) {        
         waveStart = true;
         careerStats.waves++;
+        if (coreMode) careerStats.core++;
         money += rewards[wave - 1] ?? (50 + 15 * (wave - 5));
         warcoins += (modifiers.glassCannon ? 10 : 5);
         waveIndicator = {
