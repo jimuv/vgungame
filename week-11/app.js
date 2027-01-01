@@ -274,6 +274,10 @@ function saveGame(){
         bestCoreWave,
         autoSave,
         mouseCombat,
+        binds,
+        isDarkMode,
+        soundEnabled,
+        masterVolume,
         skills,
         careerStats
     }))
@@ -306,10 +310,21 @@ function loadGame() {
     bestCoreWave = data.bestCoreWave || 0;
     autoSave = data.autoSave || false;
     mouseCombat = data.mouseCombat || false;
+    binds = {...defaultBinds, ...data.binds};
+    rebinding = null;
+    updateBindText();
+    isDarkMode = data.isDarkMode ?? isDarkMode;
+    showEnemyHealthbars = data.showEnemyHealthBars ?? showEnemyHealthbars;
+    soundEnabled = data.soundEnabled ?? soundEnabled;
+    masterVolume = data.masterVolume ?? masterVolume;
     if (data.skills) skills = {...skills, ...data.skills};
     if (data.careerStats) careerStats = {...careerStats, ...data.careerStats};
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
     mouseButton.text = `Mouse Combat: ${mouseCombat ? "ON" : "OFF"}`;
+     healthbarButton.text = `Enemy Healthbars: ${showEnemyHealthbars ? "On" : "Off"}`;
+    toggleWall.image = wallsVisible ? wallOnImage : wallOffImage;
+    toggleSound.image = soundEnabled ? soundOnImage : soundOffImage;
+    volText.text = `Vol: ${Math.round(masterVolume * 100)}%`;
     // if (data.selectedClass) applyClass(data.selectedClass);
     const player = balls.find(b => b.isPlayer);
     const prevHp = player ? player.health : null;
@@ -2575,6 +2590,8 @@ const storyImage = new Image();
 storyImage.src = "assets/story.png";
 const scavImage = new Image();
 scavImage.src = "assets/scav.png";
+const coreModeImage = new Image();
+coreModeImage.src = "assets/coreMode.png";
 const story2Image = new Image();
 story2Image.src = "assets/story2.png";
 const defaultImage = new Image();
@@ -4640,6 +4657,7 @@ modeSelectButtons[0].image = sandboxImage;
 modeSelectButtons[8].image = advancedtutorialImage;
 modeSelectButtons[7].image = storyImage;
 modeSelectButtons[9].image = scavImage;
+modeSelectButtons[10].image = coreModeImage;
 const chapterSelectButtons = [
     new Button(50,150, 200, 50, "Chapter 1", "lightblue", 0.5),
     new Button(50, 200, 200, 50, "Chapter 2", "lightblue", 0.5),
@@ -5999,6 +6017,33 @@ function drawModeSelect() {
     modifersButton.text = `Modifiers (${activeModCount})`;
     modifersButton.draw(ctx);
     careerStatsButton.draw(ctx);
+        if (!classDropdownOpen && !modifiersOpen && !achievementsOpen) {
+        const descriptions = [
+            "Sandbox: test in isolation",
+            "5 Waves: survive 5 waves of enemies",
+            "Normal Mode: survive longer than 5 waves",
+            "Hard Mode: survive tougher enemies and longer waves",
+            "Endless Waves: survive as long as possible",
+            "",
+            "Tutorial: Learn basics",
+            "Story Mode: Play through a campaign",
+            "Advanced Tutorial: Learn advanced mechanics",
+            "Scav Mode: Loot and scavenge",
+            "Core Mode: Defend the core"
+        ];
+        
+    const index = modeSelectButtons.findIndex(button => mouseX >= button.x && mouseX <= button.x + button.width && mouseY >= button.y && mouseY <= button.y + button.height);
+    const tip = descriptions[index];
+    
+    if (tip) {
+        ctx.save();
+        ctx.font = "14px Arial";
+        ctx.fillStyle = isDarkMode ? "white" : "#2b2828";
+        ctx.textAlign = "center";
+        ctx.fillText(tip, canvas.width / 2, canvas.height - 425);
+        ctx.restore();
+    }
+    }
     if (modifiersOpen) {
         ctx.save();
         const panelX = canvas.width - 250;
