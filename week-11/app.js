@@ -319,6 +319,7 @@ function loadGame() {
     masterVolume = data.masterVolume ?? masterVolume;
     if (data.skills) skills = {...skills, ...data.skills};
     if (data.careerStats) careerStats = {...careerStats, ...data.careerStats};
+    checkAchievements();
     autoSaveButton.text = `Auto Save: ${autoSave ? "ON" : "OFF"}`;
     mouseButton.text = `Mouse Combat: ${mouseCombat ? "ON" : "OFF"}`;
      healthbarButton.text = `Enemy Healthbars: ${showEnemyHealthbars ? "On" : "Off"}`;
@@ -352,11 +353,34 @@ const achievementsList = [
     {id: "first_blood", title: "First Blood", desc: "Kill your first enemy" },
     {id: "combo_5", title: "Nice Combo", desc: "Get a 5x combo"},
     {id: "barrel_boom", title: "2x BOOM!", desc: "Destroy an explosive barrel"},
-    {id: "mystery_box", title: "rolll roll roll", desc: "roll a weapon from the mystey box"}
+    {id: "mystery_box", title: "rolll roll roll", desc: "roll a weapon from the mystey box"},
+    {id: "kill25", title: "Soldier", desc: "Kill 25 enemies", stat: "kills", goal: 25},
+    {id: "combo10", title: "Never stop", desc: "Get a 10x combo", stat: "combo", goal: 10},
+    {id: "training", title: "Advanced Soldier", desc: "Finish Advanced Tutorial"},
+    {id: "chapter1", title: "First Chapter", desc: "Complete a chapter", stat: "chapters", goal: 1},
+    {id: "chapter5", title: "Duty Calls", desc: "Finish 5 chapters", stat: "chapters", goal: 5},
+    {id: "pack", title: "Extra Pockets", desc: "Equip a backpack in Scav"},
+    {id: "build", title: "Bob the builder", desc: "Place a barricade in Scav"},
+    {id: "storm", title: "Storm survivalist", desc: "Complete Scav Mode"},
+    {id: "end5", title: "Still standing", desc: "Survive 5 Endless waves"},
+    {id: "end10", title: "Standing Strong", desc: "Survive 10 Endless waves"},
+    {id: "core5", title: "Core guarded", desc: "Survive 5 Core waves"},
+    {id: "coreWin", title: "Core secured", desc: "Win Protect the Core"},
+    {id: "kills100", title: "Killer", desc: "Get 100 kills", stat: "kills", goal: 100},
+    {id: "kills500", title: "Veteran", desc: "Get 500 kills", stat: "kills", goal: 500},
+    {id: "demon", title: "Demon", desc: "Complete scav mode without dying"},
 ];
 const unlockedAchievements = new Set();
 let achievementsOpen = false;
+let achievementPage = 0;
 
+function checkAchievements() {
+    for (const a of achievementsList) {
+        if (a.stat && careerStats[a.stat] >= a.goal) {
+            unlockAchievement(a.id);
+        }
+    }
+}
 function unlockAchievement(id) {
     if (unlockedAchievements.has(id)) return;
     const ach = achievementsList.find(a => a.id === id);
@@ -2470,7 +2494,8 @@ const weaponImages= {
     "Chainsaw": new Image(),
     "War Hammer": new Image(),
     "Snowball Launcher": new Image(),
-    "Candy Cane": new Image()
+    "Candy Cane": new Image(),
+    "Firework Gun": new Image()
 }
 weaponImages["Pistol"].src = "assets/Pistol.png";
 weaponImages["Shotgun"].src = "assets/Shotgun.png";
@@ -2502,6 +2527,7 @@ weaponImages["Chainsaw"].src = "assets/chainsaw.png";
 weaponImages["War Hammer"].src = "assets/warhammer.png";
 weaponImages["Snowball Launcher"].src = "assets/snowball launcher.png";
 weaponImages["Candy Cane"].src = "assets/candycane.png";
+weaponImages["Firework Gun"].src = "assets/grenade launcher.png";
 const itemImages = {
     "Medkit": new Image(),
     "Bandage": new Image(),
@@ -2896,8 +2922,10 @@ function finishStoryChapter(){
     if (storyChapter !== "training") {
         warcoins+= 25;
         careerStats.chapters++;
+        checkAchievements();
     }
     if (storyChapter === "training") warcoins+= 10;
+    if (storyChapter === "training") unlockAchievement("training");
     quitGame();
     gameScreen = storyChapter === "training" ? "modeSelect" : "chapterSelect";
 }
@@ -3268,6 +3296,7 @@ function addCombo(){
     if (combo > careerStats.combo) careerStats.combo = combo;
     unlockAchievement("first_blood");
     if (combo >= 5) unlockAchievement("combo_5");
+    checkAchievements();
 }
 const bounty = {
     Katana: 6,
@@ -5710,6 +5739,10 @@ function updateScav() {
         if (scavWave >= scavMaxWave) {
             scavPhase = "won";
             warcoins += 50;
+            unlockAchievement("storm");
+            if (!scavDied && balls.some(ball => ball.isPlayer && !ball.isDead)) {
+                unlockAchievement("demon");
+            }
             return;
         }
         scavWave++;
@@ -5924,7 +5957,9 @@ if (scavPhase === "won") {
 }
 ctx.restore();
 }
+let scavDied = false;
 function startScav() {
+    scavDied = false;
     // scavSlots = [null, null, null, null, null];
     hasBackpack = selectedClass === "default";
     const startSlots = selectedClass === "default" ? 5 : 3;
@@ -6952,7 +6987,7 @@ class Gun {
             this.offsetX=0;
             this.offsetY=0;
         }
-        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle" || this.name === "AA12" || this.name === "Snowball Launcher"){
+        if(this.name==="AK47" || this.name==="Minigun" || this.name==="Flamethrower" || this.name==="Grenade Launcher" || this.name === "Burst Rifle" || this.name === "Freeze Ray" || this.name === "Acid Gun" || this.name === "Laser Rifle" || this.name === "AA12" || this.name === "Snowball Launcher" || this.name === "Firework Gun"){
             this.x=0;
             this.y=-10;
             this.width=60;
@@ -7030,6 +7065,15 @@ class Gun {
                 explosionRadius: this.explosionRadius,
                 explosionDamage: this.explosionDamage * (player.isPlayer ? (stats.damage / 10) * cloaked : 1),
             })
+        }
+        if (this.name === "Firework Gun") {
+            const p = projectiles[0];
+            p.firework = true;
+            p.explodeOnEnd = true;
+            p.life = 500;
+            p.radius = 7;
+            const colors = ["red", "orange", "yellow", "green", "blue", "indigo", "violet"];
+            p.color = colors[Math.floor(Math.random() * colors.length)];
         }
 
         return projectiles;
@@ -10257,6 +10301,7 @@ const weapons = {
     Minigun: new Gun("Minigun", 10, 14, 400, 8, 1, 0.25),
     Flamethrower: new Gun("Flamethrower", 2, 18, 400, 8, 2, 0.4),
     GrenadeLauncher: new Gun("Grenade Launcher", 5, 1.3, 24, 5, 1 ,0, false, 100, 80),
+    FireworkGun: new Gun("Firework Gun", 0, 1.5, 30, 5, 1, 0, false, 95, 55),
     StunGun: new Gun("Stun Gun", 3, 2, 100, 9, 1, 0),
     BurstRifle: new Gun("Burst Rifle", 11, 2, 240, 8, 1, 0.04),
     Railgun: new Gun("Railgun", 220, 0.7, 25, 0, 1),
@@ -10300,6 +10345,7 @@ const shopItems = {
         { name: "Double Barrel", price: 90, oneTime: true,action: () => currentWeapon = weapons.DoubleBarrel },
         { name: "Chainsaw", price: 160, oneTime: true, action: () => currentMelee = chainsaw},
         { name: "War Hammer", price: 150, oneTime: true, action: () => currentMelee = warhammer},
+        { name: "Firework Gun", price: 100, oneTime: true, action: () => currentWeapon = weapons.FireworkGun},
         { name: "Snowball Launcher", price: 75, oneTime: true, action: () => currentWeapon = weapons.SnowballLauncher},
         { name: "Candy Cane", price: 30, oneTime: true, action: () => currentMelee = candycane}
 
@@ -12647,6 +12693,7 @@ if (ball1.isProjectile && !ball2.isProjectile) {
         if (player.isDead && !player.deathCounted) {
             deaths++;
             careerStats.deaths++;
+            if (gameMode === "scav") scavDied = true;
             player.deathCounted = true;
             player.respawnAt = Date.now() + 2000;
         } else if (!player.isDead) {
@@ -13671,7 +13718,16 @@ updateShopHover();
 drawShopTooltip();
 for (const b of balls){
     if (b.explodeOnEnd && !b.exploded && (b.remove || Date.now() - b.createdAt >= (b.life || 3000))) {
-        createExplosion(b.x, b.y, b.explosionRadius, b.explosionDamage);
+        createExplosion(b.x, b.y, b.explosionRadius, b.explosionDamage, !b.firework);
+        if (b.firework) {
+            explosions.at(-1).color = b.color;
+            const spark = {radius: 6, color: b.color, createdAt: Date.now(), duration: 500};
+
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                explosions.push({...spark, x: b.x + Math.cos(angle) * 65, y: b.y + Math.sin(angle) * 65});
+            }
+        }
         b.exploded = true;
     }
 
