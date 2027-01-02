@@ -6,6 +6,8 @@ This project will be about a basic shooter game, this is going to rely on a mous
 # Code Info
 So this game is displayed on the web, which is through a canvas and html. The main part of this project is the actual game, which is through javascript.
 
+Note: I just added a bug fix from week 11 to week 10, which was an important fix, I hope this wouldn't be minded much
+
 # Game
 This is a link to the web game (for week 10)
 https://jimuv.github.io/vgungame/week-10/
