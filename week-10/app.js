@@ -36,6 +36,7 @@ let leftMouseDown = false;
 let rightMouseDown = false;
 let mouseCombat = false;
 let justClicked = false;
+let justRightClicked = false;
 let isDarkMode = false;
 let festiveMode = true;
 let bgCooldown = false;
@@ -4084,6 +4085,7 @@ canvas.addEventListener('mousedown', (e) => {
     mouseY = e.clientY - rect.top;
     if (e.button === 0) {
     mouseDown = true;
+    justRightClicked = true;
     justClicked = true;
     leftMouseDown = true;
     clickedFrame=getTopFrameAtMouse();
@@ -12761,7 +12763,7 @@ if (shopmenu.visible) {
         shopPage = 0;
         showCategory(currentCategory);
     }
-    if (currentCategory === "Guns") {
+    if (justRightClicked && currentCategory === "Guns") {
         for (const entry of itemButtons) {
             const b = entry.button;
             if (mouseX >= b.x && mouseX <= b.x + b.width && mouseY >= b.y && mouseY <= b.y + b.height) {
@@ -13514,6 +13516,7 @@ canvas.style.cursor = "default"
     ctx.restore();
     }
     justClicked=false;
+    justRightClicked = false;
     
     // requestAnimationFrame(animate);
     setTimeout(animate, 0);

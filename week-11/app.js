@@ -36,6 +36,7 @@ let leftMouseDown = false;
 let rightMouseDown = false;
 let mouseCombat = false;
 let justClicked = false;
+let justRightClicked = false;
 let isDarkMode = false;
 let festiveMode = true;
 let bgCooldown = false;
@@ -3384,8 +3385,10 @@ function useAbility(index, player){
             grenades.push({x: player.x, y: player.y, dx: Math.cos(angle) * 5, dy: Math.sin(angle) * 5, explodeAt: Date.now() + 2000, done: false});
         } else if (ability.name === "Speed") {
             speedBoost = Date.now() + 5000;
+            startConsumeAnim("speed");
         } else if (ability.name === "Shield") {
             player.invulnerableUntil = Date.now() + 3000;
+            startConsumeAnim("shield");
         } else if (ability.name === "Build") {
             if (!buildWall(player)) ability.lastUsed = Date.now() - ability.cooldown;
         } else if (ability.name === "Demolish") {
@@ -4263,6 +4266,7 @@ canvas.addEventListener('mousedown', (e) => {
     }
 } else if (e.button === 2) {
     rightMouseDown = true;
+    justRightClicked = true;
 
 if (shopmenu.visible) {
     if (mouseX >= filterButton.x && mouseX <= filterButton.x + filterButton.width && mouseY >= filterButton.y && mouseY <= filterButton.y + filterButton.height) {
@@ -5803,6 +5807,28 @@ function drawConsumeAnim(player){
 
     ctx.save();
     ctx.globalAlpha = 1;
+    if (consumeAnim.type === "speed") {
+        ctx.translate(x + (i === 0 || i === 4 ? 6 : -2), y + 8);
+        ctx.fillStyle = "gray";
+        ctx.fillRect(0, -1, 7, 2);
+        ctx.fillStyle = "lightgray";
+        ctx.fillRect(6, -5, 20, 10);
+        ctx.fillStyle = "cyan";
+        ctx.fillRect(8, -3, v, 6);
+        ctx.fillStyle = "gray";
+        ctx.fillRect(8 + v, -1, 8, 2);
+        ctx.fillRect(16 + v, -5, 3, 10);
+    } else if (consumeAnim.type === "shield") {
+        ctx.translate(player.x + 25, player.y + 20);
+
+        ctx.fillStyle = "gray";
+        ctx.fillRect(0, -8, 16, 10);
+        ctx.fillRect(3, 2, 10, 5);
+
+        ctx.fillStyle = "lightgray";
+        ctx.fillRect(2, -6, 12, 8);
+        ctx.fillRect(5, 2, 6, 0)
+    } else
     if (consumeAnim.type === "ration") {
         ctx.fillStyle = "#d2b48c";
         ctx.fillRect(x, y + 10, 16, 6);
@@ -13052,7 +13078,7 @@ if (shopmenu.visible) {
         shopPage = 0;
         showCategory(currentCategory);
     }
-    if (currentCategory === "Guns") {
+    if (justRightClicked && currentCategory === "Guns") {
         for (const entry of itemButtons) {
             const b = entry.button;
             if (mouseX >= b.x && mouseX <= b.x + b.width && mouseY >= b.y && mouseY <= b.y + b.height) {
@@ -13814,6 +13840,7 @@ canvas.style.cursor = "default"
     ctx.restore();
     }
     justClicked=false;
+    justRightClicked = false;
     
     // requestAnimationFrame(animate);
     setTimeout(animate, 0);
