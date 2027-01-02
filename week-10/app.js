@@ -4085,7 +4085,6 @@ canvas.addEventListener('mousedown', (e) => {
     mouseY = e.clientY - rect.top;
     if (e.button === 0) {
     mouseDown = true;
-    justRightClicked = true;
     justClicked = true;
     leftMouseDown = true;
     clickedFrame=getTopFrameAtMouse();
@@ -4094,6 +4093,7 @@ canvas.addEventListener('mousedown', (e) => {
     }
 } else if (e.button === 2) {
     rightMouseDown = true;
+    justRightClicked = true;
 
 if (shopmenu.visible) {
     if (mouseX >= filterButton.x && mouseX <= filterButton.x + filterButton.width && mouseY >= filterButton.y && mouseY <= filterButton.y + filterButton.height) {
